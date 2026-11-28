@@ -137,6 +137,8 @@ mod tests {
             "allow-update-app-settings",
             "allow-set-quick-add-shortcut",
             "allow-choose-backup-folder",
+            "allow-save-calendar-feed-in-folder",
+            "allow-open-calendar-folder",
             "allow-choose-import",
             "allow-import-archive",
             "allow-export-archive",

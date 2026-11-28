@@ -155,7 +155,7 @@ pub(crate) fn to_value<T: serde::Serialize>(v: T) -> Result<Value, Failure> {
 }
 
 /// Settings that have no value by default, so the defaults leave them out.
-const OPTIONAL: &[&str] = &[crate::backup::SETTING];
+const OPTIONAL: &[&str] = &[crate::backup::SETTING, crate::backup::SCHEDULE_SETTING];
 
 /// The settings with defaults filled in. A stored value that doesn't fit
 /// (written by a newer program, say) is ignored with a warning.

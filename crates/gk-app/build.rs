@@ -25,6 +25,8 @@ fn main() {
         "choose_csv",
         "import_csv",
         "choose_backup_folder",
+        "save_calendar_feed_in_folder",
+        "open_calendar_folder",
         "add_agent_folder",
         "remove_agent_folder",
         "open_link",

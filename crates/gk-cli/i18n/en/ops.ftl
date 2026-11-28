@@ -1748,6 +1748,13 @@ op-backup-restore--name = The backup's name, from the backup list.
 op-backup-delete = Delete a backup and the stored files only it used.
 op-backup-delete--name = The backup's name, from the backup list.
 
+## glyphkeel backup run
+
+op-backup-run = Make the automatic backup into the backup folder now, or only when the schedule says one is due; the result appears in the activity.
+op-backup-run--scheduled = Only when the schedule says one is due, as the app does by itself;
+    for a systemd timer or cron. Without it, an automatic backup is made
+    now.
+
 ## glyphkeel export
 
 op-transfer-export = Export projects, or the whole workspace, to an archive of JSON and Markdown files with the attachments.
@@ -1811,3 +1818,17 @@ op-csv-preset-save--values = How values become values here.
 
 op-csv-preset-delete = Delete a CSV import preset of the workspace.
 op-csv-preset-delete--name = Its name.
+
+## glyphkeel calendar export
+
+op-calendar-export = The dates of the tasks a query finds as iCalendar text, for a calendar program or a script.
+op-calendar-export--alarms = Add an alarm at each task's personal reminder.
+op-calendar-export--closed-days = Keep closed tasks for this many days after they were closed, 0 to
+    365.
+op-calendar-export--hide-titles = Leave out titles, labels and links.
+op-calendar-export--milestones = Add every open milestone with a date.
+op-calendar-export--name = The calendar's name (default: the workspace's).
+op-calendar-export--query = The query that picks the tasks (default `is:open has:due`).
+op-calendar-export--spans = A task with a start and a due date becomes one event over the span.
+op-calendar-export--sprints = Add the sprints.
+op-calendar-export--versions = Add the versions' dates.

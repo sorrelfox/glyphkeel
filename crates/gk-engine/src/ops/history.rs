@@ -787,6 +787,7 @@ const APP_ONLY_SETTINGS: &[&str] = &[
     super::agent::LIMITS_SETTING,
     super::agent::APPROVALS_SETTING,
     crate::backup::SETTING,
+    crate::backup::SCHEDULE_SETTING,
 ];
 
 /// Why a group can't be reverted: a message ID and its arguments.

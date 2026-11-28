@@ -28,6 +28,8 @@ import {
   type TemplateKind,
   type StatusRules,
   type Backup,
+  type BackupRunResult,
+  type CalendarFeed,
   type SavedView,
   type Proposal,
   type Settings,
@@ -351,6 +353,10 @@ export interface FakeState {
   templates?: FakeTemplate[];
   /** Backups, newest first; none until one is made. */
   backups?: Backup[];
+  /** The last automatic backup's result; none before the first. */
+  lastAutomatic?: BackupRunResult;
+  /** The person's calendar feeds; none until one is made. */
+  calendarFeeds?: CalendarFeed[];
   /** Versions (releases) of the projects; none until one is made. */
   versions?: FakeVersion[];
   /** Sprints of the projects; none until one is made. */

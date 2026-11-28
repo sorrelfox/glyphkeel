@@ -15,6 +15,7 @@ pub(crate) mod baseline;
 pub(crate) mod board;
 pub(crate) mod builtin_templates;
 pub(crate) mod bulk;
+pub(crate) mod calendar;
 pub(crate) mod claim;
 pub(crate) mod comment;
 pub(crate) mod custom_field;
@@ -86,6 +87,7 @@ pub(crate) fn register(r: &mut Registry) {
     comment::register(r);
     description::register(r);
     draft::register(r);
+    calendar::register(r);
     board::register(r);
     across::register(r);
     file::register(r);

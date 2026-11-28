@@ -10,7 +10,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { OpFailure, toCallError } from "../data/transport";
-import { type Call, type CsvImportInput, type CsvImportResult, type ExportResult, type ImportResult, type KeyChange, type WikiExportResult, type WikiImportResult } from "../generated/ops";
+import { type CalendarFeedOutput, type CalendarFeedSaveInput, type Call, type CsvImportInput, type CsvImportResult, type ExportResult, type ImportResult, type KeyChange, type WikiExportResult, type WikiImportResult } from "../generated/ops";
 import { inApp } from "./files";
 
 /** Runs an app command; its refusals become failures like the engine's. */
@@ -136,4 +136,18 @@ export async function resetBackupFolder(call: Call): Promise<void> {
 export function chosenBackupFolder(settings: object | undefined): string | undefined {
   const folder = (settings as { backup_folder?: unknown } | undefined)?.backup_folder;
   return typeof folder === "string" && folder !== "" ? folder : undefined;
+}
+
+/**
+ * Saves a calendar feed into a folder the person chooses in the native
+ * folder chooser (only in the app: the page never names a folder); null
+ * when they cancelled.
+ */
+export function saveCalendarFeedInFolder(input: Omit<CalendarFeedSaveInput, "folder">): Promise<CalendarFeedOutput | null> {
+  return command<CalendarFeedOutput | null>("save_calendar_feed_in_folder", { input });
+}
+
+/** Opens the folder of a calendar feed's file in the file manager; only in the app. */
+export function openCalendarFolder(id: string): Promise<void> {
+  return command<undefined>("open_calendar_folder", { id }).then(() => undefined);
 }

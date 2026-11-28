@@ -26,6 +26,8 @@
     "allow-choose-csv",
     "allow-import-csv",
     "allow-choose-backup-folder",
+    "allow-save-calendar-feed-in-folder",
+    "allow-open-calendar-folder",
     "allow-add-agent-folder",
     "allow-remove-agent-folder",
     "allow-open-link",

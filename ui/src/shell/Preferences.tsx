@@ -25,6 +25,7 @@ import { DataPage } from "../screens/safety/DataPage";
 import { Group, NumberSetting, Row } from "./PreferenceRows";
 import { AboutPage } from "./preferences/AboutPage";
 import { AgentsPage } from "./preferences/AgentsPage";
+import { CalendarPage } from "./preferences/CalendarPage";
 import { LanguagePage } from "./preferences/LanguagePage";
 import { SecurityPage } from "./preferences/SecurityPage";
 import { ShortcutsPage } from "./preferences/ShortcutsPage";
@@ -35,7 +36,7 @@ import { TimeZonePicker } from "./TimeZonePicker";
 const WEEK_STARTS: readonly WeekStart[] = ["monday", "saturday", "sunday"];
 
 /** The pages, in the order of the list on the left. */
-export const PREFERENCE_PAGES = ["appearance", "language", "time", "notifications", "quick-add", "shortcuts", "agents", "workspace", "security", "data", "about"] as const;
+export const PREFERENCE_PAGES = ["appearance", "language", "time", "notifications", "quick-add", "shortcuts", "agents", "workspace", "security", "data", "calendar", "about"] as const;
 export type PreferencePage = (typeof PREFERENCE_PAGES)[number];
 
 interface PreferencesProps {
@@ -94,6 +95,9 @@ export function Preferences({ isOpen, onOpenChange, page = "appearance" }: Prefe
         </TabPanel>
         <TabPanel id="data" className={classes(styles.page)}>
           <DataPage />
+        </TabPanel>
+        <TabPanel id="calendar" className={classes(styles.page)}>
+          <CalendarPage />
         </TabPanel>
         <TabPanel id="about" className={classes(styles.page)}>
           <AboutPage />

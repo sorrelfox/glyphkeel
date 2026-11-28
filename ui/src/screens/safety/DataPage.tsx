@@ -16,6 +16,7 @@ import { chooseBackupFolder, chosenBackupFolder, choosesFiles, resetBackupFolder
 import { opKey, opPrefix } from "../../data/queries";
 import { Group, Row } from "../../shell/PreferenceRows";
 import { useMomentFormat } from "../task/Activity";
+import { AutomaticBackups } from "./AutomaticBackups";
 import styles from "./Safety.module.css";
 
 /** Makes a backup now, with a toast; for the page and the app's menu. */
@@ -83,6 +84,7 @@ export function DataPage() {
           </Button>
         </Row>
       </Group>
+      <AutomaticBackups list={backups.data} />
       {backups.data && backups.data.items.length > 0 && <BackupTable items={backups.data.items} />}
       <FileIndexGroup />
       <Group title={t("transfer-title")}>

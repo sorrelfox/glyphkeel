@@ -258,8 +258,13 @@ encryption, which covers everything.
   is removed when the app locks or quits, and a folder a crashed app left
   behind is removed at its next start. The other program may keep its own
   copies.
-- **What isn't:** the settings files, copies other programs keep, and
-  exports to a folder. Encrypting a workspace writes new files and removes
+- **Calendar feeds** are plain `.ics` files, as calendar programs need them.
+  For an encrypted workspace a feed shows task titles only if you allow it;
+  otherwise it holds only keys and dates, and a feed with titles made before
+  the workspace was encrypted is held back and its file removed
+  ([Calendar feeds](guide/calendar-feeds.md#encrypted-workspaces)).
+- **What isn't:** the settings files, copies other programs keep, calendar
+  feeds, and exports to a folder. Encrypting a workspace writes new files and removes
   the old ones, but the old blocks may stay on the disk, above all on SSDs;
   disk encryption covers them.
 - **The passphrase is never stored.** Each program keeps it in memory while

@@ -11,6 +11,8 @@
 
 mod agent_files;
 pub mod backup;
+mod backup_schedule;
+mod calendar;
 mod context;
 pub mod encryption;
 mod engine;

@@ -25,6 +25,7 @@ How to use the desktop app.
 | [The board](guide/board.md) | Columns, cards, drag and drop, your own layout, WIP limits, My work across projects |
 | [The list and saved views](guide/list.md) | The task list, filters, grouping, bulk changes, CSV and JSON export |
 | [Calendar and Gantt chart](guide/calendar-and-gantt.md) | Dates on a calendar, the schedule, dependencies and milestones |
+| [Calendar feeds](guide/calendar-feeds.md) | Due dates, sprints and versions in GNOME Calendar, Thunderbird or Evolution, through a local .ics file |
 | [The wiki](guide/wiki.md) | Pages, links, macros, page templates, export and import |
 | [Roadmap and versions](guide/roadmap.md) | Planning tasks for releases |
 | [Sprints](guide/sprints.md) | Time-boxed cycles of work, the backlog and the burndown |
@@ -47,7 +48,7 @@ How to use the desktop app.
 
 | Page | What it covers |
 |---|---|
-| [Backup and restore](backup-and-restore.md) | Daily backups, making and checking one, restoring, moving to another computer |
+| [Backup and restore](backup-and-restore.md) | Automatic backups on a schedule, making and checking one, restoring, moving to another computer |
 | [The query language](query-language.md) | Filtering tasks with text such as `is:open due<+7d`, with examples |
 | [The command line](cli.md) | Common workflows, `--json`, workspaces, shell completions |
 | [Working with AI agents](mcp.md) | What agents can do, profiles, project scope, prompts, safety |

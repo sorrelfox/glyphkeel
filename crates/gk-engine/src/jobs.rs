@@ -11,31 +11,50 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
-use gk_api::ops::backup::{Backup, BackupKind, BackupRestored};
+use gk_api::ops::backup::{
+    Backup, BackupFrequency, BackupKind, BackupRestored, BackupRun, BackupRunResult, BackupSchedule,
+};
 use gk_api::ops::common::Via;
 use gk_api::ops::trash::{TrashChange, TrashPurgeInput};
 use gk_api::{ErrorCode, OpError, descriptor};
 use gk_store::LockFile;
 use serde_json::{Value, json};
 
-use crate::backup::BackupFolder;
+use crate::backup::{BackupFolder, Keep, is_automatic};
+use crate::backup_schedule::{self, Due};
 use crate::context::Context;
 use crate::engine::{Engine, Role};
 use crate::failure::{Failure, store_error};
 use crate::messages;
 use crate::ops::{file, trash};
 use crate::registry::CommandFn;
+use crate::time::rfc3339;
 
 /// How often a long-running process looks whether a daily job is due.
 const CHECK_EVERY_MS: i64 = 10 * 60_000;
 /// How often it runs the automation rules set off by due dates and the
 /// schedule.
 const AUTOMATION_EVERY_MS: i64 = 60_000;
-/// The age of the newest daily backup after which the next one is made.
-const BACKUP_AFTER_MS: i64 = 24 * 3_600_000;
-/// The same for a one-shot command, which backs up only when long-running
-/// programs evidently haven't.
-const CLI_BACKUP_AFTER_MS: i64 = 26 * 3_600_000;
+/// How often a long-running process looks whether an automatic backup is
+/// due.
+const BACKUP_CHECK_EVERY_MS: i64 = 60_000;
+/// How long after a failed automatic backup the next try is made.
+const BACKUP_RETRY_AFTER_MS: i64 = 3_600_000;
+/// How much longer than the schedule's period a one-shot command waits
+/// before it makes the automatic backup itself: long-running programs
+/// evidently haven't.
+const CLI_BACKUP_GRACE_MS: i64 = 2 * 3_600_000;
+/// The kind of history row an automatic backup writes, and its operation.
+pub(crate) const BACKUP_ENTITY: &str = "backup";
+const BACKUP_RUN_OP: &str = "backup.run";
+
+/// When this process last looked for a due automatic backup, and when one
+/// last failed.
+#[derive(Debug, Default)]
+pub(crate) struct BackupChecks {
+    checked_at: Option<i64>,
+    failed_at: Option<i64>,
+}
 /// Stored files younger than this are never removed as unused: a file is
 /// stored before the row that uses it is committed.
 const UNUSED_FILE_AGE: Duration = Duration::from_secs(3600);
@@ -87,14 +106,218 @@ impl Engine {
         })
     }
 
-    /// Makes a backup of kind `kind` now.
+    /// Makes a backup of kind `kind` now. Automatic kinds are rotated by
+    /// the schedule's keep rules, the others only among their own kind.
     pub fn create_backup(&self, kind: BackupKind) -> Result<Backup, OpError> {
-        self.backups().create(
+        let keep = if is_automatic(kind) {
+            Keep::of(&self.backup_schedule())
+        } else {
+            Keep::ALL
+        };
+        self.backups().create_keeping(
             self.store.layout(),
             kind,
             self.now(),
             &self.env.program_version,
+            keep,
         )
+    }
+
+    /// The automatic backup schedule.
+    #[must_use]
+    pub fn backup_schedule(&self) -> BackupSchedule {
+        self.store
+            .read(|tx| {
+                Ok::<_, gk_store::StoreError>(crate::ops::settings::load(tx)?.backup_schedule)
+            })
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+    }
+
+    /// Whether an automatic backup is due now, and when the next one is.
+    pub(crate) fn backup_due(&self) -> Due {
+        backup_schedule::due(
+            &self.backup_schedule(),
+            &self.env.zone,
+            self.now(),
+            self.backups().newest_automatic(),
+        )
+    }
+
+    /// Whether an automatic backup failed less than an hour ago.
+    fn backup_failed_recently(&self) -> bool {
+        let now = self.now();
+        self.backup_checks
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .failed_at
+            .is_some_and(|t| now >= t && now - t < BACKUP_RETRY_AFTER_MS)
+    }
+
+    /// For long-running programs, about once a minute: makes the automatic
+    /// backup when it is due. After a failure the next try waits an hour.
+    pub(crate) fn scheduled_backup_tick(&self) -> Result<Option<Backup>, OpError> {
+        let now = self.now();
+        {
+            let mut checks = self
+                .backup_checks
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            let recent =
+                |t: Option<i64>, after: i64| t.is_some_and(|t| now >= t && now - t < after);
+            if recent(checks.checked_at, BACKUP_CHECK_EVERY_MS)
+                || recent(checks.failed_at, BACKUP_RETRY_AFTER_MS)
+            {
+                return Ok(None);
+            }
+            checks.checked_at = Some(now);
+        }
+        let ctx = self.housekeeping();
+        self.scheduled_backup(&ctx, true, self.records_backups())
+            .map(|run| run.backup)
+    }
+
+    /// Whether this program's automatic backups go to the activity when
+    /// they succeed: the app's do; an agent server's and the command line's
+    /// are made on the side of their work, so only their failures do.
+    fn records_backups(&self) -> bool {
+        self.role == Role::App
+    }
+
+    /// Runs `backup.run`: makes the automatic backup into the backup folder,
+    /// or (`only_when_due`) only when the schedule says one is due, and
+    /// records the result in the activity. A failure that follows a failure
+    /// is not recorded again, so a missing drive notifies once.
+    pub fn run_scheduled_backup(
+        &self,
+        ctx: &Context,
+        only_when_due: bool,
+    ) -> Result<BackupRun, OpError> {
+        self.scheduled_backup(ctx, only_when_due, true)
+    }
+
+    fn scheduled_backup(
+        &self,
+        ctx: &Context,
+        only_when_due: bool,
+        record_success: bool,
+    ) -> Result<BackupRun, OpError> {
+        let schedule = self.backup_schedule();
+        let due = self.backup_due();
+        if only_when_due && !due.now {
+            return Ok(BackupRun {
+                backup: None,
+                missed: false,
+                next_backup_at: due.next.map(rfc3339),
+            });
+        }
+        let kind = if schedule.frequency == BackupFrequency::Weekly {
+            BackupKind::Weekly
+        } else {
+            BackupKind::Daily
+        };
+        let missed = only_when_due && due.missed;
+        let made = self.backups().create_keeping(
+            self.store.layout(),
+            kind,
+            self.now(),
+            &self.env.program_version,
+            Keep::of(&schedule),
+        );
+        let checks = |failed: Option<i64>| {
+            self.backup_checks
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .failed_at = failed;
+        };
+        match made {
+            Ok(backup) => {
+                checks(None);
+                // A success after a failure is always recorded, so the
+                // last result shown is this one.
+                if record_success || self.last_automatic().is_some_and(|r| !r.ok) {
+                    self.record_backup_run(ctx, Ok(&backup), missed)?;
+                }
+                let next = self.backup_due();
+                Ok(BackupRun {
+                    backup: Some(backup),
+                    missed,
+                    next_backup_at: next.next.map(rfc3339),
+                })
+            }
+            Err(e) => {
+                checks(Some(self.now()));
+                let again = self.last_automatic().is_some_and(|r| !r.ok);
+                if !again && let Err(record) = self.record_backup_run(ctx, Err(&e), missed) {
+                    tracing::warn!(error = %record, "the failed backup was not recorded");
+                }
+                Err(e)
+            }
+        }
+    }
+
+    /// Records an automatic backup's result as a history row of its own,
+    /// which the activity lists and the app's notifications hear of.
+    fn record_backup_run(
+        &self,
+        ctx: &Context,
+        result: Result<&Backup, &OpError>,
+        missed: bool,
+    ) -> Result<(), OpError> {
+        let mut fields: Vec<(&'static str, Value)> = Vec::new();
+        match result {
+            Ok(backup) => {
+                fields.push(("name", json!(backup.name)));
+                fields.push(("kind", json!(backup.kind)));
+                fields.push(("size", json!(backup.size)));
+            }
+            Err(e) => fields.push(("failed", json!(e.message))),
+        }
+        if missed {
+            fields.push(("missed", json!(true)));
+        }
+        let f: CommandFn = Arc::new(move |w, _| {
+            let id = gk_core::Id::generate_at(u64::try_from(w.now()).unwrap_or(0));
+            for (field, value) in &fields {
+                w.record_field(BACKUP_ENTITY, id, None, field, None, Some(value.clone()));
+            }
+            Ok(Value::Null)
+        });
+        let desc = descriptor(BACKUP_RUN_OP).ok_or_else(|| OpError::storage("no backup.run"))?;
+        self.execute_command(ctx, desc, f, Value::Null).map(|_| ())
+    }
+
+    /// The last automatic backup's result, from the activity.
+    #[must_use]
+    pub fn last_automatic(&self) -> Option<BackupRunResult> {
+        let row: Option<(i64, String)> = self
+            .store
+            .read(|tx| {
+                use gk_store::rusqlite::OptionalExtension;
+                tx.query_row(
+                    "SELECT at, changes FROM activity
+                      WHERE entity_kind = ?1 AND op = ?2 ORDER BY seq DESC LIMIT 1",
+                    [BACKUP_ENTITY, BACKUP_RUN_OP],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()
+                .map_err(gk_store::StoreError::from)
+            })
+            .ok()
+            .flatten();
+        let (at, changes) = row?;
+        let changes: Value = serde_json::from_str(&changes).ok()?;
+        let after = |field: &str| changes.pointer(&format!("/fields/{field}/after")).cloned();
+        let error = after("failed").and_then(|v| v.as_str().map(str::to_owned));
+        Some(BackupRunResult {
+            at: rfc3339(at),
+            ok: error.is_none(),
+            name: after("name").and_then(|v| v.as_str().map(str::to_owned)),
+            size: after("size").and_then(|v| v.as_u64()),
+            error,
+            missed: after("missed").and_then(|v| v.as_bool()).unwrap_or(false),
+        })
     }
 
     /// Whether the daily jobs should be looked at again.
@@ -106,8 +329,8 @@ impl Engine {
         last.is_none_or(|t| self.now() - t >= CHECK_EVERY_MS)
     }
 
-    /// Runs the daily jobs that are due: the daily backup when the newest
-    /// one is a day old, the purge of items whose time in the trash is up,
+    /// Runs the daily jobs that are due: the automatic backup when the
+    /// schedule says so, the purge of items whose time in the trash is up,
     /// and the removal of stored files nothing uses. Long-running programs
     /// call it through [`Engine::jobs_tick`] while they hold the jobs lock.
     pub fn run_daily_jobs(&self) -> Result<JobsReport, OpError> {
@@ -117,13 +340,13 @@ impl Engine {
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some(now);
         let mut report = JobsReport::default();
-        let newest = self
-            .backups()
-            .newest(&[BackupKind::Daily, BackupKind::Weekly]);
-        if newest.is_none_or(|t| now - t >= BACKUP_AFTER_MS) {
-            report.backup = Some(self.create_backup(BackupKind::Daily)?);
-        }
         let ctx = self.housekeeping();
+        if !self.backup_failed_recently() {
+            match self.scheduled_backup(&ctx, true, self.records_backups()) {
+                Ok(run) => report.backup = run.backup,
+                Err(e) => tracing::warn!(error = %e, "the automatic backup failed"),
+            }
+        }
         let (change, unused) = self.purge_command(&ctx, None)?;
         report.purged = change.total;
         report.unused_files =
@@ -193,15 +416,21 @@ impl Engine {
             .map_or(0, |a| a.len() as u64))
     }
 
-    /// For a one-shot command: makes the daily backup when the newest one
-    /// is more than 26 hours old and no other program holds the jobs lock,
-    /// so a person who only uses agents and the command line still gets
-    /// daily backups.
+    /// For a one-shot command: makes the automatic backup when it is due,
+    /// the newest one is two hours older than the schedule's period, and no
+    /// other program holds the jobs lock, so a person who only uses agents
+    /// and the command line still gets automatic backups.
     pub fn backup_if_overdue(&self) -> Result<Option<Backup>, OpError> {
-        let newest = self
-            .backups()
-            .newest(&[BackupKind::Daily, BackupKind::Weekly]);
-        if newest.is_some_and(|t| self.now() - t < CLI_BACKUP_AFTER_MS) {
+        let schedule = self.backup_schedule();
+        let period = match schedule.frequency {
+            BackupFrequency::Off => return Ok(None),
+            BackupFrequency::Daily => 24 * 3_600_000,
+            BackupFrequency::Weekly => 7 * 24 * 3_600_000,
+        };
+        let newest = self.backups().newest_automatic();
+        if !self.backup_due().now
+            || newest.is_some_and(|t| self.now() - t < period + CLI_BACKUP_GRACE_MS)
+        {
             return Ok(None);
         }
         let Some(_lock) =
@@ -209,7 +438,34 @@ impl Engine {
         else {
             return Ok(None);
         };
-        self.create_backup(BackupKind::Daily).map(Some)
+        let ctx = self.housekeeping();
+        // Made on the side of another command: only a failure goes to the
+        // activity, so the command's own change stays the newest there.
+        self.scheduled_backup(&ctx, true, false)
+            .map(|run| run.backup)
+    }
+
+    /// `backup.run` from the command line or the app. With `scheduled`
+    /// from a one-shot command, it does nothing while another program holds
+    /// the jobs lock: that program makes the backup when it is due.
+    pub(crate) fn backup_run_op(
+        &self,
+        ctx: &Context,
+        scheduled: bool,
+    ) -> Result<BackupRun, OpError> {
+        if scheduled && self.role == Role::Cli {
+            let Some(_lock) = LockFile::try_acquire(&self.store.layout().jobs_lock())
+                .map_err(|e| store_error(&e))?
+            else {
+                return Ok(BackupRun {
+                    backup: None,
+                    missed: false,
+                    next_backup_at: self.backup_due().next.map(rfc3339),
+                });
+            };
+            return self.run_scheduled_backup(ctx, true);
+        }
+        self.run_scheduled_backup(ctx, scheduled)
     }
 
     /// Purges trash entries for `trash.purge`: the command, then the stored

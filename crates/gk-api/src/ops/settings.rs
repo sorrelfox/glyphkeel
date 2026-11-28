@@ -47,6 +47,11 @@ pub struct Settings {
     /// left out: the default folder. Only the person sets it, in the app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backup_folder: Option<String>,
+    /// When automatic backups are made and how many are kept; left out:
+    /// the default (daily, keeping 7 daily and 4 weekly). Only the person
+    /// sets it, in the app.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backup_schedule: Option<crate::ops::backup::BackupSchedule>,
 }
 
 impl Default for Settings {
@@ -64,6 +69,7 @@ impl Default for Settings {
             agent_approvals: AgentApprovals::DEFAULT,
             timer_reminder_hours: 8,
             backup_folder: None,
+            backup_schedule: None,
         }
     }
 }

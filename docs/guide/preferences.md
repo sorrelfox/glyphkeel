@@ -105,11 +105,22 @@ See [Encryption and the app lock](encryption-and-lock.md).
 - **Backups:** the **Backup folder**, the **Last backup**, **Back up now**, and
   the **Backups kept**, each with **Check**, **Restore…** and **Delete…**
   ([Backup and restore](../backup-and-restore.md)).
+- **Automatic backups:** the schedule (off, daily or weekly on a day), the time
+  of day, how many daily, weekly and monthly backups are kept, the last
+  automatic backup's result and the next one
+  ([Automatic backups](../backup-and-restore.md#automatic-backups)).
 - **Export and import:** archives and CSV files
   ([Export and import](export-import.md)).
 - **Search inside files:** how many attached files have been read for search,
   how many are waiting and how many had no text to read, and **Read again**
   ([Search](search.md#text-inside-attached-files)).
+
+## Calendar feeds
+
+Your calendar feeds: `.ics` files of your tasks' dates for a calendar program,
+each with **Copy file path**, **Open folder**, **Edit** and **Delete**, and the
+steps for adding one to GNOME Calendar, Thunderbird or Evolution
+([Calendar feeds](calendar-feeds.md)).
 
 ## Where preferences are kept
 

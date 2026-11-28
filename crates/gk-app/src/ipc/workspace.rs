@@ -113,6 +113,8 @@ struct Background {
     reminders: Option<reminders::Running>,
     /// Shows new proposals of agents; ends with the engine.
     _proposals: Option<JoinHandle<()>>,
+    /// Shows failed automatic backups; ends with the engine.
+    _backups: Option<JoinHandle<()>>,
 }
 
 impl Workspace {
@@ -501,6 +503,8 @@ impl Workspace {
         }
         background._proposals =
             crate::proposal_notices::start(engine.subscribe(), Arc::clone(&notifier));
+        background._backups =
+            crate::backup_notices::start(engine.subscribe(), Arc::clone(&notifier));
         background.reminders = reminders::start(
             Arc::downgrade(&engine),
             engine.subscribe(),
@@ -605,6 +609,7 @@ fn start(
             jobs,
             reminders: None,
             _proposals: None,
+            _backups: None,
         },
     ))
 }

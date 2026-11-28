@@ -19,6 +19,65 @@ preferences-shortcuts-search = Search shortcuts
 preferences-shortcuts-none = No shortcut matches.
 preferences-shortcuts-later = Changing the keys of a shortcut comes in a later version.
 
+## Preferences: Calendar feeds. A feed is an .ics file that calendar
+## programs (GNOME Calendar, Thunderbird, Evolution) subscribe to.
+
+preferences-page-calendar = Calendar feeds
+calendar-feeds-title = Calendar feeds
+calendar-feeds-about = A feed writes the dates of the tasks a query finds to an .ics file, and keeps it up to date while the app runs. Add the file to your calendar program as a calendar on this computer. No server or network is involved.
+calendar-feeds-encrypted = This workspace is encrypted, but feed files are not. A feed shows task titles only if you allow it; otherwise use "Hide titles".
+calendar-feeds-none = No calendar feeds yet.
+calendar-feed-new = New calendar feed
+calendar-feed-new-about = Choose the tasks with a query, such as is:open has:due or project:TM.
+calendar-feed-edit = Edit
+calendar-feed-edit-named = Edit { $name }
+calendar-feed-edit-title = Edit calendar feed
+calendar-feed-delete = Delete
+calendar-feed-delete-named = Delete { $name }
+calendar-feed-deleted = Calendar feed deleted: { $name }
+calendar-feed-saved = Calendar feed saved. Its file is written.
+calendar-feed-copy-path = Copy file path
+calendar-feed-path-copied = File path copied
+calendar-feed-open-folder = Open folder
+calendar-feed-status-off = Off: the file is not kept up to date.
+calendar-feed-status-held = Held back: the workspace is encrypted and titles are not allowed.
+calendar-feed-status-error = Not written: { $error }
+calendar-feed-status-written = Written { $at }
+calendar-feed-status-waiting = Not written yet
+calendar-feed-field-name = Name
+calendar-feed-query = Query
+calendar-feed-query-about = Only tasks with a date take part.
+calendar-feed-holds = Options
+calendar-feed-option-spans = Start to due date as one event
+calendar-feed-option-milestones = All open milestones
+calendar-feed-option-versions = Version dates
+calendar-feed-option-sprints = Sprints
+calendar-feed-option-alarms = Alarms from my reminders
+calendar-feed-option-hide-titles = Hide titles
+calendar-feed-closed-days = Keep closed tasks
+calendar-feed-closed-days-about = Days a closed task stays in the feed; 0 leaves closed tasks out.
+calendar-feed-days = { $count ->
+        [one] day
+       *[other] days
+    }
+calendar-feed-folder = Folder
+calendar-feed-folder-about = Where the .ics file is written.
+calendar-feed-folder-default = Use default
+calendar-feed-enabled = Keep the file up to date
+calendar-feed-plaintext-row = Titles in plain text
+calendar-feed-plaintext-about = Anyone who can read the folder can read the titles in the file.
+calendar-feed-plaintext-allow = Allow titles in a file that is not encrypted
+calendar-feed-cancel = Cancel
+calendar-feed-save = Save
+calendar-feed-save-in-folder = Save in folder…
+calendar-setup-title = Adding a feed to a calendar program
+calendar-setup-gnome = GNOME Calendar
+calendar-setup-gnome-steps = Calendar settings, Add Calendar, From a file or URL: give the file path as a file:// address. GNOME Calendar reads the file again when it changes.
+calendar-setup-thunderbird = Thunderbird
+calendar-setup-thunderbird-steps = New Calendar, On the Network, iCalendar (ICS): give the file path as a file:// address, then set how often it refreshes.
+calendar-setup-evolution = Evolution
+calendar-setup-evolution-steps = New, Calendar, Type On the Web: give the file path as a file:// address, then set how often it refreshes.
+
 ## Preferences: About. The licence's name, "GNU General Public License", is
 ## kept in English where no official translation of the licence exists.
 

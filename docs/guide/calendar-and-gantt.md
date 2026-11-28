@@ -21,7 +21,8 @@ a **Week**. A task shows on its due date, or across its days from start to due.
 - In the grid, the arrow keys move between days, Page Up and Page Down between
   pages, and Enter goes to the tasks of the day.
 
-The first day of the week comes from Preferences › Time.
+The first day of the week comes from Preferences › Time. To see the dates in
+your own calendar program, set up a [calendar feed](calendar-feeds.md).
 
 ## The Gantt chart
 
