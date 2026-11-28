@@ -17,6 +17,11 @@
 //!   number), `Status`, `Priority`, `Subject`, `Category`, `Start date`,
 //!   `Due date`, `Estimated time` and `Spent time` in hours, `Related
 //!   issues`, `Target version` and `Description`.
+//!
+//! Both also give when each issue was made (`Created`), closed (Jira's
+//! `Resolved`, Redmine's `Closed`) and last changed (`Updated`); Jira also
+//! when it last moved between status categories (`Status Category
+//! Changed`) and its `Sprint`. The import keeps those times.
 
 use gk_api::ops::csv_import::{
     CsvPreset, CsvPresetChange, CsvPresetColumn, CsvPresetDelete, CsvPresetDeleteInput,
@@ -91,6 +96,11 @@ fn jira() -> CsvPreset {
             map("Inward issue link (Cloners)", "cloned_by"),
             map("Outward issue link (Relates)", "relates"),
             map("Inward issue link (Relates)", "relates"),
+            map("Created", "created"),
+            map("Resolved", "closed"),
+            map("Updated", "updated"),
+            map("Status Category Changed", "status_changed"),
+            map("Sprint", "sprint"),
         ],
         values: None,
     }
@@ -119,6 +129,9 @@ fn redmine() -> CsvPreset {
             map("Related issues", "relations"),
             map("Description", "description"),
             map("Last notes", "comment"),
+            map("Created", "created"),
+            map("Closed", "closed"),
+            map("Updated", "updated"),
         ],
         values: None,
     }
@@ -164,6 +177,28 @@ const SYNONYMS: &[(&str, &[&str])] = &[
         &["parent", "parent id", "parent task", "parent key"],
     ),
     ("relations", &["related issues"]),
+    (
+        "created",
+        &["created", "created at", "created date", "date created"],
+    ),
+    (
+        "closed",
+        &[
+            "closed",
+            "closed at",
+            "resolved",
+            "resolution date",
+            "completed",
+            "completed at",
+            "done date",
+        ],
+    ),
+    (
+        "updated",
+        &["updated", "updated at", "last updated", "modified"],
+    ),
+    ("status_changed", &["status category changed"]),
+    ("sprint", &["sprint"]),
     ("comment", &["comment", "comments"]),
 ];
 

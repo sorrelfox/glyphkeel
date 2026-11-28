@@ -61,6 +61,7 @@ export function DataPage() {
   const exportAction = actions.find((action) => action.id === "app.export");
   const importAction = actions.find((action) => action.id === "app.import");
   const csvAction = actions.find((action) => action.id === "app.importCsv");
+  const toolAction = actions.find((action) => action.id === "app.importTool");
   return (
     <>
       <Group title={t("backups-title")} lead={<p className={classes("faint", styles.small)}>{t("backups-about")}</p>}>
@@ -101,6 +102,11 @@ export function DataPage() {
         <Row label={t("csv-title")} about={t("csv-import-about")}>
           <Button className="btn" isDisabled={csvAction?.disabled ?? true} onPress={() => csvAction?.run()}>
             {t("csv-title")}
+          </Button>
+        </Row>
+        <Row label={t("tools-title")} about={t("data-import-tool-about")}>
+          <Button className="btn" isDisabled={toolAction?.disabled ?? true} onPress={() => toolAction?.run()}>
+            {t("tools-title")}
           </Button>
         </Row>
       </Group>

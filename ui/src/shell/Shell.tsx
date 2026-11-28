@@ -23,6 +23,7 @@ import { ProjectSettings } from "../screens/project/ProjectSettings";
 import { useBackUpNow } from "../screens/safety/DataPage";
 import { ExportDialog } from "../screens/safety/ExportDialog";
 import { CsvImportDialog } from "../screens/safety/CsvImportDialog";
+import { ToolImportDialog } from "../screens/safety/ToolImportDialog";
 import { ImportDialog } from "../screens/safety/ImportDialog";
 import { type TitleBar } from "../start";
 import { ShellContext, type ShellHooks, type StatusInfo } from "./context";
@@ -127,6 +128,7 @@ export function Shell({ titleBar, openGallery, firstRun = false }: ShellProps) {
   const [importing, setImporting] = useState(false);
   // The CSV import: the project it goes to (undefined: chosen in the dialog); null while closed.
   const [importingCsv, setImportingCsv] = useState<{ project: string | undefined } | null>(null);
+  const [importingTool, setImportingTool] = useState<{ project: string | undefined } | null>(null);
   const backUp = useBackUpNow();
   const [newProject, setNewProject] = useState<NewProjectRequest | null>(null);
   const [settingsOf, setSettingsOf] = useState<string | null>(null);
@@ -208,6 +210,9 @@ export function Shell({ titleBar, openGallery, firstRun = false }: ShellProps) {
     },
     importCsv: () => {
       setImportingCsv({ project: view === "project" ? projectKey : undefined });
+    },
+    importTool: () => {
+      setImportingTool({ project: view === "project" ? projectKey : undefined });
     },
     lock: lockState.data?.can_lock === true
       ? () => {
@@ -306,6 +311,14 @@ export function Shell({ titleBar, openGallery, firstRun = false }: ShellProps) {
           />
         )}
         {importing && <ImportDialog isOpen onOpenChange={setImporting} />}
+        {importingTool !== null && (
+          <ToolImportDialog
+            project={importingTool.project}
+            onClose={() => {
+              setImportingTool(null);
+            }}
+          />
+        )}
         {importingCsv !== null && (
           <CsvImportDialog
             project={importingCsv.project}

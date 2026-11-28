@@ -758,7 +758,10 @@ fn owner(tx: &Transaction<'_>, r: &Record) -> Result<ProjectRow, Failure> {
     })
 }
 
-fn create(w: &mut WriteCtx<'_>, input: VersionCreateInput) -> Result<VersionChange, Failure> {
+pub(crate) fn create(
+    w: &mut WriteCtx<'_>,
+    input: VersionCreateInput,
+) -> Result<VersionChange, Failure> {
     let project = lookup::project(w.tx(), "project", &input.project)?;
     lookup::ensure_active(&project)?;
     let last: Option<String> = w

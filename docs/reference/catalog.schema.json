@@ -24780,6 +24780,10 @@
                 "description": "The item's ID.",
                 "type": "string"
               },
+              "imported_from": {
+                "description": "Where the change was imported from, with its original time: `archive`,\n`csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the\nchanges made here, the import itself included.",
+                "type": "string"
+              },
               "op": {
                 "description": "The operation (`settings.update`).",
                 "type": "string"
@@ -68605,6 +68609,10 @@
                 "description": "The item's ID.",
                 "type": "string"
               },
+              "imported_from": {
+                "description": "Where the change was imported from, with its original time: `archive`,\n`csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the\nchanges made here, the import itself included.",
+                "type": "string"
+              },
               "op": {
                 "description": "The operation (`settings.update`).",
                 "type": "string"
@@ -71102,6 +71110,10 @@
               },
               "id": {
                 "description": "The item's ID.",
+                "type": "string"
+              },
+              "imported_from": {
+                "description": "Where the change was imported from, with its original time: `archive`,\n`csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the\nchanges made here, the import itself included.",
                 "type": "string"
               },
               "op": {
@@ -92873,6 +92885,13 @@
               "null"
             ]
           },
+          "imported": {
+            "description": "`false`: leave out the changes an import brought from another tool\nor an archive, with their original times; `true`: only those. Left\nout: both.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "limit": {
             "description": "At most this many changes (default 50, at most 200).",
             "format": "uint32",
@@ -92961,6 +92980,10 @@
               },
               "id": {
                 "description": "The item's ID.",
+                "type": "string"
+              },
+              "imported_from": {
+                "description": "Where the change was imported from, with its original time: `archive`,\n`csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the\nchanges made here, the import itself included.",
                 "type": "string"
               },
               "op": {
@@ -96404,7 +96427,7 @@
                 "type": "string"
               },
               "to": {
-                "description": "The target: `title`, `description`, `status`, `type`, `priority`,\n`labels`, `fix_version` (an open version of the project, by name),\n`start_date`, `due_date`, `estimate`, `spent` (time\nlogged on the import day), `comment`, `key` (the row's key or ID in\nthe other tool, for references), `parent` (a key or ID, of a row of\nthe file or a task here), `blocks`, `blocked_by`, `relates`,\n`duplicates`, `duplicated_by`, `clones`, `cloned_by`, `relations`\n(Redmine's \"Blocks #12, Related to #13\"), `field.<name>` for a custom\nfield, or `ignore`.",
+                "description": "The target: `title`, `description`, `status`, `type`, `priority`,\n`labels`, `fix_version` (an open version of the project, by name),\n`start_date`, `due_date`, `estimate`, `spent` (time\nlogged on the import day), `comment`, `key` (the row's key or ID in\nthe other tool, for references), `parent` (a key or ID, of a row of\nthe file or a task here), `blocks`, `blocked_by`, `relates`,\n`duplicates`, `duplicated_by`, `clones`, `cloned_by`, `relations`\n(Redmine's \"Blocks #12, Related to #13\"), `created`, `closed`,\n`updated` and `status_changed` (when the task was made, closed, last\nchanged and moved into its status in the other tool, kept with\n`keep_dates`), `sprint` (a sprint of the project, by name, also a\ncompleted one), `field.<name>` for a custom field, or `ignore`.",
                 "type": "string"
               },
               "unit": {
@@ -96648,6 +96671,13 @@
             ],
             "description": "How to read the file, where detection is not wanted."
           },
+          "keep_dates": {
+            "description": "Keep the other tool's dates of the columns mapped to `created`,\n`closed`, `updated` and `status_changed`: the tasks get them, with\ntheir past as history marked as imported, so reports cover it.\nDefault true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "only_problems": {
             "default": false,
             "description": "List only the rows with problems, not every row.",
@@ -96749,6 +96779,13 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "dated": {
+                "default": 0,
+                "description": "Tasks that kept dates of the other tool.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
               "links": {
                 "description": "Links between tasks.",
                 "format": "uint64",
@@ -96794,7 +96831,8 @@
               "parents",
               "links",
               "time_entries",
-              "comments"
+              "comments",
+              "dated"
             ],
             "type": "object"
           },
@@ -97390,7 +97428,7 @@
                 "type": "string"
               },
               "to": {
-                "description": "The target: `title`, `description`, `status`, `type`, `priority`,\n`labels`, `fix_version` (an open version of the project, by name),\n`start_date`, `due_date`, `estimate`, `spent` (time\nlogged on the import day), `comment`, `key` (the row's key or ID in\nthe other tool, for references), `parent` (a key or ID, of a row of\nthe file or a task here), `blocks`, `blocked_by`, `relates`,\n`duplicates`, `duplicated_by`, `clones`, `cloned_by`, `relations`\n(Redmine's \"Blocks #12, Related to #13\"), `field.<name>` for a custom\nfield, or `ignore`.",
+                "description": "The target: `title`, `description`, `status`, `type`, `priority`,\n`labels`, `fix_version` (an open version of the project, by name),\n`start_date`, `due_date`, `estimate`, `spent` (time\nlogged on the import day), `comment`, `key` (the row's key or ID in\nthe other tool, for references), `parent` (a key or ID, of a row of\nthe file or a task here), `blocks`, `blocked_by`, `relates`,\n`duplicates`, `duplicated_by`, `clones`, `cloned_by`, `relations`\n(Redmine's \"Blocks #12, Related to #13\"), `created`, `closed`,\n`updated` and `status_changed` (when the task was made, closed, last\nchanged and moved into its status in the other tool, kept with\n`keep_dates`), `sprint` (a sprint of the project, by name, also a\ncompleted one), `field.<name>` for a custom field, or `ignore`.",
                 "type": "string"
               },
               "unit": {
@@ -98169,6 +98207,2422 @@
       "output_name": "CsvPresetChange",
       "safety": "write",
       "summary": "Delete a CSV import preset of the workspace."
+    },
+    {
+      "cli": "import trello <path>",
+      "exposure": "data",
+      "id": "transfer.import_trello",
+      "input": {
+        "$defs": {
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "HeadingsAs": {
+            "description": "What the headings of a Markdown note become.",
+            "oneOf": [
+              {
+                "const": "labels",
+                "description": "A label per heading, on the items under it.",
+                "type": "string"
+              },
+              {
+                "const": "statuses",
+                "description": "A status per heading.",
+                "type": "string"
+              },
+              {
+                "const": "nothing",
+                "description": "Nothing.",
+                "type": "string"
+              }
+            ]
+          },
+          "PriorityMarks": {
+            "description": "How priorities are written in a Markdown note, besides the emoji of\nObsidian's Tasks plugin, which are always read.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No other marks.",
+                "type": "string"
+              },
+              {
+                "const": "bangs",
+                "description": "`!!!` urgent, `!!` high, `!` normal.",
+                "type": "string"
+              },
+              {
+                "const": "letters",
+                "description": "`(A)` urgent, `(B)` high, `(C)` normal, `(D)` low, as todo.txt writes them.",
+                "type": "string"
+              }
+            ]
+          },
+          "SectionsAs": {
+            "description": "What the sections of a Todoist project become.",
+            "oneOf": [
+              {
+                "const": "statuses",
+                "description": "A status per section, in order, and a Done status.",
+                "type": "string"
+              },
+              {
+                "const": "labels",
+                "description": "A label per section.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "An import from another tool's file.",
+        "properties": {
+          "archived": {
+            "default": false,
+            "description": "Trello: also import archived cards and the cards of archived lists,\nas closed tasks. Left out: they are skipped.",
+            "type": "boolean"
+          },
+          "categories": {
+            "additionalProperties": {
+              "$ref": "#/$defs/Category"
+            },
+            "description": "The category of each status the import makes, by the file's name,\nover the guess (a Trello list named Done, or the board's last list,\nis done).",
+            "type": "object"
+          },
+          "dry_run": {
+            "default": false,
+            "description": "Only check the file and report what would be made.",
+            "type": "boolean"
+          },
+          "headings_as": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/HeadingsAs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown: what headings become."
+          },
+          "keep_dates": {
+            "description": "Keep the other tool's dates (made, moved, closed), with the past as\nhistory marked as imported. Default true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "members": {
+            "default": false,
+            "description": "Trello: record the people on each card (Trello's members) in a\nmulti-select field \"Trello people\" of the project. Left out: they\nare skipped.",
+            "type": "boolean"
+          },
+          "new_key": {
+            "description": "The key of the new project when `project` is left out.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "The exported file: a Trello board's `.json`, a Todoist backup `.zip`\nor one project's `.csv`, the `.json` of `gh issue list`, or a `.md`\nfile or folder of them. For agents, a plain name is a file in the\nworkspace's `exports` folder.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorities": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PriorityMarks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown: how priorities are written."
+          },
+          "project": {
+            "description": "The project the tasks go to (key or ID). For a Todoist backup with\nseveral projects, each becomes a sub-project of this one. Left out:\na new project, named after the board, repository or file, with\n`new_key` or a key made from its name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pull_requests": {
+            "default": false,
+            "description": "GitHub: also import pull requests, when the file has them.",
+            "type": "boolean"
+          },
+          "sections_as": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SectionsAs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Todoist: what sections become."
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Which status each of the file's lists, sections, states or headings\nbecomes, by name, over the matching by name: the file's name to a\nstatus here. A status that doesn't exist is made.",
+            "type": "object"
+          },
+          "text": {
+            "description": "Markdown only: the note itself, pasted, instead of `path`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "write_back": {
+            "default": false,
+            "description": "Markdown files only: after the import, put each new task's key at\nthe start of its item in the file, keeping a copy of the file as it\nwas next to it (`.bak`). Off by default.",
+            "type": "boolean"
+          }
+        },
+        "title": "ToolImportInput",
+        "type": "object"
+      },
+      "input_name": "ToolImportInput",
+      "kind": "command",
+      "mcp_tool": "import_trello",
+      "output": {
+        "$defs": {
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "CsvProblem": {
+            "additionalProperties": false,
+            "description": "A problem with one row.",
+            "properties": {
+              "args": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The message's arguments, by name.",
+                "type": "object"
+              },
+              "code": {
+                "description": "A stable code, such as `bad_date`.",
+                "type": "string"
+              },
+              "column": {
+                "description": "The column, when one is to blame.",
+                "type": "string"
+              },
+              "message": {
+                "description": "What is wrong, for people, in English.",
+                "type": "string"
+              },
+              "message_id": {
+                "description": "The message's ID in the message files, for translation.",
+                "type": "string"
+              },
+              "severity": {
+                "$ref": "#/$defs/CsvSeverity",
+                "description": "How bad it is."
+              }
+            },
+            "required": [
+              "severity",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "CsvSeverity": {
+            "description": "How bad a row's problem is.",
+            "oneOf": [
+              {
+                "const": "error",
+                "description": "The row can't be imported.",
+                "type": "string"
+              },
+              {
+                "const": "warning",
+                "description": "The row is imported without this value.",
+                "type": "string"
+              }
+            ]
+          },
+          "ToolCounts": {
+            "additionalProperties": false,
+            "description": "The counts of an import.",
+            "properties": {
+              "closed": {
+                "description": "Of the tasks made, those closed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "comments": {
+                "description": "Comments added.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created": {
+                "description": "Tasks made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "dated": {
+                "description": "Tasks that kept the other tool's dates.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "items": {
+                "description": "Items in the file.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "labels": {
+                "description": "Labels made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "problems": {
+                "description": "Items with problems.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "recurring": {
+                "description": "Repeating tasks set up.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "skipped": {
+                "description": "Items left out.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "statuses": {
+                "description": "Statuses made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "subtasks": {
+                "description": "Of the tasks made, those made as subtasks.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "unchanged": {
+                "description": "Tasks of an earlier import already as the file has them.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "updated": {
+                "description": "Tasks of an earlier import changed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "versions": {
+                "description": "Versions made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "created",
+              "updated",
+              "unchanged",
+              "skipped",
+              "subtasks",
+              "closed",
+              "comments",
+              "labels",
+              "statuses",
+              "versions",
+              "recurring",
+              "dated",
+              "problems"
+            ],
+            "type": "object"
+          },
+          "ToolItem": {
+            "additionalProperties": false,
+            "description": "One item of the file and what it becomes.",
+            "properties": {
+              "checklist": {
+                "description": "Its checklist: items done and in all.",
+                "items": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "closed": {
+                "description": "Whether it is closed.",
+                "type": "boolean"
+              },
+              "depth": {
+                "description": "How deep it is: 0 for a task, 1 for its subtask.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "due_date": {
+                "description": "Its due date.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key (on a dry run, the key it would get).",
+                "type": "string"
+              },
+              "labels": {
+                "description": "Its labels.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "outcome": {
+                "$ref": "#/$defs/ToolOutcome",
+                "description": "What became of it."
+              },
+              "problems": {
+                "description": "What wasn't taken as it is, and why.",
+                "items": {
+                  "$ref": "#/$defs/CsvProblem"
+                },
+                "type": "array"
+              },
+              "project": {
+                "description": "The project it goes to.",
+                "type": "string"
+              },
+              "source": {
+                "description": "Where it is in the file: a card's or issue's number or ID, a line.",
+                "type": "string"
+              },
+              "status": {
+                "description": "Its status here.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "title",
+              "depth",
+              "outcome"
+            ],
+            "type": "object"
+          },
+          "ToolOutcome": {
+            "description": "What became of one item.",
+            "oneOf": [
+              {
+                "const": "created",
+                "description": "A task was made.",
+                "type": "string"
+              },
+              {
+                "const": "updated",
+                "description": "A task of an earlier import was changed to match the file.",
+                "type": "string"
+              },
+              {
+                "const": "unchanged",
+                "description": "A task of an earlier import matches the file already.",
+                "type": "string"
+              },
+              {
+                "const": "skipped",
+                "description": "Left out: archived, a pull request, an error, or already imported.",
+                "type": "string"
+              }
+            ]
+          },
+          "ToolStatus": {
+            "additionalProperties": false,
+            "description": "What became of one of the file's statuses (a list, section, state or\nheading).",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "items": {
+                "description": "How many items go to it.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "new": {
+                "description": "Whether the import makes it.",
+                "type": "boolean"
+              },
+              "source": {
+                "description": "The file's name.",
+                "type": "string"
+              },
+              "to": {
+                "description": "The status here.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "to",
+              "category",
+              "items"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The result of an import from another tool's file, or of checking one.",
+        "properties": {
+          "backup": {
+            "description": "Markdown with `write_back`: the copy of the file as it was.",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/$defs/ToolCounts",
+            "description": "The counts."
+          },
+          "dry_run": {
+            "description": "Whether this only checked the file.",
+            "type": "boolean"
+          },
+          "group": {
+            "description": "The history group, for revert and Undo; left out on a dry run.",
+            "type": "string"
+          },
+          "items": {
+            "description": "Every item, in the file's order, parents before their subtasks.",
+            "items": {
+              "$ref": "#/$defs/ToolItem"
+            },
+            "type": "array"
+          },
+          "new_projects": {
+            "description": "The projects the import makes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "description": "Problems of the file as a whole.",
+            "items": {
+              "$ref": "#/$defs/CsvProblem"
+            },
+            "type": "array"
+          },
+          "projects": {
+            "description": "The projects the tasks go to, by key; new ones too.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "source": {
+            "description": "The tool: `trello`, `todoist`, `github` or `markdown`.",
+            "type": "string"
+          },
+          "statuses": {
+            "description": "What the file's lists, sections, states or headings become.",
+            "items": {
+              "$ref": "#/$defs/ToolStatus"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "dry_run",
+          "source",
+          "projects",
+          "counts",
+          "items"
+        ],
+        "title": "ToolImportResult",
+        "type": "object"
+      },
+      "output_name": "ToolImportResult",
+      "safety": "write",
+      "summary": "Import a Trello board from its JSON export (Menu, Print and export, Export as JSON): lists become statuses, cards tasks with their labels, checklists, comments and dates; attachments become links. A dry run reports every card's outcome; the import is one change that Undo takes back. The file is read offline."
+    },
+    {
+      "cli": "import todoist <path>",
+      "exposure": "data",
+      "id": "transfer.import_todoist",
+      "input": {
+        "$defs": {
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "HeadingsAs": {
+            "description": "What the headings of a Markdown note become.",
+            "oneOf": [
+              {
+                "const": "labels",
+                "description": "A label per heading, on the items under it.",
+                "type": "string"
+              },
+              {
+                "const": "statuses",
+                "description": "A status per heading.",
+                "type": "string"
+              },
+              {
+                "const": "nothing",
+                "description": "Nothing.",
+                "type": "string"
+              }
+            ]
+          },
+          "PriorityMarks": {
+            "description": "How priorities are written in a Markdown note, besides the emoji of\nObsidian's Tasks plugin, which are always read.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No other marks.",
+                "type": "string"
+              },
+              {
+                "const": "bangs",
+                "description": "`!!!` urgent, `!!` high, `!` normal.",
+                "type": "string"
+              },
+              {
+                "const": "letters",
+                "description": "`(A)` urgent, `(B)` high, `(C)` normal, `(D)` low, as todo.txt writes them.",
+                "type": "string"
+              }
+            ]
+          },
+          "SectionsAs": {
+            "description": "What the sections of a Todoist project become.",
+            "oneOf": [
+              {
+                "const": "statuses",
+                "description": "A status per section, in order, and a Done status.",
+                "type": "string"
+              },
+              {
+                "const": "labels",
+                "description": "A label per section.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "An import from another tool's file.",
+        "properties": {
+          "archived": {
+            "default": false,
+            "description": "Trello: also import archived cards and the cards of archived lists,\nas closed tasks. Left out: they are skipped.",
+            "type": "boolean"
+          },
+          "categories": {
+            "additionalProperties": {
+              "$ref": "#/$defs/Category"
+            },
+            "description": "The category of each status the import makes, by the file's name,\nover the guess (a Trello list named Done, or the board's last list,\nis done).",
+            "type": "object"
+          },
+          "dry_run": {
+            "default": false,
+            "description": "Only check the file and report what would be made.",
+            "type": "boolean"
+          },
+          "headings_as": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/HeadingsAs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown: what headings become."
+          },
+          "keep_dates": {
+            "description": "Keep the other tool's dates (made, moved, closed), with the past as\nhistory marked as imported. Default true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "members": {
+            "default": false,
+            "description": "Trello: record the people on each card (Trello's members) in a\nmulti-select field \"Trello people\" of the project. Left out: they\nare skipped.",
+            "type": "boolean"
+          },
+          "new_key": {
+            "description": "The key of the new project when `project` is left out.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "The exported file: a Trello board's `.json`, a Todoist backup `.zip`\nor one project's `.csv`, the `.json` of `gh issue list`, or a `.md`\nfile or folder of them. For agents, a plain name is a file in the\nworkspace's `exports` folder.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorities": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PriorityMarks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown: how priorities are written."
+          },
+          "project": {
+            "description": "The project the tasks go to (key or ID). For a Todoist backup with\nseveral projects, each becomes a sub-project of this one. Left out:\na new project, named after the board, repository or file, with\n`new_key` or a key made from its name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pull_requests": {
+            "default": false,
+            "description": "GitHub: also import pull requests, when the file has them.",
+            "type": "boolean"
+          },
+          "sections_as": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SectionsAs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Todoist: what sections become."
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Which status each of the file's lists, sections, states or headings\nbecomes, by name, over the matching by name: the file's name to a\nstatus here. A status that doesn't exist is made.",
+            "type": "object"
+          },
+          "text": {
+            "description": "Markdown only: the note itself, pasted, instead of `path`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "write_back": {
+            "default": false,
+            "description": "Markdown files only: after the import, put each new task's key at\nthe start of its item in the file, keeping a copy of the file as it\nwas next to it (`.bak`). Off by default.",
+            "type": "boolean"
+          }
+        },
+        "title": "ToolImportInput",
+        "type": "object"
+      },
+      "input_name": "ToolImportInput",
+      "kind": "command",
+      "mcp_tool": "import_todoist",
+      "output": {
+        "$defs": {
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "CsvProblem": {
+            "additionalProperties": false,
+            "description": "A problem with one row.",
+            "properties": {
+              "args": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The message's arguments, by name.",
+                "type": "object"
+              },
+              "code": {
+                "description": "A stable code, such as `bad_date`.",
+                "type": "string"
+              },
+              "column": {
+                "description": "The column, when one is to blame.",
+                "type": "string"
+              },
+              "message": {
+                "description": "What is wrong, for people, in English.",
+                "type": "string"
+              },
+              "message_id": {
+                "description": "The message's ID in the message files, for translation.",
+                "type": "string"
+              },
+              "severity": {
+                "$ref": "#/$defs/CsvSeverity",
+                "description": "How bad it is."
+              }
+            },
+            "required": [
+              "severity",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "CsvSeverity": {
+            "description": "How bad a row's problem is.",
+            "oneOf": [
+              {
+                "const": "error",
+                "description": "The row can't be imported.",
+                "type": "string"
+              },
+              {
+                "const": "warning",
+                "description": "The row is imported without this value.",
+                "type": "string"
+              }
+            ]
+          },
+          "ToolCounts": {
+            "additionalProperties": false,
+            "description": "The counts of an import.",
+            "properties": {
+              "closed": {
+                "description": "Of the tasks made, those closed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "comments": {
+                "description": "Comments added.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created": {
+                "description": "Tasks made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "dated": {
+                "description": "Tasks that kept the other tool's dates.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "items": {
+                "description": "Items in the file.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "labels": {
+                "description": "Labels made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "problems": {
+                "description": "Items with problems.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "recurring": {
+                "description": "Repeating tasks set up.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "skipped": {
+                "description": "Items left out.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "statuses": {
+                "description": "Statuses made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "subtasks": {
+                "description": "Of the tasks made, those made as subtasks.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "unchanged": {
+                "description": "Tasks of an earlier import already as the file has them.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "updated": {
+                "description": "Tasks of an earlier import changed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "versions": {
+                "description": "Versions made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "created",
+              "updated",
+              "unchanged",
+              "skipped",
+              "subtasks",
+              "closed",
+              "comments",
+              "labels",
+              "statuses",
+              "versions",
+              "recurring",
+              "dated",
+              "problems"
+            ],
+            "type": "object"
+          },
+          "ToolItem": {
+            "additionalProperties": false,
+            "description": "One item of the file and what it becomes.",
+            "properties": {
+              "checklist": {
+                "description": "Its checklist: items done and in all.",
+                "items": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "closed": {
+                "description": "Whether it is closed.",
+                "type": "boolean"
+              },
+              "depth": {
+                "description": "How deep it is: 0 for a task, 1 for its subtask.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "due_date": {
+                "description": "Its due date.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key (on a dry run, the key it would get).",
+                "type": "string"
+              },
+              "labels": {
+                "description": "Its labels.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "outcome": {
+                "$ref": "#/$defs/ToolOutcome",
+                "description": "What became of it."
+              },
+              "problems": {
+                "description": "What wasn't taken as it is, and why.",
+                "items": {
+                  "$ref": "#/$defs/CsvProblem"
+                },
+                "type": "array"
+              },
+              "project": {
+                "description": "The project it goes to.",
+                "type": "string"
+              },
+              "source": {
+                "description": "Where it is in the file: a card's or issue's number or ID, a line.",
+                "type": "string"
+              },
+              "status": {
+                "description": "Its status here.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "title",
+              "depth",
+              "outcome"
+            ],
+            "type": "object"
+          },
+          "ToolOutcome": {
+            "description": "What became of one item.",
+            "oneOf": [
+              {
+                "const": "created",
+                "description": "A task was made.",
+                "type": "string"
+              },
+              {
+                "const": "updated",
+                "description": "A task of an earlier import was changed to match the file.",
+                "type": "string"
+              },
+              {
+                "const": "unchanged",
+                "description": "A task of an earlier import matches the file already.",
+                "type": "string"
+              },
+              {
+                "const": "skipped",
+                "description": "Left out: archived, a pull request, an error, or already imported.",
+                "type": "string"
+              }
+            ]
+          },
+          "ToolStatus": {
+            "additionalProperties": false,
+            "description": "What became of one of the file's statuses (a list, section, state or\nheading).",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "items": {
+                "description": "How many items go to it.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "new": {
+                "description": "Whether the import makes it.",
+                "type": "boolean"
+              },
+              "source": {
+                "description": "The file's name.",
+                "type": "string"
+              },
+              "to": {
+                "description": "The status here.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "to",
+              "category",
+              "items"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The result of an import from another tool's file, or of checking one.",
+        "properties": {
+          "backup": {
+            "description": "Markdown with `write_back`: the copy of the file as it was.",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/$defs/ToolCounts",
+            "description": "The counts."
+          },
+          "dry_run": {
+            "description": "Whether this only checked the file.",
+            "type": "boolean"
+          },
+          "group": {
+            "description": "The history group, for revert and Undo; left out on a dry run.",
+            "type": "string"
+          },
+          "items": {
+            "description": "Every item, in the file's order, parents before their subtasks.",
+            "items": {
+              "$ref": "#/$defs/ToolItem"
+            },
+            "type": "array"
+          },
+          "new_projects": {
+            "description": "The projects the import makes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "description": "Problems of the file as a whole.",
+            "items": {
+              "$ref": "#/$defs/CsvProblem"
+            },
+            "type": "array"
+          },
+          "projects": {
+            "description": "The projects the tasks go to, by key; new ones too.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "source": {
+            "description": "The tool: `trello`, `todoist`, `github` or `markdown`.",
+            "type": "string"
+          },
+          "statuses": {
+            "description": "What the file's lists, sections, states or headings become.",
+            "items": {
+              "$ref": "#/$defs/ToolStatus"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "dry_run",
+          "source",
+          "projects",
+          "counts",
+          "items"
+        ],
+        "title": "ToolImportResult",
+        "type": "object"
+      },
+      "output_name": "ToolImportResult",
+      "safety": "write",
+      "summary": "Import Todoist projects from a backup (the .zip of Settings, Backups) or one project's .csv export: sections become statuses or labels, tasks keep their nesting, priorities, labels, dates, repeats and notes. A dry run lists dates and repeats it couldn't read; the import is one change that Undo takes back."
+    },
+    {
+      "cli": "import github <path>",
+      "exposure": "data",
+      "id": "transfer.import_github",
+      "input": {
+        "$defs": {
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "HeadingsAs": {
+            "description": "What the headings of a Markdown note become.",
+            "oneOf": [
+              {
+                "const": "labels",
+                "description": "A label per heading, on the items under it.",
+                "type": "string"
+              },
+              {
+                "const": "statuses",
+                "description": "A status per heading.",
+                "type": "string"
+              },
+              {
+                "const": "nothing",
+                "description": "Nothing.",
+                "type": "string"
+              }
+            ]
+          },
+          "PriorityMarks": {
+            "description": "How priorities are written in a Markdown note, besides the emoji of\nObsidian's Tasks plugin, which are always read.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No other marks.",
+                "type": "string"
+              },
+              {
+                "const": "bangs",
+                "description": "`!!!` urgent, `!!` high, `!` normal.",
+                "type": "string"
+              },
+              {
+                "const": "letters",
+                "description": "`(A)` urgent, `(B)` high, `(C)` normal, `(D)` low, as todo.txt writes them.",
+                "type": "string"
+              }
+            ]
+          },
+          "SectionsAs": {
+            "description": "What the sections of a Todoist project become.",
+            "oneOf": [
+              {
+                "const": "statuses",
+                "description": "A status per section, in order, and a Done status.",
+                "type": "string"
+              },
+              {
+                "const": "labels",
+                "description": "A label per section.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "An import from another tool's file.",
+        "properties": {
+          "archived": {
+            "default": false,
+            "description": "Trello: also import archived cards and the cards of archived lists,\nas closed tasks. Left out: they are skipped.",
+            "type": "boolean"
+          },
+          "categories": {
+            "additionalProperties": {
+              "$ref": "#/$defs/Category"
+            },
+            "description": "The category of each status the import makes, by the file's name,\nover the guess (a Trello list named Done, or the board's last list,\nis done).",
+            "type": "object"
+          },
+          "dry_run": {
+            "default": false,
+            "description": "Only check the file and report what would be made.",
+            "type": "boolean"
+          },
+          "headings_as": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/HeadingsAs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown: what headings become."
+          },
+          "keep_dates": {
+            "description": "Keep the other tool's dates (made, moved, closed), with the past as\nhistory marked as imported. Default true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "members": {
+            "default": false,
+            "description": "Trello: record the people on each card (Trello's members) in a\nmulti-select field \"Trello people\" of the project. Left out: they\nare skipped.",
+            "type": "boolean"
+          },
+          "new_key": {
+            "description": "The key of the new project when `project` is left out.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "The exported file: a Trello board's `.json`, a Todoist backup `.zip`\nor one project's `.csv`, the `.json` of `gh issue list`, or a `.md`\nfile or folder of them. For agents, a plain name is a file in the\nworkspace's `exports` folder.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorities": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PriorityMarks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown: how priorities are written."
+          },
+          "project": {
+            "description": "The project the tasks go to (key or ID). For a Todoist backup with\nseveral projects, each becomes a sub-project of this one. Left out:\na new project, named after the board, repository or file, with\n`new_key` or a key made from its name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pull_requests": {
+            "default": false,
+            "description": "GitHub: also import pull requests, when the file has them.",
+            "type": "boolean"
+          },
+          "sections_as": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SectionsAs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Todoist: what sections become."
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Which status each of the file's lists, sections, states or headings\nbecomes, by name, over the matching by name: the file's name to a\nstatus here. A status that doesn't exist is made.",
+            "type": "object"
+          },
+          "text": {
+            "description": "Markdown only: the note itself, pasted, instead of `path`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "write_back": {
+            "default": false,
+            "description": "Markdown files only: after the import, put each new task's key at\nthe start of its item in the file, keeping a copy of the file as it\nwas next to it (`.bak`). Off by default.",
+            "type": "boolean"
+          }
+        },
+        "title": "ToolImportInput",
+        "type": "object"
+      },
+      "input_name": "ToolImportInput",
+      "kind": "command",
+      "mcp_tool": "import_github_issues",
+      "output": {
+        "$defs": {
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "CsvProblem": {
+            "additionalProperties": false,
+            "description": "A problem with one row.",
+            "properties": {
+              "args": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The message's arguments, by name.",
+                "type": "object"
+              },
+              "code": {
+                "description": "A stable code, such as `bad_date`.",
+                "type": "string"
+              },
+              "column": {
+                "description": "The column, when one is to blame.",
+                "type": "string"
+              },
+              "message": {
+                "description": "What is wrong, for people, in English.",
+                "type": "string"
+              },
+              "message_id": {
+                "description": "The message's ID in the message files, for translation.",
+                "type": "string"
+              },
+              "severity": {
+                "$ref": "#/$defs/CsvSeverity",
+                "description": "How bad it is."
+              }
+            },
+            "required": [
+              "severity",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "CsvSeverity": {
+            "description": "How bad a row's problem is.",
+            "oneOf": [
+              {
+                "const": "error",
+                "description": "The row can't be imported.",
+                "type": "string"
+              },
+              {
+                "const": "warning",
+                "description": "The row is imported without this value.",
+                "type": "string"
+              }
+            ]
+          },
+          "ToolCounts": {
+            "additionalProperties": false,
+            "description": "The counts of an import.",
+            "properties": {
+              "closed": {
+                "description": "Of the tasks made, those closed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "comments": {
+                "description": "Comments added.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created": {
+                "description": "Tasks made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "dated": {
+                "description": "Tasks that kept the other tool's dates.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "items": {
+                "description": "Items in the file.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "labels": {
+                "description": "Labels made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "problems": {
+                "description": "Items with problems.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "recurring": {
+                "description": "Repeating tasks set up.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "skipped": {
+                "description": "Items left out.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "statuses": {
+                "description": "Statuses made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "subtasks": {
+                "description": "Of the tasks made, those made as subtasks.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "unchanged": {
+                "description": "Tasks of an earlier import already as the file has them.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "updated": {
+                "description": "Tasks of an earlier import changed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "versions": {
+                "description": "Versions made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "created",
+              "updated",
+              "unchanged",
+              "skipped",
+              "subtasks",
+              "closed",
+              "comments",
+              "labels",
+              "statuses",
+              "versions",
+              "recurring",
+              "dated",
+              "problems"
+            ],
+            "type": "object"
+          },
+          "ToolItem": {
+            "additionalProperties": false,
+            "description": "One item of the file and what it becomes.",
+            "properties": {
+              "checklist": {
+                "description": "Its checklist: items done and in all.",
+                "items": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "closed": {
+                "description": "Whether it is closed.",
+                "type": "boolean"
+              },
+              "depth": {
+                "description": "How deep it is: 0 for a task, 1 for its subtask.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "due_date": {
+                "description": "Its due date.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key (on a dry run, the key it would get).",
+                "type": "string"
+              },
+              "labels": {
+                "description": "Its labels.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "outcome": {
+                "$ref": "#/$defs/ToolOutcome",
+                "description": "What became of it."
+              },
+              "problems": {
+                "description": "What wasn't taken as it is, and why.",
+                "items": {
+                  "$ref": "#/$defs/CsvProblem"
+                },
+                "type": "array"
+              },
+              "project": {
+                "description": "The project it goes to.",
+                "type": "string"
+              },
+              "source": {
+                "description": "Where it is in the file: a card's or issue's number or ID, a line.",
+                "type": "string"
+              },
+              "status": {
+                "description": "Its status here.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "title",
+              "depth",
+              "outcome"
+            ],
+            "type": "object"
+          },
+          "ToolOutcome": {
+            "description": "What became of one item.",
+            "oneOf": [
+              {
+                "const": "created",
+                "description": "A task was made.",
+                "type": "string"
+              },
+              {
+                "const": "updated",
+                "description": "A task of an earlier import was changed to match the file.",
+                "type": "string"
+              },
+              {
+                "const": "unchanged",
+                "description": "A task of an earlier import matches the file already.",
+                "type": "string"
+              },
+              {
+                "const": "skipped",
+                "description": "Left out: archived, a pull request, an error, or already imported.",
+                "type": "string"
+              }
+            ]
+          },
+          "ToolStatus": {
+            "additionalProperties": false,
+            "description": "What became of one of the file's statuses (a list, section, state or\nheading).",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "items": {
+                "description": "How many items go to it.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "new": {
+                "description": "Whether the import makes it.",
+                "type": "boolean"
+              },
+              "source": {
+                "description": "The file's name.",
+                "type": "string"
+              },
+              "to": {
+                "description": "The status here.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "to",
+              "category",
+              "items"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The result of an import from another tool's file, or of checking one.",
+        "properties": {
+          "backup": {
+            "description": "Markdown with `write_back`: the copy of the file as it was.",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/$defs/ToolCounts",
+            "description": "The counts."
+          },
+          "dry_run": {
+            "description": "Whether this only checked the file.",
+            "type": "boolean"
+          },
+          "group": {
+            "description": "The history group, for revert and Undo; left out on a dry run.",
+            "type": "string"
+          },
+          "items": {
+            "description": "Every item, in the file's order, parents before their subtasks.",
+            "items": {
+              "$ref": "#/$defs/ToolItem"
+            },
+            "type": "array"
+          },
+          "new_projects": {
+            "description": "The projects the import makes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "description": "Problems of the file as a whole.",
+            "items": {
+              "$ref": "#/$defs/CsvProblem"
+            },
+            "type": "array"
+          },
+          "projects": {
+            "description": "The projects the tasks go to, by key; new ones too.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "source": {
+            "description": "The tool: `trello`, `todoist`, `github` or `markdown`.",
+            "type": "string"
+          },
+          "statuses": {
+            "description": "What the file's lists, sections, states or headings become.",
+            "items": {
+              "$ref": "#/$defs/ToolStatus"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "dry_run",
+          "source",
+          "projects",
+          "counts",
+          "items"
+        ],
+        "title": "ToolImportResult",
+        "type": "object"
+      },
+      "output_name": "ToolImportResult",
+      "safety": "write",
+      "summary": "Import a repository's issues from the JSON file `gh issue list --json` writes: labels, milestones as versions, comments, dates and a \"GitHub #\" field. Importing the file again updates the tasks it made instead of making new ones. The file is read offline; the import is one change that Undo takes back."
+    },
+    {
+      "cli": "import markdown <path>",
+      "exposure": "data",
+      "id": "transfer.import_markdown",
+      "input": {
+        "$defs": {
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "HeadingsAs": {
+            "description": "What the headings of a Markdown note become.",
+            "oneOf": [
+              {
+                "const": "labels",
+                "description": "A label per heading, on the items under it.",
+                "type": "string"
+              },
+              {
+                "const": "statuses",
+                "description": "A status per heading.",
+                "type": "string"
+              },
+              {
+                "const": "nothing",
+                "description": "Nothing.",
+                "type": "string"
+              }
+            ]
+          },
+          "PriorityMarks": {
+            "description": "How priorities are written in a Markdown note, besides the emoji of\nObsidian's Tasks plugin, which are always read.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No other marks.",
+                "type": "string"
+              },
+              {
+                "const": "bangs",
+                "description": "`!!!` urgent, `!!` high, `!` normal.",
+                "type": "string"
+              },
+              {
+                "const": "letters",
+                "description": "`(A)` urgent, `(B)` high, `(C)` normal, `(D)` low, as todo.txt writes them.",
+                "type": "string"
+              }
+            ]
+          },
+          "SectionsAs": {
+            "description": "What the sections of a Todoist project become.",
+            "oneOf": [
+              {
+                "const": "statuses",
+                "description": "A status per section, in order, and a Done status.",
+                "type": "string"
+              },
+              {
+                "const": "labels",
+                "description": "A label per section.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "An import from another tool's file.",
+        "properties": {
+          "archived": {
+            "default": false,
+            "description": "Trello: also import archived cards and the cards of archived lists,\nas closed tasks. Left out: they are skipped.",
+            "type": "boolean"
+          },
+          "categories": {
+            "additionalProperties": {
+              "$ref": "#/$defs/Category"
+            },
+            "description": "The category of each status the import makes, by the file's name,\nover the guess (a Trello list named Done, or the board's last list,\nis done).",
+            "type": "object"
+          },
+          "dry_run": {
+            "default": false,
+            "description": "Only check the file and report what would be made.",
+            "type": "boolean"
+          },
+          "headings_as": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/HeadingsAs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown: what headings become."
+          },
+          "keep_dates": {
+            "description": "Keep the other tool's dates (made, moved, closed), with the past as\nhistory marked as imported. Default true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "members": {
+            "default": false,
+            "description": "Trello: record the people on each card (Trello's members) in a\nmulti-select field \"Trello people\" of the project. Left out: they\nare skipped.",
+            "type": "boolean"
+          },
+          "new_key": {
+            "description": "The key of the new project when `project` is left out.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "The exported file: a Trello board's `.json`, a Todoist backup `.zip`\nor one project's `.csv`, the `.json` of `gh issue list`, or a `.md`\nfile or folder of them. For agents, a plain name is a file in the\nworkspace's `exports` folder.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorities": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PriorityMarks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown: how priorities are written."
+          },
+          "project": {
+            "description": "The project the tasks go to (key or ID). For a Todoist backup with\nseveral projects, each becomes a sub-project of this one. Left out:\na new project, named after the board, repository or file, with\n`new_key` or a key made from its name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pull_requests": {
+            "default": false,
+            "description": "GitHub: also import pull requests, when the file has them.",
+            "type": "boolean"
+          },
+          "sections_as": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SectionsAs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Todoist: what sections become."
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Which status each of the file's lists, sections, states or headings\nbecomes, by name, over the matching by name: the file's name to a\nstatus here. A status that doesn't exist is made.",
+            "type": "object"
+          },
+          "text": {
+            "description": "Markdown only: the note itself, pasted, instead of `path`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "write_back": {
+            "default": false,
+            "description": "Markdown files only: after the import, put each new task's key at\nthe start of its item in the file, keeping a copy of the file as it\nwas next to it (`.bak`). Off by default.",
+            "type": "boolean"
+          }
+        },
+        "title": "ToolImportInput",
+        "type": "object"
+      },
+      "input_name": "ToolImportInput",
+      "kind": "command",
+      "mcp_tool": "import_markdown",
+      "output": {
+        "$defs": {
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "CsvProblem": {
+            "additionalProperties": false,
+            "description": "A problem with one row.",
+            "properties": {
+              "args": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The message's arguments, by name.",
+                "type": "object"
+              },
+              "code": {
+                "description": "A stable code, such as `bad_date`.",
+                "type": "string"
+              },
+              "column": {
+                "description": "The column, when one is to blame.",
+                "type": "string"
+              },
+              "message": {
+                "description": "What is wrong, for people, in English.",
+                "type": "string"
+              },
+              "message_id": {
+                "description": "The message's ID in the message files, for translation.",
+                "type": "string"
+              },
+              "severity": {
+                "$ref": "#/$defs/CsvSeverity",
+                "description": "How bad it is."
+              }
+            },
+            "required": [
+              "severity",
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "CsvSeverity": {
+            "description": "How bad a row's problem is.",
+            "oneOf": [
+              {
+                "const": "error",
+                "description": "The row can't be imported.",
+                "type": "string"
+              },
+              {
+                "const": "warning",
+                "description": "The row is imported without this value.",
+                "type": "string"
+              }
+            ]
+          },
+          "ToolCounts": {
+            "additionalProperties": false,
+            "description": "The counts of an import.",
+            "properties": {
+              "closed": {
+                "description": "Of the tasks made, those closed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "comments": {
+                "description": "Comments added.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created": {
+                "description": "Tasks made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "dated": {
+                "description": "Tasks that kept the other tool's dates.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "items": {
+                "description": "Items in the file.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "labels": {
+                "description": "Labels made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "problems": {
+                "description": "Items with problems.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "recurring": {
+                "description": "Repeating tasks set up.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "skipped": {
+                "description": "Items left out.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "statuses": {
+                "description": "Statuses made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "subtasks": {
+                "description": "Of the tasks made, those made as subtasks.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "unchanged": {
+                "description": "Tasks of an earlier import already as the file has them.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "updated": {
+                "description": "Tasks of an earlier import changed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "versions": {
+                "description": "Versions made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "created",
+              "updated",
+              "unchanged",
+              "skipped",
+              "subtasks",
+              "closed",
+              "comments",
+              "labels",
+              "statuses",
+              "versions",
+              "recurring",
+              "dated",
+              "problems"
+            ],
+            "type": "object"
+          },
+          "ToolItem": {
+            "additionalProperties": false,
+            "description": "One item of the file and what it becomes.",
+            "properties": {
+              "checklist": {
+                "description": "Its checklist: items done and in all.",
+                "items": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "closed": {
+                "description": "Whether it is closed.",
+                "type": "boolean"
+              },
+              "depth": {
+                "description": "How deep it is: 0 for a task, 1 for its subtask.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "due_date": {
+                "description": "Its due date.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key (on a dry run, the key it would get).",
+                "type": "string"
+              },
+              "labels": {
+                "description": "Its labels.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "outcome": {
+                "$ref": "#/$defs/ToolOutcome",
+                "description": "What became of it."
+              },
+              "problems": {
+                "description": "What wasn't taken as it is, and why.",
+                "items": {
+                  "$ref": "#/$defs/CsvProblem"
+                },
+                "type": "array"
+              },
+              "project": {
+                "description": "The project it goes to.",
+                "type": "string"
+              },
+              "source": {
+                "description": "Where it is in the file: a card's or issue's number or ID, a line.",
+                "type": "string"
+              },
+              "status": {
+                "description": "Its status here.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "title",
+              "depth",
+              "outcome"
+            ],
+            "type": "object"
+          },
+          "ToolOutcome": {
+            "description": "What became of one item.",
+            "oneOf": [
+              {
+                "const": "created",
+                "description": "A task was made.",
+                "type": "string"
+              },
+              {
+                "const": "updated",
+                "description": "A task of an earlier import was changed to match the file.",
+                "type": "string"
+              },
+              {
+                "const": "unchanged",
+                "description": "A task of an earlier import matches the file already.",
+                "type": "string"
+              },
+              {
+                "const": "skipped",
+                "description": "Left out: archived, a pull request, an error, or already imported.",
+                "type": "string"
+              }
+            ]
+          },
+          "ToolStatus": {
+            "additionalProperties": false,
+            "description": "What became of one of the file's statuses (a list, section, state or\nheading).",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "items": {
+                "description": "How many items go to it.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "new": {
+                "description": "Whether the import makes it.",
+                "type": "boolean"
+              },
+              "source": {
+                "description": "The file's name.",
+                "type": "string"
+              },
+              "to": {
+                "description": "The status here.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "to",
+              "category",
+              "items"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The result of an import from another tool's file, or of checking one.",
+        "properties": {
+          "backup": {
+            "description": "Markdown with `write_back`: the copy of the file as it was.",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/$defs/ToolCounts",
+            "description": "The counts."
+          },
+          "dry_run": {
+            "description": "Whether this only checked the file.",
+            "type": "boolean"
+          },
+          "group": {
+            "description": "The history group, for revert and Undo; left out on a dry run.",
+            "type": "string"
+          },
+          "items": {
+            "description": "Every item, in the file's order, parents before their subtasks.",
+            "items": {
+              "$ref": "#/$defs/ToolItem"
+            },
+            "type": "array"
+          },
+          "new_projects": {
+            "description": "The projects the import makes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "description": "Problems of the file as a whole.",
+            "items": {
+              "$ref": "#/$defs/CsvProblem"
+            },
+            "type": "array"
+          },
+          "projects": {
+            "description": "The projects the tasks go to, by key; new ones too.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "source": {
+            "description": "The tool: `trello`, `todoist`, `github` or `markdown`.",
+            "type": "string"
+          },
+          "statuses": {
+            "description": "What the file's lists, sections, states or headings become.",
+            "items": {
+              "$ref": "#/$defs/ToolStatus"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "dry_run",
+          "source",
+          "projects",
+          "counts",
+          "items"
+        ],
+        "title": "ToolImportResult",
+        "type": "object"
+      },
+      "output_name": "ToolImportResult",
+      "safety": "write",
+      "summary": "Import tasks from Markdown notes (a file, a folder of them, or pasted text): checklist items and outline items become tasks, nesting subtasks, #tags labels, headings labels or statuses, and due dates, priorities and repeats as Obsidian's Tasks plugin writes them are read. A dry run shows the tree; the import is one change that Undo takes back."
     },
     {
       "app_reason": "the text is meant for calendar programs and the person's own scripts; agents read the same dates with search_tasks",

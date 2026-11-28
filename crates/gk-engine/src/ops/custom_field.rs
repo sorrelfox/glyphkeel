@@ -1666,7 +1666,7 @@ fn changed(w: &WriteCtx<'_>, id: Id, values_removed: u64) -> Result<CustomFieldC
     })
 }
 
-fn create(
+pub(crate) fn create(
     w: &mut WriteCtx<'_>,
     input: CustomFieldCreateInput,
 ) -> Result<CustomFieldChange, Failure> {

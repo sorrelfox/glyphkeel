@@ -79,6 +79,8 @@ import {
   type Settings,
   type SettingsPatch,
   type Task,
+  type ToolImportInput,
+  type ToolImportResult,
   type TaskChange,
   type TaskPart,
   type TaskRef,
@@ -98,6 +100,7 @@ import { PROJECT_ICONS, suggestHue } from "../catalog";
 import { customRuleField, isEmpty as isEmptyRules } from "../rules";
 import { formatDuration, parseDuration } from "../duration";
 import { BUILT_IN_PRESETS, planCsv } from "./csv";
+import { planImport, type SampleKind } from "./tools";
 import { decodeBase64, materialize, recordedFields, sniff, textInside } from "./details";
 import { type FakeField, applyValues, createField, deleteField, fieldOut, fieldsFor, fieldsOf, fillRequired, findField, followField, lackingRequired, listedValues, moveMatches, moveValues, placeField, queryFields, queryName, shownFor as shownFieldFor, taskValues, updateField } from "./fields";
 import { checklistOf, escapeHtml, merge3, publicChecklist, renderFake, setChecked, unifiedDiff } from "./markdown";
@@ -3252,6 +3255,125 @@ export class FakeWorkspace {
 
   // ---------- the operations ----------
 
+  /** An import of another tool's sample export, as the engine makes it: one change, or nothing on a dry run. */
+  private importTool(kind: SampleKind, input: ToolImportInput): ToolImportResult | Result<ToolImportResult> {
+    if (input.path !== undefined && input.path !== null && input.text !== undefined && input.text !== null) {
+      fail("invalid", "Give either a file or the text, not both.", { details: { path: "text", message_id: "import-path-and-text" } });
+    }
+    const plan = planImport(kind, input, (message) => fail("invalid", message, { details: { path: "path" } }));
+    const dryRun = input.dry_run === true;
+    const saved = structuredClone(this.state);
+    const changes: EntityChange[] = [];
+    const newProjects: string[] = [];
+    const keys: (string | undefined)[] = [];
+    let output: ToolImportResult;
+    try {
+      let projectKey: string;
+      if (input.project !== undefined && input.project !== null) {
+        projectKey = this.writable(input.project).key;
+      } else {
+        const letters = plan.name.split(/[^\p{L}\p{N}]+/u).map((word) => word.charAt(0).toUpperCase()).filter((c) => /[A-Z]/.test(c)).join("").slice(0, 4);
+        const key = input.new_key ?? (letters.length >= 2 ? letters : "IM");
+        const made = this.handlers["project.create"]?.({ name: plan.name, key });
+        if (isResult(made)) {
+          changes.push(...made.changes);
+        }
+        projectKey = key;
+        newProjects.push(key);
+      }
+      const project = this.writable(projectKey);
+      const statuses = plan.statuses.map((status) => {
+        const wanted = input.statuses?.[status.name]?.trim() || status.name;
+        const category = input.categories?.[status.name] ?? status.category;
+        const found =
+          project.statuses.find((each) => fold(each.name) === fold(wanted)) ??
+          (kind === "github" || (kind === "todoist" && status.category === "done") ? project.statuses.find((each) => each.category === category) : undefined);
+        if (found) {
+          return { source: status.name, to: found.name, category: found.category, new: false };
+        }
+        // Made on a dry run too; the state is put back after it.
+        project.statuses.push({ id: nextUuid(), name: wanted, category, hue: category === "done" ? "green" : category === "in_progress" ? "blue" : "grey", wip_limit: null });
+        return { source: status.name, to: wanted, category, new: true };
+      });
+      const items = plan.items.map((item) => {
+        const status = statuses.find((each) => item.status !== undefined && fold(each.source) === fold(item.status));
+        const done = item.closed === true ? project.statuses.find((each) => each.category === "done")?.name : undefined;
+        const statusName = done ?? status?.to;
+        const depth = (() => {
+          let d = 0;
+          let at = item.parent;
+          while (at !== undefined) {
+            d += 1;
+            at = plan.items[at]?.parent;
+          }
+          return d;
+        })();
+        if (item.skipped === true || item.title === "") {
+          keys.push(undefined);
+          return { source: item.source, title: item.title, depth, outcome: "skipped" as const, project: project.key, ...some("status", statusName), ...(item.problems ? { problems: item.problems } : {}) };
+        }
+        const parentKey = item.parent === undefined ? undefined : keys[item.parent];
+        const answer = this.handlers["task.create"]?.({
+          project: project.key,
+          title: item.title,
+          ...some("status", statusName),
+          ...some("parent", parentKey),
+          ...some("due_date", item.due),
+        });
+        let key: string | undefined;
+        if (isResult(answer)) {
+          changes.push(...answer.changes);
+          key = answer.output.task.key;
+        }
+        keys.push(key);
+        return {
+          source: item.source,
+          title: item.title,
+          depth,
+          outcome: "created" as const,
+          project: project.key,
+          ...some("key", key),
+          ...some("status", statusName),
+          ...(item.closed === true ? { closed: true } : {}),
+          ...(item.labels.length > 0 ? { labels: item.labels } : {}),
+          ...some("due_date", item.due),
+          ...(item.checklist ? { checklist: item.checklist } : {}),
+          ...(item.problems ? { problems: item.problems } : {}),
+        };
+      });
+      const created = items.filter((item) => item.outcome === "created").length;
+      output = {
+        dry_run: dryRun,
+        source: kind,
+        projects: [project.key],
+        ...(newProjects.length > 0 ? { new_projects: newProjects } : {}),
+        counts: {
+          items: items.length,
+          created,
+          updated: 0,
+          unchanged: 0,
+          skipped: items.length - created,
+          subtasks: items.filter((item) => item.outcome === "created" && item.depth > 0).length,
+          closed: items.filter((item) => item.outcome === "created" && item.closed === true).length,
+          comments: 0,
+          labels: 0,
+          statuses: statuses.filter((status) => status.new).length,
+          versions: 0,
+          recurring: 0,
+          dated: 0,
+          problems: items.filter((item) => (item.problems ?? []).length > 0).length,
+        },
+        statuses: statuses.map((status) => ({ ...status, items: plan.items.filter((item) => item.skipped !== true && item.status !== undefined && fold(item.status) === fold(status.source)).length })),
+        items,
+      };
+    } finally {
+      if (dryRun) {
+        this.state = saved;
+      }
+    }
+    return dryRun ? output : { output, changes };
+  }
+
   private readonly handlers: { [K in OpId]?: Handler<K> } = {
     "workspace.get": () => {
       const info = {
@@ -3279,7 +3401,7 @@ export class FakeWorkspace {
       const settings: Settings = this.settingsNow();
       return { output: { changed, settings }, changes: changed.length ? [{ entity: "settings", id: "w-1", fields: changed }] : [] };
     },
-    "history.feed": ({ limit, cursor, task: ref, actor_kind, project: projectRef, from: fromText, to: toText }) => {
+    "history.feed": ({ limit, cursor, task: ref, actor_kind, project: projectRef, from: fromText, to: toText, imported }) => {
       const task = ref === null || ref === undefined ? null : this.task(ref);
       // A project's changes include its sub-projects'.
       const projects = new Set<string>();
@@ -3303,7 +3425,8 @@ export class FakeWorkspace {
           (actor_kind === null || actor_kind === undefined || entry.actor.kind === actor_kind) &&
           (projects.size === 0 || (entry.project !== undefined && projects.has(entry.project))) &&
           (from === null || day >= from) &&
-          (to === null || day <= to)
+          (to === null || day <= to) &&
+          (imported === null || imported === undefined || (entry.imported_from !== undefined) === imported)
         );
       });
       const start = cursor ? Number(cursor) : 0;
@@ -4698,7 +4821,7 @@ export class FakeWorkspace {
       const output = {
         blocked: dryRun && input.skip_invalid !== true && skipped > 0,
         columns: plan.columns,
-        counts: { rows: rows.length, created: rows.length - skipped, skipped, warnings: rows.filter((row) => (row.problems ?? []).some((p) => p.severity === "warning")).length, parents: 0, links: 0, time_entries: 0, comments: 0 },
+        counts: { rows: rows.length, created: rows.length - skipped, skipped, warnings: rows.filter((row) => (row.problems ?? []).some((p) => p.severity === "warning")).length, parents: 0, links: 0, time_entries: 0, comments: 0, dated: 0 },
         dry_run: dryRun,
         format: { encoding: "utf8" as const, bom: false, separator: ",", quote: "\"", decimal_comma: false },
         ...(newStatuses.length > 0 && input.create_missing !== false ? { new_statuses: newStatuses } : {}),
@@ -4708,6 +4831,10 @@ export class FakeWorkspace {
       };
       return dryRun ? output : { output, changes };
     },
+    "transfer.import_trello": (input) => this.importTool("trello", input),
+    "transfer.import_todoist": (input) => this.importTool("todoist", input),
+    "transfer.import_github": (input) => this.importTool("github", input),
+    "transfer.import_markdown": (input) => this.importTool("markdown", input),
     "csv_preset.list": () => ({ items: [...BUILT_IN_PRESETS, ...(this.state.csvPresets ?? [])] }),
     "csv_preset.save": ({ name, columns, format, values }) => {
       const title = name.trim();

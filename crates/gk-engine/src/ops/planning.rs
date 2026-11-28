@@ -259,7 +259,7 @@ fn pasts(tx: &Transaction<'_>, ids: &[Id], field: Option<Id>) -> Result<Vec<Past
         };
         let mut stmt = tx.prepare_cached(
             "SELECT at, changes FROM activity
-              WHERE entity_kind = 'task' AND entity_id = ?1 ORDER BY seq",
+              WHERE entity_kind = 'task' AND entity_id = ?1 ORDER BY at, seq",
         )?;
         let mut rows = stmt.query([b(task)])?;
         while let Some(r) = rows.next()? {

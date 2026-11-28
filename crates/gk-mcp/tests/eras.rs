@@ -169,6 +169,10 @@ async fn changes_record_the_agent_and_can_be_reverted() {
                 "list_csv_presets",
                 "save_csv_preset",
                 "delete_csv_preset",
+                "import_trello",
+                "import_todoist",
+                "import_github_issues",
+                "import_markdown",
                 "update_settings",
             ]
             .map(str::to_owned),

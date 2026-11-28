@@ -11,6 +11,7 @@ import { classes } from "../../classes";
 import { ProjectMark } from "../../components/ProjectMark";
 import { Segmented } from "../../components/Segmented";
 import { Select } from "../../components/Select";
+import { Switch } from "../../components/Switch";
 import { useToasts } from "../../components/Toasts";
 import { failureText, useCall, useOp } from "../../data/hooks";
 import { useActivityFeed, useFailureToast, type FeedRequest, skippedReason } from "../../data/safety";
@@ -32,6 +33,8 @@ export interface FeedFilter {
   /** First and last day, `YYYY-MM-DD`, both included, in the person's zone. */
   from?: string | undefined;
   to?: string | undefined;
+  /** Leave out the history imports brought from other tools with their original times. */
+  hideImported?: boolean | undefined;
 }
 
 /** The filter as the engine's activity read takes it; the engine counts the project's sub-projects in, and the days in the person's zone. */
@@ -42,6 +45,7 @@ export function feedRequest(filter: FeedFilter): FeedRequest {
     ...(filter.project === undefined ? {} : { project: filter.project }),
     ...(filter.from === undefined ? {} : { from: filter.from }),
     ...(filter.to === undefined ? {} : { to: filter.to }),
+    ...(filter.hideImported === true ? { imported: false } : {}),
   };
 }
 
@@ -107,6 +111,7 @@ export function ActivityScreen() {
   const [actor, setActor] = useState<ActorChoice>(ALL);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [showImported, setShowImported] = useState(true);
   const { session } = route.useSearch();
   const navigate = useNavigate();
   const filter: FeedFilter = {
@@ -115,8 +120,9 @@ export function ActivityScreen() {
     actor: actor === ALL ? undefined : actor,
     from: from === "" ? undefined : from,
     to: to === "" ? undefined : to,
+    hideImported: !showImported,
   };
-  const filtered = from !== "" || to !== "" || project !== ALL || actor !== ALL;
+  const filtered = from !== "" || to !== "" || project !== ALL || actor !== ALL || !showImported;
   const feed = useActivityFeed(feedRequest(filter));
   const rows = feed.data?.pages.flatMap((page) => page.items) ?? [];
   const canLoad = feed.hasNextPage && !feed.isFetchingNextPage;
@@ -179,6 +185,9 @@ export function ActivityScreen() {
         <span className={classes("field", styles.dayField)}>
           <input type="date" aria-label={t("activity-to")} value={to} min={from === "" ? undefined : from} onChange={(event) => { setTo(event.target.value); }} />
         </span>
+        <Switch isSelected={showImported} onChange={setShowImported}>
+          {t("activity-show-imported")}
+        </Switch>
         {filtered && (
           <Button
             className="btn flat sm"
@@ -187,6 +196,7 @@ export function ActivityScreen() {
               setActor(ALL);
               setFrom("");
               setTo("");
+              setShowImported(true);
             }}
           >
             {t("activity-clear-filters")}
@@ -302,6 +312,7 @@ function FeedRow({
         {fields !== undefined && <span className={classes("faint", styles.small)}>{fields}</span>}
         {entry.reverted_by !== undefined && <span className={classes("faint", styles.small)}>{t("history-was-reverted")}</span>}
         {entry.approved_by_person === true && entry.entity !== "proposal" && <span className={classes("faint", styles.small)}>{t("history-approved-by-you")}</span>}
+        {entry.imported_from !== undefined && <span className="chip hue-grey" data-imported={entry.imported_from}>{t("activity-imported-from", { source: entry.imported_from })}</span>}
       </span>
       <span role="cell" className={classes(styles.cell, "muted")}>{project?.path ?? ""}</span>
       <span role="cell" className={styles.cell}>

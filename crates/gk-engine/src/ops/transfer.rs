@@ -19,4 +19,5 @@ pub(super) fn register(r: &mut Registry) {
         engine.import_archive(ctx, &input, &no_progress())
     });
     crate::transfer::register_csv(r);
+    crate::transfer::register_tools(r);
 }

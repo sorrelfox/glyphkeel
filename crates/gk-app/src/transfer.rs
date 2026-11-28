@@ -80,9 +80,15 @@ pub(crate) const CHOSEN_PATHS: &[(&str, &str)] = &[
     ("transfer.export", "path"),
     ("transfer.import", "path"),
     ("transfer.import_csv", "path"),
+    ("transfer.import_trello", "path"),
+    ("transfer.import_todoist", "path"),
+    ("transfer.import_github", "path"),
+    ("transfer.import_markdown", "path"),
     ("wiki.export", "path"),
     ("wiki.import", "path"),
     ("file.attach", "path"),
+    // The app's folder chooser sets it (`save_calendar_feed_in_folder`).
+    ("calendar.feed.save", "folder"),
     // Setting it back to the default, with no folder, is fine.
     ("backup.folder.update", "folder"),
 ];
@@ -396,6 +402,72 @@ pub(crate) async fn import_csv(
     blocking(move || workspace.call("transfer.import_csv", Value::Object(input), None)).await
 }
 
+/// The imports of other tools' files that [`import_tool`] runs.
+const TOOL_IMPORTS: &[&str] = &[
+    "transfer.import_trello",
+    "transfer.import_todoist",
+    "transfer.import_github",
+    "transfer.import_markdown",
+];
+
+/// Lets the person choose another tool's export: a file, or a folder of
+/// Markdown notes when `folder`. Returns its token for [`import_tool`] and
+/// its name, or `null` when the person cancelled.
+#[tauri::command]
+pub(crate) async fn choose_tool_file(
+    window: WebviewWindow,
+    choices: State<'_, Arc<ImportChoices>>,
+    folder: bool,
+) -> Result<Option<ChosenArchive>, OpError> {
+    let Some(path) = dialog::choose(&window, dialog::Mode::Tool { folder })
+        .await?
+        .into_iter()
+        .next()
+    else {
+        return Ok(None);
+    };
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    Ok(Some(ChosenArchive {
+        token: choices.keep(path),
+        name,
+    }))
+}
+
+/// Checks (when `input.dry_run`) or runs the import `op` of another tool's
+/// file chosen under `token`; `input` is the operation's input without
+/// its path.
+#[tauri::command]
+pub(crate) async fn import_tool(
+    workspace: State<'_, Arc<Workspace>>,
+    choices: State<'_, Arc<ImportChoices>>,
+    op: String,
+    token: String,
+    input: Value,
+) -> Result<Value, OpError> {
+    let Some(op) = TOOL_IMPORTS.iter().find(|o| **o == op).copied() else {
+        return Err(crate::messages::error(
+            "tool-import-unknown",
+            &[("op", op)],
+            OpError::invalid,
+        ));
+    };
+    let path = choices.path(&token)?;
+    let Value::Object(mut input) = input else {
+        return Err(crate::messages::error(
+            "csv-input-not-an-object",
+            &[],
+            OpError::invalid,
+        ));
+    };
+    input.remove("text");
+    input.insert("path".to_owned(), json!(path.to_string_lossy()));
+    let workspace = Arc::clone(&workspace);
+    blocking(move || workspace.call(op, Value::Object(input), None)).await
+}
+
 /// Checks (`dry_run`) or imports the archive chosen under `token`, with new
 /// keys for projects whose key is taken. `passphrase` opens an encrypted
 /// export (the error `details.passphrase = "export"` asks for it); the app
@@ -492,6 +564,21 @@ mod tests {
     /// Fields with such a name that are not a place on disk: the field and
     /// what it is instead.
     const NOT_ON_DISK: &[(&str, &str, &str)] = &[
+        (
+            "board.get_across",
+            "folder",
+            "a folder of projects in the sidebar, by ID or name",
+        ),
+        (
+            "view.create",
+            "folder",
+            "a folder of projects in the sidebar, by ID or name",
+        ),
+        (
+            "view.update",
+            "folder",
+            "a folder of projects in the sidebar, by ID or name",
+        ),
         (
             "folder.update",
             "folder",

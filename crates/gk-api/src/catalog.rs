@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 use crate::ops::{
     agent, backup, board, bulk, comment, csv_import, dashboard, date, description, draft, field,
     file, history, link, planning, project, query, report, rules, schedule, search, settings,
-    sprint, task, time, today, transfer, trash, version, view, wiki, workspace,
+    sprint, task, time, today, tool_import, transfer, trash, version, view, wiki, workspace,
 };
 use crate::ops::{
     automation, baseline, calendar, digest, folder, proposal, recurrence, task_context, template,
@@ -358,6 +358,10 @@ pub static CATALOG: &[OpDescriptor] = &[
     csv_import::CSV_PRESET_LIST,
     csv_import::CSV_PRESET_SAVE,
     csv_import::CSV_PRESET_DELETE,
+    tool_import::TRANSFER_IMPORT_TRELLO,
+    tool_import::TRANSFER_IMPORT_TODOIST,
+    tool_import::TRANSFER_IMPORT_GITHUB,
+    tool_import::TRANSFER_IMPORT_MARKDOWN,
     calendar::CALENDAR_EXPORT,
     calendar::CALENDAR_FEED_LIST,
     calendar::CALENDAR_FEED_SAVE,
