@@ -88,6 +88,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.13" date="2026-11-28">
+      <description>
+        <p>A My work board across all projects, search inside attached files, velocity, burn-up and estimate accuracy reports, the critical path and baselines on the Gantt, everything about a task in one call for agents, and clearer project counts in the sidebar.</p>
+      </description>
+    </release>
     <release version="0.1.12" date="2026-11-28">
       <description>
         <p>Swimlanes on the board, a digest on Today of what changed while you were away, an approval queue for agents' changes, a translated command line that takes comma-separated lists, and view names that make room in long languages.</p>

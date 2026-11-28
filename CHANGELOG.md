@@ -5,6 +5,49 @@ Conventional Commits, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-11-28
+
+### Features
+
+- **Task context for agents:** `get_task_context` returns everything
+  about a task in one call: its parents and subtasks, links, newest
+  comments, linked wiki pages, the project's agent brief, statuses and
+  rules, recent changes and waiting proposals. A size limit trims the
+  oldest material first and says what was trimmed. A `work_on_task`
+  prompt uses it, and the command line has `task context`.
+- **Agent instructions:** the MCP server tells agents to catch up with
+  the digest at the start of a session and to read a task with its
+  context.
+- **My work:** one board, under Today in the sidebar, with open work
+  from every active project in To do, In progress and Done, in lanes
+  by project. Dropping a card moves it to its project's status of that
+  kind, asking which when there are several, and one undo reverts it.
+  It can be filtered and saved as views (`board all` on the command
+  line).
+- **Search inside attached files:** search, task queries and agents'
+  search also look inside plain text, PDF, Office and OpenDocument
+  files, and show a snippet from the file. `in:files` and `-in:files`
+  choose whether file text counts, and `has:attachment-text` finds
+  tasks with readable files. Files are read offline in the background
+  under strict limits; Preferences > Data shows progress.
+- **Reports:** velocity shows what each sprint committed to and
+  completed, with the average of the last three as a guide when
+  planning. Burn-up shows scope and completed work for a version or a
+  sprint, with a forecast date. Estimate accuracy compares estimates
+  with logged time for closed tasks. Each has a chart with a table, a
+  dashboard widget, an agent tool and a command-line report.
+- **Gantt:** highlight the critical path toward a date, milestone or
+  version, with each task's slack (`is:critical`, `slack<2d`). Save a
+  project's dates as a named baseline and show it as ghost bars with a
+  Slip column (`slip>3d`, `baseline:"Name"`).
+
+### Fixes
+
+- A sidebar project's count names how many open tasks it shows, and
+  whether sub-projects are included, in its accessible name and
+  tooltip.
+- A collapsed project's total no longer counts archived sub-projects.
+
 ## [0.1.12] - 2026-11-28
 
 ### Features
