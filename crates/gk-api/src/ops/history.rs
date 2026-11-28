@@ -55,6 +55,11 @@ pub struct ActivityQuery {
     /// Also list the agent sessions.
     #[serde(default)]
     pub sessions: bool,
+    /// `false`: leave out the changes an import brought from another tool
+    /// or an archive, with their original times; `true`: only those. Left
+    /// out: both.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub imported: Option<bool>,
 }
 
 /// A page of the activity log, newest first.
@@ -117,6 +122,11 @@ pub struct ActivityEntry {
     /// later.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub approved_by_person: bool,
+    /// Where the change was imported from, with its original time: `archive`,
+    /// `csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the
+    /// changes made here, the import itself included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub imported_from: Option<String>,
 }
 
 /// A task as the activity log names it.

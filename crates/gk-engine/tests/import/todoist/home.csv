@@ -1,0 +1,13 @@
+﻿TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,AUTHOR,RESPONSIBLE,DATE,DATE_LANG,TIMEZONE,DURATION,DURATION_UNIT,DEADLINE,DEADLINE_LANG
+section,Kitchen,,,,,,,,,,,,
+task,Descale the kettle @chores,Use citric acid.,3,1,Alex Sample (40021),,2026-12-01,en,Europe/Berlin,,,,
+note,The white vinegar works too.,,,,Alex Sample (40021),,,,,,,,
+task,Plan the week's meals,,2,1,Alex Sample (40021),,every sunday,en,Europe/Berlin,,,,
+task,Make the shopping list,,4,2,Alex Sample (40021),,,en,Europe/Berlin,,,,
+task,Check the pantry,,4,3,Alex Sample (40021),,,en,Europe/Berlin,,,,
+,,,,,,,,,,,,,
+section,Garden,,,,,,,,,,,,
+task,Rake the leaves @outdoors @chores,,1,1,Alex Sample (40021),,next tuesday,en,Europe/Berlin,,,,
+task,Water the tomatoes,,4,1,Alex Sample (40021),,every second wednesday at 7pm,en,Europe/Berlin,,,,
+task,Book the boiler service,,1,1,Alex Sample (40021),,sometime soonish,en,Europe/Berlin,,,,
+task,Clean the gutters,,4,1,Alex Sample (40021),,every blue moon,en,Europe/Berlin,,,,

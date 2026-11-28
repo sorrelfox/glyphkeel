@@ -182,6 +182,11 @@ pub(crate) fn feed(q: &QueryCtx<'_>, input: ActivityQuery) -> Result<ActivityPag
         filters.push("at < ?");
         args.push(SqlValue::Integer(q.env.zone.moment(next, 0)));
     }
+    match input.imported {
+        Some(true) => filters.push(IS_IMPORTED),
+        Some(false) => filters.push(NOT_IMPORTED),
+        None => {}
+    }
     if let Some(group) = &input.group {
         filters.push("group_id = ?");
         args.push(SqlValue::Blob(
@@ -314,6 +319,7 @@ fn entry(r: &Row<'_>) -> gk_store::rusqlite::Result<ActivityEntry> {
         .and_then(|v| v.get("approved"))
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    let imported_from = changes.as_ref().and_then(imported_from);
     let mut fields = changes
         .and_then(|v| v.get("fields").cloned())
         .and_then(|f| serde_json::from_value::<BTreeMap<String, FieldChange>>(f).ok())
@@ -346,8 +352,37 @@ fn entry(r: &Row<'_>) -> gk_store::rusqlite::Result<ActivityEntry> {
         reverted_by: id_at(r, 12)?,
         confirmed_by_person,
         approved_by_person,
+        imported_from,
     })
 }
+
+/// Where a history row was imported from with its original time: the
+/// tool an import read (`imported_from`), or `archive` for the rows of an
+/// imported archive.
+fn imported_from(changes: &Value) -> Option<String> {
+    if let Some(source) = changes.get(IMPORTED_FROM).and_then(Value::as_str) {
+        return Some(source.to_owned());
+    }
+    changes
+        .get("imported")
+        .and_then(Value::as_bool)
+        .filter(|b| *b)
+        .map(|_| "archive".to_owned())
+}
+
+/// The key of a history row's changes that names the tool it was imported
+/// from; such rows keep the tool's own time and are never reverted.
+pub(crate) const IMPORTED_FROM: &str = "imported_from";
+
+/// The condition on `activity` that leaves out the rows imported with
+/// their original times.
+pub(crate) const NOT_IMPORTED: &str = "NOT (json_type(changes, '$.imported_from') IS NOT NULL \
+     OR coalesce(json_extract(changes, '$.imported'), 0) = 1)";
+
+/// The condition on `activity` that picks the rows imported with their
+/// original times.
+pub(crate) const IS_IMPORTED: &str = "(json_type(changes, '$.imported_from') IS NOT NULL \
+     OR json_extract(changes, '$.imported') = 1)";
 
 /// The operation that made `group`.
 pub(crate) fn group_op(tx: &Transaction<'_>, group: Id) -> Result<Option<String>, StoreError> {
@@ -756,8 +791,17 @@ fn group_rows(tx: &Transaction<'_>, group: Id) -> Result<Vec<GroupRow>, StoreErr
     let mut out = Vec::new();
     for row in rows {
         let (entity, id, changes, inverse, reverted, project) = row?;
-        let imported = serde_json::from_str::<Value>(&changes)
-            .ok()
+        let parsed = serde_json::from_str::<Value>(&changes).ok();
+        // The history an import brought from another tool, with that
+        // tool's times, is a record of the past: reverting the import
+        // takes back what it made here and leaves the record.
+        if parsed
+            .as_ref()
+            .is_some_and(|v| v.get(IMPORTED_FROM).is_some())
+        {
+            continue;
+        }
+        let imported = parsed
             .and_then(|v| v.get("imported").and_then(Value::as_bool))
             .unwrap_or(false);
         let object = |text: &str, key: &str| {
@@ -850,6 +894,27 @@ fn blocker(
 }
 
 /// Reverts `groups` in the given order inside `w`'s transaction.
+/// Whether the status or type `id` is used by tasks, all of them in
+/// `made`.
+fn only_used_by(tx: &Transaction<'_>, entity: &str, id: Id, made: &[Id]) -> Result<bool, Failure> {
+    if made.is_empty() {
+        return Ok(false);
+    }
+    let column = if entity == fields::STATUS {
+        "status_id"
+    } else {
+        "type_id"
+    };
+    let mut stmt = tx.prepare(&format!("SELECT id FROM tasks WHERE {column} = ?1"))?;
+    let users = stmt
+        .query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(!users.is_empty()
+        && users
+            .iter()
+            .all(|u| Id::from_slice(u).is_ok_and(|u| made.contains(&u))))
+}
+
 pub(crate) fn revert_groups(
     w: &mut WriteCtx<'_>,
     groups: &[Id],
@@ -878,7 +943,21 @@ pub(crate) fn revert_groups(
             continue;
         }
         if !dry_run {
+            // The tasks the group made, which reverting it moves to the
+            // trash: a status or type the group made for them stays while
+            // they are there (an import makes both in one change).
+            let made: Vec<Id> = rows
+                .iter()
+                .filter(|r| r.entity == fields::TASK && r.fields.contains_key("created"))
+                .map(|r| r.id)
+                .collect();
             for row in &rows {
+                if matches!(row.entity.as_str(), fields::STATUS | fields::TYPE)
+                    && row.fields.contains_key("created")
+                    && only_used_by(w.tx(), &row.entity, row.id, &made)?
+                {
+                    continue;
+                }
                 let before = |field: &str| row.inverse.get(field).cloned().filter(|v| !v.is_null());
                 let home = row.entity == fields::TASK
                     && row.fields.contains_key("project")

@@ -53,6 +53,7 @@ export function HeaderBar({ titleBar, title, subtitle, project, onProjectSetting
     useAction("app.backup"),
     useAction("app.import"),
     useAction("app.importCsv"),
+    useAction("app.importTool"),
     useAction("app.export"),
     SEPARATOR,
     useAction("help.shortcuts"),
@@ -126,6 +127,7 @@ interface ProjectButtonProps {
 function ProjectButton({ project, onSettings, onNewSubproject }: ProjectButtonProps) {
   const t = useT();
   const importCsv = useAction("app.importCsv");
+  const importTool = useAction("app.importTool");
   const projects = useProjects();
   const moveEntry = useMoveProjectEntry();
   const navigate = useNavigate();
@@ -166,6 +168,7 @@ function ProjectButton({ project, onSettings, onNewSubproject }: ProjectButtonPr
                 disabled: !onNewSubproject || project.state === "archived",
               },
               { id: "import-csv", label: t("project-import-csv"), run: () => { importCsv.run(); }, disabled: project.state === "archived" },
+              { id: "import-tool", label: t("project-import-tool"), run: () => { importTool.run(); }, disabled: project.state === "archived" },
               ...(project.state === "archived" ? [] : [moveEntry(summary)]),
               "separator",
               {

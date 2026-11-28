@@ -15,11 +15,11 @@
 //! reports exactly what each row would become, with the keys it would
 //! get.
 
-mod decode;
-mod parse;
+pub(crate) mod decode;
+pub(crate) mod parse;
 mod presets;
 mod target;
-mod values;
+pub(crate) mod values;
 
 use std::collections::{BTreeMap, HashMap};
 use std::io::Read;
@@ -42,7 +42,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use self::target::Target;
-use super::resolve;
+use super::{dated, resolve};
 use crate::context::Context;
 use crate::engine::Engine;
 use crate::failure::Failure;
@@ -152,7 +152,7 @@ fn encoding_name(e: CsvEncoding) -> &'static str {
     }
 }
 
-fn decode_error(e: &decode::DecodeError) -> OpError {
+pub(crate) fn decode_error(e: &decode::DecodeError) -> OpError {
     match e {
         decode::DecodeError::Invalid(enc, at) => messages::invalid_at(
             "path",
@@ -166,7 +166,7 @@ fn decode_error(e: &decode::DecodeError) -> OpError {
     }
 }
 
-fn parse_error(e: &parse::ParseError) -> OpError {
+pub(crate) fn parse_error(e: &parse::ParseError) -> OpError {
     let line = |id: &str, l: u64| messages::invalid_at("path", id, &[("line", l.to_string())]);
     match e {
         parse::ParseError::Unterminated(l) => line("csv-unterminated", *l),
@@ -286,8 +286,18 @@ struct Planned {
     parent: Option<(String, String)>,
     links: Vec<LinkRef>,
     fields: BTreeMap<String, Value>,
+    /// The other tool's times, as written, with their columns: created,
+    /// closed, updated and entering the status.
+    times: [Option<(String, String)>; 4],
+    sprint: Option<(String, String)>,
     problems: Vec<CsvProblem>,
 }
+
+/// The places of the times in [`Planned::times`].
+const CREATED: usize = 0;
+const CLOSED: usize = 1;
+const UPDATED: usize = 2;
+const ENTERED: usize = 3;
 
 impl Planned {
     fn has_errors(&self) -> bool {
@@ -412,6 +422,11 @@ fn target_name(t: &Target) -> Option<String> {
             Target::Link(RelationKind::ClonedBy) => "cloned_by",
             Target::Link(_) => return None,
             Target::Relations => "relations",
+            Target::Created => "created",
+            Target::Closed => "closed",
+            Target::Updated => "updated",
+            Target::StatusChanged => "status_changed",
+            Target::Sprint => "sprint",
             Target::Field(name) => return Some(format!("field.{name}")),
             Target::Ignore => return None,
         }
@@ -620,6 +635,16 @@ fn plan_row(record: &parse::Record, columns: &[Mapped], r: &Reading<'_>) -> Plan
                     }
                 }
             }
+            Target::Created | Target::Closed | Target::Updated | Target::StatusChanged => {
+                let i = match col.target {
+                    Target::Created => CREATED,
+                    Target::Closed => CLOSED,
+                    Target::Updated => UPDATED,
+                    _ => ENTERED,
+                };
+                first(&mut p.times[i]);
+            }
+            Target::Sprint => first(&mut p.sprint),
             Target::Field(name) => {
                 multi_field
                     .entry(name.clone())
@@ -700,7 +725,57 @@ struct Done {
     links: u64,
     time_entries: u64,
     comments: u64,
+    dated: u64,
     group: Option<String>,
+}
+
+/// The other tool's times of a row, read in the person's zone; a time that
+/// can't be read is a warning, and a sprint the project lacks too.
+fn source_dates(
+    w: &WriteCtx<'_>,
+    p: &lookup::ProjectRow,
+    row: &Planned,
+    order: CsvDateOrder,
+    problems: &mut Vec<CsvProblem>,
+) -> Result<dated::SourceDates, Failure> {
+    let mut at = [None; 4];
+    for (i, slot) in row.times.iter().enumerate() {
+        let Some((text, column)) = slot else {
+            continue;
+        };
+        match values::parse_moment(text, order, w.zone()) {
+            Some(ms) => at[i] = Some(ms),
+            None => problems.push(warning(
+                column,
+                "bad_date",
+                "csv-row-bad-date",
+                &[("value", text.clone())],
+            )),
+        }
+    }
+    let sprint = match &row.sprint {
+        Some((name, column)) => match crate::ops::sprint::named_in(w.tx(), p.id, name)? {
+            Some((id, start)) => Some((id, start.unwrap_or(at[CREATED].unwrap_or(w.now())))),
+            None => {
+                problems.push(warning(
+                    column,
+                    "unknown_sprint",
+                    "csv-row-unknown-sprint",
+                    &[("value", name.clone()), ("project", p.key.clone())],
+                ));
+                None
+            }
+        },
+        None => None,
+    };
+    Ok(dated::SourceDates {
+        created: at[CREATED],
+        closed: at[CLOSED],
+        updated: at[UPDATED],
+        entered: at[ENTERED],
+        moves: Vec::new(),
+        sprint,
+    })
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -883,6 +958,7 @@ fn run(
     project_key: &str,
     rows: &[Planned],
     resolved: &Resolved,
+    dates: Option<CsvDateOrder>,
 ) -> Result<Done, Failure> {
     let p = lookup::project(w.tx(), "project", project_key)?;
     lookup::ensure_active(&p)?;
@@ -980,14 +1056,20 @@ fn run(
         let made = w.attempt(|w| {
             let (id, key) = task::create_new(w, input)?;
             rules::enforce_created(w, id).inspect_err(|_| by_rule = true)?;
-            Ok(key)
+            Ok((id, key))
         });
         match made {
-            Ok(made_key) => {
+            Ok((made_id, made_key)) => {
                 for k in &row.keys {
                     by_ref.entry(k.clone()).or_insert_with(|| made_key.clone());
                 }
                 out.key = Some(made_key);
+                if let Some(order) = dates {
+                    let source = source_dates(w, &p, row, order, &mut out.problems)?;
+                    if !source.is_empty() && dated::keep(w, made_id, "csv", &source)? {
+                        done.dated += 1;
+                    }
+                }
             }
             Err(f) if by_rule && !matches!(f, Failure::Store(_)) => {
                 let e = OpError::from(f);
@@ -1250,7 +1332,12 @@ impl Engine {
         let date_columns: Vec<usize> = columns
             .iter()
             .filter(|c| match &c.target {
-                Target::StartDate | Target::DueDate => true,
+                Target::StartDate
+                | Target::DueDate
+                | Target::Created
+                | Target::Closed
+                | Target::Updated
+                | Target::StatusChanged => true,
                 Target::Field(n) => setup
                     .fields
                     .iter()
@@ -1346,6 +1433,7 @@ impl Engine {
             .collect();
 
         let dry_run = input.dry_run;
+        let dates = input.keep_dates.unwrap_or(true).then_some(reading.order);
         let create = input.create_missing.unwrap_or(true);
         let skip_invalid = input.skip_invalid;
         let rows = Arc::new(planned);
@@ -1361,7 +1449,7 @@ impl Engine {
                 let rows = &command_rows;
                 let both = w.preview(|w| {
                     let resolved = find_or_create(w, &key, rows, create)?;
-                    let done = run(w, &key, rows, &resolved)?;
+                    let done = run(w, &key, rows, &resolved, dates)?;
                     Ok((resolved, done))
                 })?;
                 to_json(&both)
@@ -1384,7 +1472,7 @@ impl Engine {
             let shared = Arc::new(resolved.clone());
             let f: CommandFn = Arc::new(move |w, _| {
                 let rows = &command_rows;
-                let mut done = run(w, &key, rows, &shared)?;
+                let mut done = run(w, &key, rows, &shared, dates)?;
                 let skipped = done.rows.iter().filter(|r| r.key.is_none()).count();
                 if skipped > 0 && !skip_invalid {
                     return Err(Failure::Op(rows_have_errors(skipped)));
@@ -1414,6 +1502,7 @@ impl Engine {
             links: done.links,
             time_entries: done.time_entries,
             comments: done.comments,
+            dated: done.dated,
             ..CsvCounts::default()
         };
         let mut out_rows = Vec::with_capacity(rows.len());

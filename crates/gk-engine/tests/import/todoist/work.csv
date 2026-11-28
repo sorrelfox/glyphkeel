@@ -1,0 +1,7 @@
+TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,AUTHOR,RESPONSIBLE,DATE,DATE_LANG,TIMEZONE
+task,Send the quarterly report @admin,,1,1,Alex Sample (40021),,2026-12-15,en,Europe/Berlin
+note,Ask finance for the figures first.,,,,Alex Sample (40021),,,,
+note,Figures arrived.,,,,Alex Sample (40021),,,,
+task,Renew the conference badge,,2,1,Alex Sample (40021),,2026-11-30,en,Europe/Berlin
+task,Prepare the slides,,3,1,Alex Sample (40021),,,en,Europe/Berlin
+task,Collect the screenshots,,4,2,Alex Sample (40021),,,en,Europe/Berlin

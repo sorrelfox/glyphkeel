@@ -454,7 +454,7 @@ impl Flow {
                     AND (json_type(changes, '$.fields.status') IS NOT NULL
                          OR json_type(changes, '$.fields.trashed') IS NOT NULL
                          OR json_type(changes, '$.status') IS NOT NULL)
-                  ORDER BY seq",
+                  ORDER BY at, seq",
             )?;
             let found = stmt.query_map([], |r| {
                 Ok((

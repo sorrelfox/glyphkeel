@@ -846,7 +846,10 @@ fn ahead_next(rule: &RecurrenceRule, last: Option<Day>, made: u32) -> Option<Str
     .map(|d| d.to_string())
 }
 
-fn set(w: &mut WriteCtx<'_>, input: RecurrenceSetInput) -> Result<RecurrenceChange, Failure> {
+pub(crate) fn set(
+    w: &mut WriteCtx<'_>,
+    input: RecurrenceSetInput,
+) -> Result<RecurrenceChange, Failure> {
     let task = open_task(w, &input.key)?;
     let rule_input = preview_input(&input);
     let today = w.zone().day_of(w.now());

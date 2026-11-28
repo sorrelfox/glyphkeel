@@ -1,0 +1,161 @@
+[
+  {
+    "assignees": [],
+    "body": "",
+    "closedAt": null,
+    "comments": [],
+    "createdAt": "2026-10-29T13:00:00Z",
+    "labels": [
+      {
+        "id": "LA_2",
+        "name": "documentation",
+        "description": "",
+        "color": "0075ca"
+      }
+    ],
+    "milestone": null,
+    "number": 30,
+    "state": "OPEN",
+    "title": "Contributor guide",
+    "url": "https://github.com/example-org/notekeeper/issues/30"
+  },
+  {
+    "assignees": [],
+    "body": "Steps:\n\n1. Open the app\n2. line breaks lost in titles\n\nExpected: it works.",
+    "closedAt": null,
+    "comments": [
+      {
+        "id": "IC_29",
+        "author": {
+          "login": "octo-reader"
+        },
+        "authorAssociation": "NONE",
+        "body": "I see this too on version 1.1.",
+        "createdAt": "2026-10-27T17:00:00Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/example-org/notekeeper/issues/29#issuecomment-1029",
+        "viewerDidAuthor": false
+      }
+    ],
+    "createdAt": "2026-10-27T12:00:00Z",
+    "labels": [
+      {
+        "id": "LA_1",
+        "name": "bug",
+        "description": "Something isn't working",
+        "color": "d73a4a"
+      }
+    ],
+    "milestone": null,
+    "number": 29,
+    "state": "OPEN",
+    "title": "Line breaks lost in titles",
+    "url": "https://github.com/example-org/notekeeper/issues/29"
+  },
+  {
+    "assignees": [
+      {
+        "id": "U_1",
+        "login": "maintainer-kim",
+        "name": "Kim"
+      }
+    ],
+    "body": "",
+    "closedAt": "2026-10-29T13:00:00Z",
+    "comments": [
+      {
+        "id": "IC_28b",
+        "author": {
+          "login": "maintainer-kim"
+        },
+        "authorAssociation": "MEMBER",
+        "body": "Fixed in the next release.",
+        "createdAt": "2026-10-29T11:00:00Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "",
+        "viewerDidAuthor": false
+      }
+    ],
+    "createdAt": "2026-10-25T11:00:00Z",
+    "labels": [
+      {
+        "id": "LA_3",
+        "name": "enhancement",
+        "description": "",
+        "color": "a2eeef"
+      }
+    ],
+    "milestone": null,
+    "number": 28,
+    "state": "CLOSED",
+    "title": "Weekly summary mail",
+    "url": "https://github.com/example-org/notekeeper/issues/28"
+  },
+  {
+    "assignees": [],
+    "body": "Steps:\n\n1. Open the app\n2. better error for a full disk\n\nExpected: it works.",
+    "closedAt": null,
+    "comments": [],
+    "createdAt": "2026-10-23T10:00:00Z",
+    "labels": [
+      {
+        "id": "LA_3",
+        "name": "enhancement",
+        "description": "",
+        "color": "a2eeef"
+      }
+    ],
+    "milestone": null,
+    "number": 27,
+    "state": "OPEN",
+    "title": "Better error for a full disk",
+    "url": "https://github.com/example-org/notekeeper/issues/27"
+  },
+  {
+    "assignees": [],
+    "body": "",
+    "closedAt": null,
+    "comments": [],
+    "createdAt": "2026-10-21T09:00:00Z",
+    "labels": [
+      {
+        "id": "LA_3",
+        "name": "enhancement",
+        "description": "",
+        "color": "a2eeef"
+      }
+    ],
+    "milestone": null,
+    "number": 26,
+    "state": "OPEN",
+    "title": "Copy a task's link",
+    "url": "https://github.com/example-org/notekeeper/issues/26"
+  },
+  {
+    "assignees": [
+      {
+        "id": "U_1",
+        "login": "maintainer-kim",
+        "name": "Kim"
+      }
+    ],
+    "body": "Steps:\n\n1. Open the app\n2. crash on a read-only disk\n\nExpected: it works.",
+    "closedAt": "2026-10-23T15:00:00Z",
+    "comments": [
+      {
+        "id": "IC_25",
+        "author": {
+          "login": "octo-reader"
+        },
+        "authorAssociation": "NONE",
+        "body": "I see this too on version 1.1.",
+        "createdAt": "2026-10-19T18:00:00Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedRe

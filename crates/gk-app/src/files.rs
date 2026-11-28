@@ -898,6 +898,9 @@ pub(crate) enum Mode {
     WikiFolder,
     /// Choose a CSV file to import tasks from.
     Csv,
+    /// Choose another tool's export to import: a file, or a folder of
+    /// Markdown notes when `folder`.
+    Tool { folder: bool },
     /// Choose a folder agents may use.
     AgentFolder,
     /// Choose the folder a calendar feed's file goes to.
@@ -983,6 +986,14 @@ impl Mode {
                 "chooser-import",
             ),
             Mode::Csv => spec(Choose::File, "chooser-csv-title", "chooser-import"),
+            Mode::Tool { folder: false } => {
+                spec(Choose::File, "chooser-tool-title", "chooser-import")
+            }
+            Mode::Tool { folder: true } => spec(
+                Choose::Folder,
+                "chooser-tool-folder-title",
+                "chooser-import",
+            ),
             Mode::AgentFolder => spec(
                 Choose::Folder,
                 "chooser-agent-folder-title",
@@ -1644,6 +1655,8 @@ mod tests {
             Mode::BackupFolder,
             Mode::WikiFolder,
             Mode::Csv,
+            Mode::Tool { folder: false },
+            Mode::Tool { folder: true },
             Mode::AgentFolder,
             Mode::CalendarFolder,
         ] {

@@ -32,16 +32,19 @@
 
 mod csv;
 mod custom_fields;
+pub(crate) mod dated;
 mod export;
 mod import;
 mod model;
 mod sink;
 mod source;
+mod tools;
 mod wiki_export;
 mod wiki_html;
 mod wiki_import;
 
 pub(crate) use csv::register as register_csv;
+pub(crate) use tools::register as register_tools;
 
 #[cfg(test)]
 mod tests;

@@ -216,6 +216,10 @@ The safety class decides who may run an operation:
 | `csv_preset.list` | read | app, command line, MCP | `list_csv_presets` | `glyphkeel csv-preset list` |
 | `csv_preset.save` | write | app, command line, MCP | `save_csv_preset` | `glyphkeel csv-preset save <name>` |
 | `csv_preset.delete` | write | app, command line, MCP | `delete_csv_preset` | `glyphkeel csv-preset delete <name>` |
+| `transfer.import_trello` | write | app, command line, MCP | `import_trello` | `glyphkeel import trello <path>` |
+| `transfer.import_todoist` | write | app, command line, MCP | `import_todoist` | `glyphkeel import todoist <path>` |
+| `transfer.import_github` | write | app, command line, MCP | `import_github_issues` | `glyphkeel import github <path>` |
+| `transfer.import_markdown` | write | app, command line, MCP | `import_markdown` | `glyphkeel import markdown <path>` |
 | `calendar.export` | read | app, command line | — | `glyphkeel calendar export` |
 | `calendar.feed.list` | read | app | — | — |
 | `calendar.feed.save` | app | app | — | — |
@@ -1486,6 +1490,30 @@ Input: `CsvPresetSaveInput`. Output: `CsvPresetChange`. Schemas: [catalog.schema
 Delete a CSV import preset of the workspace.
 
 Input: `CsvPresetDeleteInput`. Output: `CsvPresetChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `transfer.import_trello`
+
+Import a Trello board from its JSON export (Menu, Print and export, Export as JSON): lists become statuses, cards tasks with their labels, checklists, comments and dates; attachments become links. A dry run reports every card's outcome; the import is one change that Undo takes back. The file is read offline.
+
+Input: `ToolImportInput`. Output: `ToolImportResult`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `transfer.import_todoist`
+
+Import Todoist projects from a backup (the .zip of Settings, Backups) or one project's .csv export: sections become statuses or labels, tasks keep their nesting, priorities, labels, dates, repeats and notes. A dry run lists dates and repeats it couldn't read; the import is one change that Undo takes back.
+
+Input: `ToolImportInput`. Output: `ToolImportResult`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `transfer.import_github`
+
+Import a repository's issues from the JSON file `gh issue list --json` writes: labels, milestones as versions, comments, dates and a "GitHub #" field. Importing the file again updates the tasks it made instead of making new ones. The file is read offline; the import is one change that Undo takes back.
+
+Input: `ToolImportInput`. Output: `ToolImportResult`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `transfer.import_markdown`
+
+Import tasks from Markdown notes (a file, a folder of them, or pasted text): checklist items and outline items become tasks, nesting subtasks, #tags labels, headings labels or statuses, and due dates, priorities and repeats as Obsidian's Tasks plugin writes them are read. A dry run shows the tree; the import is one change that Undo takes back.
+
+Input: `ToolImportInput`. Output: `ToolImportResult`. Schemas: [catalog.schema.json](catalog.schema.json).
 
 ## `calendar.export`
 

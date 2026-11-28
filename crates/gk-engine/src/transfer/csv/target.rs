@@ -28,6 +28,16 @@ pub(crate) enum Target {
     Link(RelationKind),
     /// Redmine's "Related issues".
     Relations,
+    /// When the task was made in the other tool.
+    Created,
+    /// When it was closed there (resolved, completed).
+    Closed,
+    /// When it last changed there.
+    Updated,
+    /// When it entered the status it has.
+    StatusChanged,
+    /// A sprint of the project, by name.
+    Sprint,
     /// A custom field, by name.
     Field(String),
     Ignore,
@@ -68,6 +78,11 @@ impl Target {
             "clones" => Self::Link(RelationKind::Clones),
             "cloned_by" => Self::Link(RelationKind::ClonedBy),
             "relations" => Self::Relations,
+            "created" => Self::Created,
+            "closed" => Self::Closed,
+            "updated" => Self::Updated,
+            "status_changed" => Self::StatusChanged,
+            "sprint" => Self::Sprint,
             "ignore" | "" => Self::Ignore,
             _ => return Err(()),
         })
@@ -90,6 +105,8 @@ mod tests {
             Ok(Target::Link(RelationKind::BlockedBy))
         );
         assert_eq!(Target::parse("fix_version"), Ok(Target::FixVersion));
+        assert_eq!(Target::parse("created"), Ok(Target::Created));
+        assert_eq!(Target::parse("status_changed"), Ok(Target::StatusChanged));
         assert_eq!(Target::parse("field."), Err(()));
         assert_eq!(Target::parse("assignee"), Err(()));
     }
