@@ -27,6 +27,7 @@ pub mod backup;
 pub mod baseline;
 pub mod board;
 pub mod bulk;
+pub mod calendar;
 pub mod comment;
 pub mod common;
 pub mod csv_import;

@@ -208,12 +208,18 @@ The safety class decides who may run an operation:
 | `backup.restore` | app | app, command line | — | `glyphkeel backup restore <name>` |
 | `backup.delete` | permanent | app, command line | — | `glyphkeel backup delete <name>` |
 | `backup.folder.update` | app | app | — | — |
+| `backup.schedule.update` | app | app | — | — |
+| `backup.run` | app | app, command line | — | `glyphkeel backup run` |
 | `transfer.export` | write | app, command line, MCP | `export_data` | `glyphkeel export` |
 | `transfer.import` | write | app, command line, MCP | `import_data` | `glyphkeel import <path>` |
 | `transfer.import_csv` | write | app, command line, MCP | `import_csv` | `glyphkeel import csv <path>` |
 | `csv_preset.list` | read | app, command line, MCP | `list_csv_presets` | `glyphkeel csv-preset list` |
 | `csv_preset.save` | write | app, command line, MCP | `save_csv_preset` | `glyphkeel csv-preset save <name>` |
 | `csv_preset.delete` | write | app, command line, MCP | `delete_csv_preset` | `glyphkeel csv-preset delete <name>` |
+| `calendar.export` | read | app, command line | — | `glyphkeel calendar export` |
+| `calendar.feed.list` | read | app | — | — |
+| `calendar.feed.save` | app | app | — | — |
+| `calendar.feed.delete` | app | app | — | — |
 
 ## `workspace.get`
 
@@ -1429,6 +1435,22 @@ Input: `BackupFolderPatch`. Output: `SettingsChange`. Schemas: [catalog.schema.j
 
 Not available to agents: it decides where copies of all the person's data are written, so only the person may set it, in the app
 
+## `backup.schedule.update`
+
+Change when automatic backups are made and how many are kept, or go back to the default.
+
+Input: `BackupSchedulePatch`. Output: `SettingsChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: it decides when copies of all the person's data are written and how long they are kept, so only the person may set it, in the app
+
+## `backup.run`
+
+Make the automatic backup into the backup folder now, or only when the schedule says one is due; the result appears in the activity.
+
+Input: `BackupRunInput`. Output: `BackupRun`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: it runs the person's backup schedule from their own timer, writing to the folder they chose, so it is for the app and the command line only
+
 ## `transfer.export`
 
 Export projects, or the whole workspace, to an archive of JSON and Markdown files with the attachments.
@@ -1464,3 +1486,35 @@ Input: `CsvPresetSaveInput`. Output: `CsvPresetChange`. Schemas: [catalog.schema
 Delete a CSV import preset of the workspace.
 
 Input: `CsvPresetDeleteInput`. Output: `CsvPresetChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `calendar.export`
+
+The dates of the tasks a query finds as iCalendar text, for a calendar program or a script.
+
+Input: `CalendarExportInput`. Output: `CalendarExport`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: the text is meant for calendar programs and the person's own scripts; agents read the same dates with search_tasks
+
+## `calendar.feed.list`
+
+The caller's calendar feeds, with each one's file and when it was last written.
+
+Input: `CalendarFeedListInput`. Output: `CalendarFeedList`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: a feed writes the person's tasks to a file in a folder they chose, outside the workspace, so only the person sets one up, in the app
+
+## `calendar.feed.save`
+
+Make a calendar feed, or change one: a query whose tasks' dates are written to an .ics file a calendar program subscribes to.
+
+Input: `CalendarFeedSaveInput`. Output: `CalendarFeedOutput`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: a feed writes the person's tasks to a file in a folder they chose, outside the workspace, so only the person sets one up, in the app
+
+## `calendar.feed.delete`
+
+Delete a calendar feed and the file it wrote.
+
+Input: `CalendarFeedRef`. Output: `CalendarFeedDeleted`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: a feed writes the person's tasks to a file in a folder they chose, outside the workspace, so only the person sets one up, in the app

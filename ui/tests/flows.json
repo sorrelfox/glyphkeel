@@ -199,6 +199,12 @@
       "ports": { "ui": 5340, "bridge": 5341 }
     },
     {
+      "name": "everyday",
+      "config": "playwright.everyday.config.ts",
+      "about": "automatic backups and calendar feeds in Preferences against the engine",
+      "ports": { "ui": 5366, "bridge": 5367 }
+    },
+    {
       "name": "pseudo",
       "config": "playwright.pseudo.config.ts",
       "about": "screenshots in a pseudo-locale, on the development server (the pseudo suite)",

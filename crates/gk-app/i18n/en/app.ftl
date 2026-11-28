@@ -51,6 +51,9 @@ notification-proposals-body-agents = { $count ->
         [one] An agent proposed it. Open Approvals in Glyphkeel to review it.
        *[other] Agents proposed them. Open Approvals in Glyphkeel to review them.
     }
+# An automatic backup failed: the backup folder is missing, full or can't be written.
+notification-backup-failed = The automatic backup failed
+notification-backup-failed-body = Check that the backup folder's drive is connected and has room. The backups made before are kept; Glyphkeel tries again in an hour.
 # $key is a task key, such as TM-41.
 notification-reminder = Reminder: { $key }
 # $day is the due date as the task has it, such as 2026-11-24.
@@ -122,6 +125,8 @@ chooser-backup-folder-title = Choose a folder for backups
 chooser-backup-folder = _Choose
 chooser-wiki-folder-title = Import a folder of Markdown files into the wiki
 chooser-agent-folder-title = Choose a folder agents may use
+chooser-calendar-folder-title = Choose a folder for the calendar feed
+calendar-folder-unknown-feed = There is no calendar feed "{ $id }".
 agent-folders-not-stored = Can't store the folders agents may use in { $file }: { $error }.
 
 ## The tray icon of background mode

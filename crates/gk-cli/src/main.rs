@@ -345,6 +345,10 @@ fn run(ops: &[OpCommand], matches: &ArgMatches, out: Out) -> Result<(), OpError>
                 // An operation asked for CSV text prints just that, ready to
                 // save or pipe.
                 csv.to_owned()
+            } else if let Some(ics) = value.get("ics").and_then(serde_json::Value::as_str) {
+                // A calendar prints just its text, ready to save as a .ics
+                // file.
+                ics.to_owned()
             } else {
                 output::human(&value)
             };

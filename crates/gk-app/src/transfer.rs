@@ -281,6 +281,74 @@ pub(crate) async fn choose_backup_folder(
     .await
 }
 
+/// Lets the person choose the folder of a calendar feed in the native
+/// folder chooser and saves the feed with it; `input` is the feed's
+/// `calendar.feed.save` input without its folder. Returns the saved feed,
+/// or `null` when the person cancelled.
+#[tauri::command]
+pub(crate) async fn save_calendar_feed_in_folder(
+    window: WebviewWindow,
+    workspace: State<'_, Arc<Workspace>>,
+    input: Value,
+) -> Result<Option<Value>, OpError> {
+    let Value::Object(mut input) = input else {
+        return Err(crate::messages::error(
+            "csv-input-not-an-object",
+            &[],
+            OpError::invalid,
+        ));
+    };
+    let workspace = Arc::clone(&workspace);
+    let Some(path) = dialog::choose(&window, dialog::Mode::CalendarFolder)
+        .await?
+        .into_iter()
+        .next()
+    else {
+        return Ok(None);
+    };
+    input.insert("folder".to_owned(), json!(path.to_string_lossy()));
+    blocking(move || {
+        workspace
+            .call("calendar.feed.save", Value::Object(input), None)
+            .map(Some)
+    })
+    .await
+}
+
+/// Opens the folder that holds calendar feed `id`'s file in the desktop's
+/// file manager.
+#[tauri::command]
+pub(crate) async fn open_calendar_folder(
+    app: tauri::AppHandle,
+    workspace: State<'_, Arc<Workspace>>,
+    id: String,
+) -> Result<(), OpError> {
+    let workspace = Arc::clone(&workspace);
+    let wanted = id.clone();
+    let folder = blocking(move || {
+        let list = workspace.call("calendar.feed.list", json!({}), None)?;
+        list["items"]
+            .as_array()
+            .and_then(|items| items.iter().find(|f| f["id"] == wanted.as_str()))
+            .and_then(|f| f["file"].as_str())
+            .and_then(|file| {
+                std::path::Path::new(file)
+                    .parent()
+                    .map(std::path::Path::to_path_buf)
+            })
+            .ok_or_else(|| {
+                crate::messages::error(
+                    "calendar-folder-unknown-feed",
+                    &[("id", wanted.clone())],
+                    |m| OpError::not_found(m, &[]),
+                )
+            })
+    })
+    .await?;
+    let _ = std::fs::create_dir_all(&folder);
+    crate::files::system::open(&app, &folder).await
+}
+
 /// Lets the person choose a CSV file to import tasks from. Returns its
 /// token for [`import_csv`] and its name, or `null` when the person
 /// cancelled.

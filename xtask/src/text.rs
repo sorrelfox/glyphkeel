@@ -77,6 +77,21 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "an invariant: the operation is in the catalog",
     ),
     (
+        "crates/gk-engine/src/jobs.rs",
+        "no backup.run",
+        "an invariant: the operation is in the catalog",
+    ),
+    (
+        "crates/gk-engine/src/ops/calendar.rs",
+        "no calendar.feed.save",
+        "an invariant: the operation is in the catalog",
+    ),
+    (
+        "crates/gk-engine/src/ops/calendar.rs",
+        "no calendar.feed.delete",
+        "an invariant: the operation is in the catalog",
+    ),
+    (
         "crates/gk-engine/src/ops/file.rs",
         "file.attach is not in the catalog",
         "an invariant: the operation is in the catalog",

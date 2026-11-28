@@ -13,7 +13,7 @@ use crate::ops::{
     sprint, task, time, today, transfer, trash, version, view, wiki, workspace,
 };
 use crate::ops::{
-    automation, baseline, digest, folder, proposal, recurrence, task_context, template,
+    automation, baseline, calendar, digest, folder, proposal, recurrence, task_context, template,
 };
 use crate::schema;
 
@@ -350,12 +350,18 @@ pub static CATALOG: &[OpDescriptor] = &[
     backup::BACKUP_RESTORE,
     backup::BACKUP_DELETE,
     backup::BACKUP_FOLDER_UPDATE,
+    backup::BACKUP_SCHEDULE_UPDATE,
+    backup::BACKUP_RUN,
     transfer::TRANSFER_EXPORT,
     transfer::TRANSFER_IMPORT,
     csv_import::TRANSFER_IMPORT_CSV,
     csv_import::CSV_PRESET_LIST,
     csv_import::CSV_PRESET_SAVE,
     csv_import::CSV_PRESET_DELETE,
+    calendar::CALENDAR_EXPORT,
+    calendar::CALENDAR_FEED_LIST,
+    calendar::CALENDAR_FEED_SAVE,
+    calendar::CALENDAR_FEED_DELETE,
 ];
 
 /// The descriptor of the operation named `id`.

@@ -24,6 +24,7 @@ With `--json` a command prints exactly the operation's output, as described in [
 | `glyphkeel backup delete <name>` | `backup.delete` | Delete a backup and the stored files only it used. |
 | `glyphkeel backup list` | `backup.list` | The workspace's backups, newest first, with their kind and size. |
 | `glyphkeel backup restore <name>` | `backup.restore` | Replace the workspace with a backup, after backing up the current state. Other programs with the workspace open must restart. |
+| `glyphkeel backup run` | `backup.run` | Make the automatic backup into the backup folder now, or only when the schedule says one is due; the result appears in the activity. |
 | `glyphkeel backup verify <name>` | `backup.verify` | Check a backup: the database copy's integrity and every stored file it needs. |
 | `glyphkeel baseline create <project>` | `baseline.create` | Save a project's current plan as a named baseline: every dated task's start and due date. Compare with it through the schedule's baseline and the query field slip. |
 | `glyphkeel baseline delete <project>` | `baseline.delete` | Delete a baseline of a project; the tasks stay as they are. Revert brings it back. |
@@ -33,6 +34,7 @@ With `--json` a command prints exactly the operation's output, as described in [
 | `glyphkeel board all` | `board.get_across` | The open work of every active project on one board: a column for each status category (to do, in progress, recently done), cards with their project and real status, filtered by a query or a folder, in swimlanes by project by default. |
 | `glyphkeel board layout set <project>` | `layout.update` | Hide, show, collapse or reorder board columns, set sort modes, card fields, card colours (by type, priority, label or ordered query rules), covers, swimlanes and older closed cards, or reset to the project's layout. |
 | `glyphkeel board layout show <project>` | `layout.get` | The person's layout of a project's board: column order, hidden and collapsed columns, sort modes, card fields, card colours, covers and swimlanes. |
+| `glyphkeel calendar export` | `calendar.export` | The dates of the tasks a query finds as iCalendar text, for a calendar program or a script. |
 | `glyphkeel comment add <key>` | `comment.add` | Add a Markdown comment to a task, optionally answering another. |
 | `glyphkeel comment delete <comment>` | `comment.delete` | Move a comment to the trash. |
 | `glyphkeel comment edit <comment>` | `comment.update` | Change a comment's text; the earlier text is kept and can be viewed. |

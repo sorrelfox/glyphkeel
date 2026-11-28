@@ -627,8 +627,11 @@ export type BackupFolderPatch = {
   folder?: string | null;
 };
 
+/** How often automatic backups are made. */
+export type BackupFrequency = "off" | "daily" | "weekly";
+
 /** Why a backup was made, which decides how long it is kept. */
-export type BackupKind = "daily" | "weekly" | "manual" | "pre_migration" | "safety" | "pre_restore";
+export type BackupKind = "daily" | "weekly" | "monthly" | "manual" | "pre_migration" | "safety" | "pre_restore";
 
 /** The workspace's backups, newest first. */
 export type BackupList = {
@@ -636,8 +639,14 @@ export type BackupList = {
   folder: string;
   /** The backups. */
   items: Backup[];
+  /** The last automatic backup's result; left out before the first. */
+  last_automatic?: BackupRunResult;
   /** When the newest backup was made; left out when there is none. */
   last_backup_at?: string;
+  /** When the next automatic backup is due (RFC 3339, UTC); left out when the schedule is off. A time in the past means it runs at the next chance. */
+  next_backup_at?: string;
+  /** When and how often automatic backups are made, and how many are kept. */
+  schedule: BackupSchedule;
 };
 
 /** No input. */
@@ -667,6 +676,63 @@ export type BackupRestored = {
   /** The backup now in place. */
   restored: Backup;
 };
+
+/** What an automatic backup run did. */
+export type BackupRun = {
+  /** The backup made; left out when none was due. */
+  backup?: Backup;
+  /** Whether it ran late because no program had the workspace open at the scheduled time. */
+  missed?: boolean;
+  /** When the next automatic backup is due (RFC 3339, UTC); left out when the schedule is off. */
+  next_backup_at?: string;
+};
+
+/** Which automatic backup to run. */
+export type BackupRunInput = {
+  /** Only when the schedule says one is due, as the app does by itself; for a systemd timer or cron. Without it, an automatic backup is made now. */
+  scheduled?: boolean;
+};
+
+/** The result of one automatic backup. */
+export type BackupRunResult = {
+  /** When it ran (RFC 3339, UTC). */
+  at: string;
+  /** Why it failed, when it did. */
+  error?: string;
+  /** Whether it ran late because no program had the workspace open at the scheduled time. */
+  missed?: boolean;
+  /** The backup's name, when it was made. */
+  name?: string;
+  /** Whether the backup was made. */
+  ok: boolean;
+  /** The database copy's size in bytes, when it was made. */
+  size?: number;
+};
+
+/** When and how often automatic backups are made, and how many are kept. Automatic backups go to the backup folder. */
+export type BackupSchedule = {
+  /** Off, daily or weekly. */
+  frequency: BackupFrequency;
+  /** Daily backups kept, 1 to 366. */
+  keep_daily: number;
+  /** Monthly backups kept, 0 to 120: a weekly one that ages out becomes its month's monthly one when that month has none. */
+  keep_monthly: number;
+  /** Weekly backups kept, 0 to 260: a daily one that ages out becomes its week's weekly one when that week has none. */
+  keep_weekly: number;
+  /** The local time of day, `HH:MM` (24-hour); left out: at any time, once a day (or a week) has passed since the last one. */
+  time?: string;
+  /** The day of a weekly backup. */
+  weekday: BackupWeekday;
+};
+
+/** The new schedule. */
+export type BackupSchedulePatch = {
+  /** The schedule; left out: back to the default (daily, keeping 7 daily and 4 weekly backups). */
+  schedule?: BackupSchedule | null;
+};
+
+/** A day of the week, for a weekly schedule. */
+export type BackupWeekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 
 /** A saved baseline. */
 export type Baseline = {
@@ -1013,6 +1079,131 @@ export type BurnupReport = {
   to: string;
   /** With `version`: the version. */
   version?: VersionRef;
+};
+
+/** iCalendar text. */
+export type CalendarExport = {
+  /** How many events it holds. */
+  events: number;
+  /** The calendar (RFC 5545), lines ending in CRLF. */
+  ics: string;
+};
+
+/** Tasks' dates as iCalendar text, once. */
+export type CalendarExportInput = {
+  /** Add an alarm at each task's personal reminder. */
+  alarms?: boolean;
+  /** Keep closed tasks for this many days after they were closed, 0 to 365. */
+  closed_days?: number | null;
+  /** Leave out titles, labels and links. */
+  hide_titles?: boolean;
+  /** Add every open milestone with a date. */
+  milestones?: boolean;
+  /** The calendar's name (default: the workspace's). */
+  name?: string | null;
+  /** The query that picks the tasks (default `is:open has:due`). */
+  query?: string | null;
+  /** A task with a start and a due date becomes one event over the span. */
+  spans?: boolean;
+  /** Add the sprints. */
+  sprints?: boolean;
+  /** Add the versions' dates. */
+  versions?: boolean;
+};
+
+/** One calendar feed. */
+export type CalendarFeed = {
+  /** Whether the file is kept up to date. */
+  enabled: boolean;
+  /** Why it was not written last time, if it wasn't. */
+  error?: string;
+  /** The file's full path, to subscribe to. */
+  file: string;
+  /** The folder the person chose; left out: the workspace's `exports` folder. */
+  folder?: string;
+  /** Why it is not written: the workspace is encrypted and titles were not allowed. */
+  held_back?: boolean;
+  /** Its ID. */
+  id: string;
+  /** Its name, which calendar programs show. */
+  name: string;
+  /** What else it holds, and how. */
+  options: CalendarOptions;
+  /** Whether the person allowed titles in the feed of an encrypted workspace, whose feed file is not encrypted. */
+  plaintext_allowed?: boolean;
+  /** The query that picks its tasks; only tasks with a date take part. */
+  query: string;
+  /** When the file was last written (RFC 3339, UTC); left out while it doesn't exist. */
+  written_at?: string;
+};
+
+/** A deleted feed. */
+export type CalendarFeedDeleted = {
+  /** Whether its file was removed. A file that Glyphkeel didn't write stays. */
+  file_removed: boolean;
+  /** The feed's ID. */
+  id: string;
+};
+
+/** The caller's calendar feeds. */
+export type CalendarFeedList = {
+  /** The folder feeds go to unless another is chosen. */
+  default_folder: string;
+  /** Whether the workspace is encrypted, so a feed with titles needs the person's consent. */
+  encrypted: boolean;
+  /** The feeds, by name. */
+  items: CalendarFeed[];
+};
+
+/** No input. */
+export type CalendarFeedListInput = Record<string, never>;
+
+/** One feed. */
+export type CalendarFeedOutput = {
+  /** The feed. */
+  feed: CalendarFeed;
+};
+
+/** Names one feed. */
+export type CalendarFeedRef = {
+  /** The feed's ID. */
+  id: string;
+};
+
+/** A new feed, or changes to one. */
+export type CalendarFeedSaveInput = {
+  /** For an encrypted workspace: the person allows titles in the feed file, which is not encrypted. Without it, a feed with titles of an encrypted workspace is refused; one with `hide_titles` needs none. */
+  allow_plaintext?: boolean;
+  /** Whether the file is kept up to date (default true). */
+  enabled?: boolean;
+  /** The folder for the file, an absolute path outside the workspace's own folder; left out: the workspace's `exports` folder. */
+  folder?: string | null;
+  /** The feed to change; left out: a new one. */
+  id?: string | null;
+  /** Its name, 1 to 100 characters. */
+  name: string;
+  /** What else it holds, and how. */
+  options?: CalendarOptions;
+  /** The query that picks its tasks, as in the list's query field. */
+  query: string;
+};
+
+/** What a feed holds besides the tasks its query finds, and how. */
+export type CalendarOptions = {
+  /** Add an alarm at the time of each task's personal reminder. */
+  alarms?: boolean;
+  /** Keep closed tasks the query finds for this many days after they were closed, 0 to 365; 0: closed tasks are left out. */
+  closed_days?: number;
+  /** Leave out titles, labels and links: each event only says that a task is due, by its key. */
+  hide_titles?: boolean;
+  /** Add every open milestone with a date, whether the query finds it or not. */
+  milestones?: boolean;
+  /** A task with a start and a due date becomes one event over the whole span; otherwise each task is an event on its due date. */
+  spans?: boolean;
+  /** Add the sprints, from their start to their end. */
+  sprints?: boolean;
+  /** Add the versions' dates (release on the due date). */
+  versions?: boolean;
 };
 
 /** The caller of an operation as the engine sees it. */
@@ -4663,6 +4854,8 @@ export type Settings = {
   agent_max_profile: Profile;
   /** The folder that holds this workspace's backups, as an absolute path; left out: the default folder. Only the person sets it, in the app. */
   backup_folder?: string;
+  /** When automatic backups are made and how many are kept; left out: the default (daily, keeping 7 daily and 4 weekly). Only the person sets it, in the app. */
+  backup_schedule?: BackupSchedule;
   /** Working days in a week, for durations written in weeks (`1w`). */
   days_per_week: number;
   /** The largest file that can be attached, in megabytes. */
@@ -7509,12 +7702,18 @@ export interface OpMap {
   "backup.restore": { input: BackupRef; output: BackupRestored; safety: "app"; kind: "command" };
   "backup.delete": { input: BackupRef; output: BackupDeleted; safety: "permanent"; kind: "command" };
   "backup.folder.update": { input: BackupFolderPatch; output: SettingsChange; safety: "app"; kind: "command" };
+  "backup.schedule.update": { input: BackupSchedulePatch; output: SettingsChange; safety: "app"; kind: "command" };
+  "backup.run": { input: BackupRunInput; output: BackupRun; safety: "app"; kind: "command" };
   "transfer.export": { input: ExportInput; output: ExportResult; safety: "write"; kind: "command" };
   "transfer.import": { input: ImportInput; output: ImportResult; safety: "write"; kind: "command" };
   "transfer.import_csv": { input: CsvImportInput; output: CsvImportResult; safety: "write"; kind: "command" };
   "csv_preset.list": { input: CsvPresetListInput; output: CsvPresetList; safety: "read"; kind: "query" };
   "csv_preset.save": { input: CsvPresetSaveInput; output: CsvPresetChange; safety: "write"; kind: "command" };
   "csv_preset.delete": { input: CsvPresetDeleteInput; output: CsvPresetChange; safety: "write"; kind: "command" };
+  "calendar.export": { input: CalendarExportInput; output: CalendarExport; safety: "read"; kind: "query" };
+  "calendar.feed.list": { input: CalendarFeedListInput; output: CalendarFeedList; safety: "read"; kind: "query" };
+  "calendar.feed.save": { input: CalendarFeedSaveInput; output: CalendarFeedOutput; safety: "app"; kind: "command" };
+  "calendar.feed.delete": { input: CalendarFeedRef; output: CalendarFeedDeleted; safety: "app"; kind: "command" };
 }
 
 /** The name of an operation. */
@@ -7715,12 +7914,18 @@ export const OP_SAFETY = {
   "backup.restore": "app",
   "backup.delete": "permanent",
   "backup.folder.update": "app",
+  "backup.schedule.update": "app",
+  "backup.run": "app",
   "transfer.export": "write",
   "transfer.import": "write",
   "transfer.import_csv": "write",
   "csv_preset.list": "read",
   "csv_preset.save": "write",
   "csv_preset.delete": "write",
+  "calendar.export": "read",
+  "calendar.feed.list": "read",
+  "calendar.feed.save": "app",
+  "calendar.feed.delete": "app",
 } as const satisfies { [K in OpId]: OpMap[K]["safety"] };
 
 /** Sends one call; the transport (Tauri IPC or the development bridge) supplies it. */
@@ -7768,6 +7973,10 @@ export function makeOps(call: Call) {
       delete: (input: OpMap["backup.delete"]["input"]) => call("backup.delete", input),
       /** Move the backup folder to another place, or back to the default; backups already made stay where they are. (app) */
       folderUpdate: (input: OpMap["backup.folder.update"]["input"] = {}) => call("backup.folder.update", input),
+      /** Change when automatic backups are made and how many are kept, or go back to the default. (app) */
+      scheduleUpdate: (input: OpMap["backup.schedule.update"]["input"] = {}) => call("backup.schedule.update", input),
+      /** Make the automatic backup into the backup folder now, or only when the schedule says one is due; the result appears in the activity. (app) */
+      run: (input: OpMap["backup.run"]["input"] = {}) => call("backup.run", input),
     },
     baseline: {
       /** A project's schedule baselines, newest first: each one's name, how many tasks it holds, and who saved it when. (read) */
@@ -7784,6 +7993,16 @@ export function makeOps(call: Call) {
       get: (input: OpMap["board.get"]["input"]) => call("board.get", input),
       /** The open work of every active project on one board: a column for each status category (to do, in progress, recently done), cards with their project and real status, filtered by a query or a folder, in swimlanes by project by default. (read) */
       getAcross: (input: OpMap["board.get_across"]["input"] = {}) => call("board.get_across", input),
+    },
+    calendar: {
+      /** The dates of the tasks a query finds as iCalendar text, for a calendar program or a script. (read) */
+      export: (input: OpMap["calendar.export"]["input"] = {}) => call("calendar.export", input),
+      /** The caller's calendar feeds, with each one's file and when it was last written. (read) */
+      feedList: (input: OpMap["calendar.feed.list"]["input"] = {}) => call("calendar.feed.list", input),
+      /** Make a calendar feed, or change one: a query whose tasks' dates are written to an .ics file a calendar program subscribes to. (app) */
+      feedSave: (input: OpMap["calendar.feed.save"]["input"]) => call("calendar.feed.save", input),
+      /** Delete a calendar feed and the file it wrote. (app) */
+      feedDelete: (input: OpMap["calendar.feed.delete"]["input"]) => call("calendar.feed.delete", input),
     },
     checklist: {
       /** Tick, clear, add or remove checklist items in a task's description, a comment or a wiki page, by number plus expected text. (write) */

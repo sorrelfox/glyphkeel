@@ -16,16 +16,21 @@
 //! copied once (a hard link on the same file system) and shared by all
 //! snapshots; files no snapshot refers to any more are removed when
 //! snapshots are rotated out. Rotation keeps the last 7 daily and 4 weekly
-//! snapshots (a daily one that ages out becomes its week's weekly one when
-//! that week has none), the last 3 of each other automatic kind, and every
-//! manual one.
+//! snapshots by default, or what the schedule says (a daily one that ages
+//! out becomes its week's weekly one when that week has none, and a weekly
+//! one its month's monthly one), the last 3 of each other automatic kind,
+//! and every manual one. Only snapshots the list names are ever removed,
+//! and only stored files under `blobs/` named by their hash: other files in
+//! the folder are left alone.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use gk_api::OpError;
-use gk_api::ops::backup::{Backup, BackupCheck, BackupKind, BackupProblem, BackupProblemKind};
+use gk_api::ops::backup::{
+    Backup, BackupCheck, BackupKind, BackupProblem, BackupProblemKind, BackupSchedule,
+};
 use gk_store::{LockFile, WorkspaceLayout};
 use serde::{Deserialize, Serialize};
 
@@ -36,9 +41,9 @@ use crate::time::rfc3339;
 pub const LIST_FILE: &str = "backups.json";
 const LOCK_FILE: &str = "backups.lock";
 const BLOBS: &str = "blobs";
-/// Daily snapshots kept.
+/// Daily snapshots kept by default.
 pub const KEEP_DAILY: usize = 7;
-/// Weekly snapshots kept.
+/// Weekly snapshots kept by default.
 pub const KEEP_WEEKLY: usize = 4;
 /// Snapshots kept of each other automatic kind.
 pub const KEEP_OTHER: usize = 3;
@@ -46,8 +51,52 @@ pub const KEEP_OTHER: usize = 3;
 const MAX_PROBLEMS: usize = 100;
 const DAY_MS: i64 = 86_400_000;
 
+/// How many automatic snapshots of each kind rotation keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Keep {
+    /// Daily snapshots.
+    pub daily: usize,
+    /// Weekly snapshots.
+    pub weekly: usize,
+    /// Monthly snapshots.
+    pub monthly: usize,
+}
+
+impl Default for Keep {
+    fn default() -> Self {
+        Self {
+            daily: KEEP_DAILY,
+            weekly: KEEP_WEEKLY,
+            monthly: 0,
+        }
+    }
+}
+
+impl Keep {
+    /// Keeps every automatic snapshot: for backups of the other kinds,
+    /// which leave the automatic ones to the schedule's own rotation.
+    pub const ALL: Self = Self {
+        daily: usize::MAX,
+        weekly: usize::MAX,
+        monthly: usize::MAX,
+    };
+
+    /// What `schedule` keeps.
+    #[must_use]
+    pub fn of(schedule: &BackupSchedule) -> Self {
+        let n = |v: u32| usize::try_from(v).unwrap_or(usize::MAX);
+        Self {
+            daily: n(schedule.keep_daily),
+            weekly: n(schedule.keep_weekly),
+            monthly: n(schedule.keep_monthly),
+        }
+    }
+}
+
 /// The workspace setting that moves the backup folder.
 pub(crate) const SETTING: &str = "backup_folder";
+/// The workspace setting of the automatic backup schedule.
+pub(crate) const SCHEDULE_SETTING: &str = "backup_schedule";
 
 /// Checks a folder the person chose for backups and creates it: an
 /// absolute path, outside the workspace's own folder, where files can be
@@ -305,13 +354,44 @@ impl BackupFolder {
     }
 
     /// Makes a snapshot of the workspace at `layout` now (`now`, ms) and
-    /// rotates the older ones.
+    /// rotates the older ones: those of its own kind for a backup made by
+    /// hand or before a change, all automatic ones by the default rules
+    /// for an automatic one.
     pub fn create(
         &self,
         layout: &WorkspaceLayout,
         kind: BackupKind,
         now: i64,
         app_version: &str,
+    ) -> Result<Backup, OpError> {
+        let keep = if is_automatic(kind) {
+            Keep::default()
+        } else {
+            Keep::ALL
+        };
+        self.create_keeping(layout, kind, now, app_version, keep)
+    }
+
+    /// When the newest automatic backup was made, and its kind.
+    #[must_use]
+    pub fn newest_automatic(&self) -> Option<i64> {
+        self.newest(&[BackupKind::Daily, BackupKind::Weekly, BackupKind::Monthly])
+    }
+
+    /// Makes a snapshot of the workspace at `layout` now (`now`, ms) and
+    /// rotates the older ones, keeping `keep` of the automatic kinds.
+    ///
+    /// The snapshot is written to a temporary name and checked (SQLite's
+    /// integrity check, then opened and its tasks and projects counted)
+    /// before it is renamed into place; a copy that fails is removed and
+    /// the backups made before stay as they were.
+    pub fn create_keeping(
+        &self,
+        layout: &WorkspaceLayout,
+        kind: BackupKind,
+        now: i64,
+        app_version: &str,
+        keep: Keep,
     ) -> Result<Backup, OpError> {
         let _lock = self.lock()?;
         let mut items = self.load();
@@ -328,6 +408,8 @@ impl BackupFolder {
         let _ = fs::remove_file(&tmp);
         let made = (|| {
             gk_store::vacuum_into(&layout.database(), &tmp).map_err(storage)?;
+            #[cfg(test)]
+            tests::after_copy(&tmp);
             let problems = gk_store::check_integrity(&tmp, false).map_err(storage)?;
             if !problems.is_empty() {
                 return Err(messages::tag(
@@ -337,6 +419,14 @@ impl BackupFolder {
                 )
                 .with_detail("problems", problems));
             }
+            count_rows(&tmp).map_err(|e| {
+                messages::tag(
+                    OpError::storage(messages::text("backup-check-failed", &[])),
+                    "backup-check-failed",
+                    &[],
+                )
+                .with_detail("problems", vec![e.to_string()])
+            })?;
             Ok(())
         })();
         if let Err(e) = made {
@@ -370,7 +460,7 @@ impl BackupFolder {
             app_version: app_version.to_owned(),
         };
         items.insert(0, item.clone());
-        let removed = rotate(&mut items);
+        let removed = rotate(&mut items, keep);
         for gone in &removed {
             let _ = fs::remove_file(self.root.join(&gone.file));
         }
@@ -403,7 +493,10 @@ impl BackupFolder {
             };
             for f in files.flatten() {
                 let name = f.file_name().to_string_lossy().into_owned();
-                if !used.contains(&name) && fs::remove_file(f.path()).is_ok() {
+                // Only stored files: named by their hash, in the folder of
+                // its first two digits.
+                let ours = self.blob_path(&name).is_some_and(|p| p == f.path());
+                if ours && !used.contains(&name) && fs::remove_file(f.path()).is_ok() {
                     removed += 1;
                 }
             }
@@ -526,6 +619,24 @@ fn snapshot_blobs(path: &Path) -> Result<BTreeMap<String, u64>, gk_store::StoreE
     Ok(rows)
 }
 
+/// Whether backups of `kind` are made by the schedule (and rotated by it).
+#[must_use]
+pub const fn is_automatic(kind: BackupKind) -> bool {
+    matches!(
+        kind,
+        BackupKind::Daily | BackupKind::Weekly | BackupKind::Monthly
+    )
+}
+
+/// Opens the snapshot at `path` and counts its projects and tasks: a copy
+/// that can't be read that way is not kept.
+fn count_rows(path: &Path) -> Result<(i64, i64), gk_store::StoreError> {
+    let conn = gk_store::open_read_only(path)?;
+    let projects = conn.query_row("SELECT count(*) FROM projects", [], |r| r.get(0))?;
+    let tasks = conn.query_row("SELECT count(*) FROM tasks", [], |r| r.get(0))?;
+    Ok((projects, tasks))
+}
+
 /// A snapshot's name from its time: `2026-11-22T091200Z`.
 fn stamp(ms: i64) -> String {
     let text = rfc3339(ms);
@@ -540,31 +651,64 @@ fn week_of(ms: i64) -> i64 {
     (ms.div_euclid(DAY_MS) + 3).div_euclid(7)
 }
 
-/// Applies the keep rules to `items` (newest first) and returns what goes.
-fn rotate(items: &mut Vec<Item>) -> Vec<Item> {
-    let mut removed = Vec::new();
-    let mut daily = 0;
-    let mut weeks_with_weekly: HashSet<i64> = items
+/// The month (UTC) that moment `ms` falls in, as a count of months.
+fn month_of(ms: i64) -> i64 {
+    let (y, m, _) = crate::time::civil_from_days(ms.div_euclid(DAY_MS));
+    y * 12 + m - 1
+}
+
+/// Promotes the snapshots of kind `from` beyond the first `limit` (newest
+/// first) to kind `to` when their period (`period_of`) has none of that
+/// kind yet.
+fn promote(
+    items: &mut [Item],
+    from: BackupKind,
+    to: BackupKind,
+    limit: usize,
+    period_of: fn(i64) -> i64,
+) {
+    let mut periods: HashSet<i64> = items
         .iter()
-        .filter(|i| i.kind == BackupKind::Weekly)
-        .map(|i| week_of(i.created_at))
+        .filter(|i| i.kind == to)
+        .map(|i| period_of(i.created_at))
         .collect();
+    let mut seen = 0;
     for item in items.iter_mut() {
-        if item.kind != BackupKind::Daily {
+        if item.kind != from {
             continue;
         }
-        daily += 1;
-        if daily > KEEP_DAILY && weeks_with_weekly.insert(week_of(item.created_at)) {
-            item.kind = BackupKind::Weekly;
+        seen += 1;
+        if seen > limit && periods.insert(period_of(item.created_at)) {
+            item.kind = to;
         }
     }
+}
+
+/// Applies the keep rules to `items` (newest first) and returns what goes.
+fn rotate(items: &mut Vec<Item>, keep: Keep) -> Vec<Item> {
+    let mut removed = Vec::new();
+    promote(
+        items,
+        BackupKind::Daily,
+        BackupKind::Weekly,
+        keep.daily,
+        week_of,
+    );
+    promote(
+        items,
+        BackupKind::Weekly,
+        BackupKind::Monthly,
+        keep.weekly,
+        month_of,
+    );
     let mut seen: BTreeMap<&'static str, usize> = BTreeMap::new();
-    let mut keep = Vec::with_capacity(items.len());
+    let mut kept = Vec::with_capacity(items.len());
     for item in items.drain(..) {
         let limit = match item.kind {
             BackupKind::Manual => usize::MAX,
-            BackupKind::Daily => KEEP_DAILY,
-            BackupKind::Weekly => KEEP_WEEKLY,
+            BackupKind::Daily => keep.daily,
+            BackupKind::Weekly => keep.weekly,
+            BackupKind::Monthly => keep.monthly,
             BackupKind::PreMigration | BackupKind::Safety | BackupKind::PreRestore => KEEP_OTHER,
         };
         let n = seen.entry(item.kind.as_str()).or_insert(0);
@@ -572,16 +716,31 @@ fn rotate(items: &mut Vec<Item>) -> Vec<Item> {
         if *n > limit {
             removed.push(item);
         } else {
-            keep.push(item);
+            kept.push(item);
         }
     }
-    *items = keep;
+    *items = kept;
     removed
 }
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use super::*;
+
+    thread_local! {
+        /// Damages the next copy before it is checked.
+        static DAMAGE: Cell<bool> = const { Cell::new(false) };
+    }
+
+    /// Called between the copy and its check: damages the copy when a test
+    /// asked for it.
+    pub(super) fn after_copy(tmp: &Path) {
+        if DAMAGE.with(|d| d.replace(false)) {
+            fs::write(tmp, b"not a database at all").unwrap_or_default();
+        }
+    }
 
     fn item(kind: BackupKind, day: i64) -> Item {
         Item {
@@ -607,7 +766,7 @@ mod tests {
             items.push(item(BackupKind::Safety, d));
         }
         items.sort_by_key(|i| std::cmp::Reverse(i.created_at));
-        let removed = rotate(&mut items);
+        let removed = rotate(&mut items, Keep::default());
         let names = |k: BackupKind| -> Vec<String> {
             items
                 .iter()
@@ -633,7 +792,7 @@ mod tests {
         assert_eq!(names(BackupKind::Safety), ["d5", "d4", "d3"]);
         assert_eq!(items.len() + removed.len(), 65);
         // Rotating again changes nothing.
-        assert!(rotate(&mut items).is_empty());
+        assert!(rotate(&mut items, Keep::default()).is_empty());
     }
 
     #[test]
@@ -652,5 +811,159 @@ mod tests {
         );
         let elsewhere = WorkspaceLayout::new("/tmp/w");
         assert_eq!(default_folder(&elsewhere), PathBuf::from("/tmp/w/backups"));
+    }
+
+    /// 60 days of daily backups (day 0 is a Thursday, 1970-01-01), each
+    /// rotated in as it is made, under `keep`: what is left, by kind.
+    fn sixty_days(keep: Keep) -> (Vec<String>, Vec<String>, Vec<String>) {
+        let mut items: Vec<Item> = Vec::new();
+        for day in 0..60 {
+            items.insert(0, item(BackupKind::Daily, day));
+            let _ = rotate(&mut items, keep);
+        }
+        let names = |k: BackupKind| -> Vec<String> {
+            items
+                .iter()
+                .filter(|i| i.kind == k)
+                .map(|i| i.name.clone())
+                .collect()
+        };
+        (
+            names(BackupKind::Daily),
+            names(BackupKind::Weekly),
+            names(BackupKind::Monthly),
+        )
+    }
+
+    #[test]
+    fn retention_over_sixty_days_keeps_the_expected_set() {
+        let keep = |daily, weekly, monthly| Keep {
+            daily,
+            weekly,
+            monthly,
+        };
+        let s = |v: &[&str]| -> Vec<String> { v.iter().map(|x| (*x).to_owned()).collect() };
+        // (keep, daily, weekly, monthly). Each backup is rotated in as it is
+        // made, so the daily one that ages out first in a week (its Monday,
+        // days 4, 11, …, 53) becomes the week's weekly one, and the weekly
+        // one that ages out first in a month its monthly one (January: days
+        // 0 to 30, February: from day 31).
+        let cases = [
+            (
+                keep(7, 4, 0),
+                s(&["d59", "d58", "d57", "d56", "d55", "d54", "d53"]),
+                s(&["d46", "d39", "d32", "d25"]),
+                s(&[]),
+            ),
+            (
+                keep(7, 4, 3),
+                s(&["d59", "d58", "d57", "d56", "d55", "d54", "d53"]),
+                s(&["d46", "d39", "d32", "d25"]),
+                s(&["d0"]),
+            ),
+            (
+                keep(3, 2, 2),
+                s(&["d59", "d58", "d57"]),
+                s(&["d53", "d46"]),
+                s(&["d32", "d0"]),
+            ),
+            (keep(1, 0, 0), s(&["d59"]), s(&[]), s(&[])),
+            (keep(1, 1, 12), s(&["d59"]), s(&["d53"]), s(&["d32", "d0"])),
+            (
+                keep(30, 0, 0),
+                (30..60).rev().map(|d| format!("d{d}")).collect(),
+                s(&[]),
+                s(&[]),
+            ),
+        ];
+        for (k, daily, weekly, monthly) in cases {
+            let (d, w, m) = sixty_days(k);
+            assert_eq!((&d, &w, &m), (&daily, &weekly, &monthly), "{k:?}");
+            assert!(d.len() <= k.daily && w.len() <= k.weekly && m.len() <= k.monthly);
+        }
+    }
+
+    #[test]
+    fn months_and_weeks_are_counted_in_utc() {
+        assert_eq!(month_of(0), 1970 * 12);
+        assert_eq!(month_of(30 * DAY_MS), 1970 * 12);
+        assert_eq!(month_of(31 * DAY_MS), 1970 * 12 + 1);
+        assert_eq!(month_of(-1), 1969 * 12 + 11);
+    }
+
+    fn workspace(dir: &tempfile::TempDir) -> (WorkspaceLayout, crate::Engine) {
+        let layout = WorkspaceLayout::new(dir.path().join("Personal"));
+        let engine = crate::Engine::open(&layout, crate::EngineConfig::new(crate::Role::Cli))
+            .unwrap_or_else(|e| panic!("{e:?}"));
+        (layout, engine)
+    }
+
+    #[test]
+    fn a_damaged_copy_is_never_renamed_into_place() {
+        let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+        let (layout, engine) = workspace(&dir);
+        let folder = BackupFolder::new(dir.path().join("backups"));
+        let first = folder
+            .create(&layout, BackupKind::Manual, 1_000, "test")
+            .unwrap_or_else(|e| panic!("{e:?}"));
+        DAMAGE.with(|d| d.set(true));
+        let err = folder
+            .create(&layout, BackupKind::Daily, 2_000, "test")
+            .unwrap_err();
+        assert_eq!(err.code, gk_api::ErrorCode::Storage, "{err:?}");
+        // Only the first backup is listed, and no part file is left.
+        let names: Vec<String> = folder.list().into_iter().map(|b| b.name).collect();
+        assert_eq!(names, std::slice::from_ref(&first.name));
+        let left: Vec<String> = fs::read_dir(folder.root())
+            .unwrap_or_else(|e| panic!("{e}"))
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".db") || n.ends_with(".part"))
+            .collect();
+        assert_eq!(left, [format!("{}.db", first.name)]);
+        // The backup that was kept still checks out.
+        assert!(folder.verify(&first.name).map(|c| c.ok).unwrap_or(false));
+        engine.close();
+    }
+
+    #[test]
+    fn pruning_leaves_files_it_did_not_make() {
+        let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+        let (layout, engine) = workspace(&dir);
+        let root = dir.path().join("backups");
+        let folder = BackupFolder::new(&root);
+        fs::create_dir_all(root.join(BLOBS).join("ab")).unwrap_or_else(|e| panic!("{e}"));
+        let strangers = [
+            root.join("notes.txt"),
+            root.join("holiday.db.txt"),
+            root.join(BLOBS).join("ab").join("readme.txt"),
+            root.join(BLOBS).join("ab").join("a".repeat(64)),
+        ];
+        for path in &strangers {
+            fs::write(path, b"mine").unwrap_or_else(|e| panic!("{e}"));
+        }
+        // A snapshot file the list doesn't name: not ours to remove.
+        fs::write(root.join("2020-01-01T000000Z.db"), b"x").unwrap_or_else(|e| panic!("{e}"));
+        let keep = Keep {
+            daily: 1,
+            weekly: 0,
+            monthly: 0,
+        };
+        for day in 0..5 {
+            folder
+                .create_keeping(&layout, BackupKind::Daily, day * DAY_MS, "test", keep)
+                .unwrap_or_else(|e| panic!("{e:?}"));
+        }
+        for path in &strangers {
+            assert!(path.is_file(), "{} was removed", path.display());
+        }
+        assert!(root.join("2020-01-01T000000Z.db").is_file());
+        let daily: Vec<_> = folder
+            .list()
+            .into_iter()
+            .filter(|b| b.kind == BackupKind::Daily)
+            .collect();
+        assert_eq!(daily.len(), 1);
+        engine.close();
     }
 }

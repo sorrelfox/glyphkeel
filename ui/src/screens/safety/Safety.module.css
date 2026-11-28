@@ -203,3 +203,11 @@
   inline-size: 8rem;
   max-inline-size: 100%;
 }
+
+/* The time of day of automatic backups, beside its switch. */
+.time {
+  margin-inline-start: var(--gap);
+}
+.time input {
+  inline-size: auto;
+}

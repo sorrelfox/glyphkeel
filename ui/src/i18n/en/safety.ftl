@@ -147,7 +147,7 @@ file-index-again-started = Reading the attached files again.
 ## Backups
 
 backups-title = Backups
-backups-about = A backup is a checked copy of the database and the stored files. The app makes one every day and keeps the recent ones.
+backups-about = A backup is a checked copy of the database and the stored files. The app makes them on the schedule below and keeps the recent ones.
 backups-folder = Backup folder
 backups-folder-about = Where backups are made from now on. Backups made before stay where they are.
 backups-folder-change = Change…
@@ -183,11 +183,43 @@ backups-restore = Restore…
 backups-delete = Delete…
 backup-kind-daily = Daily
 backup-kind-weekly = Weekly
+backup-kind-monthly = Monthly
 backup-kind-manual = Made by hand
 backup-kind-pre_migration = Before an upgrade
 backup-kind-safety = Safety copy
 backup-kind-pre_restore = Before a restore
 backup-made = Backup made: { $name }
+
+## Automatic backups
+
+backups-auto-title = Automatic backups
+backups-auto-about = Automatic backups go to the backup folder while the app is open. If the app was closed at the scheduled time, the backup is made at the next start. A timer can run them too: glyphkeel backup run --scheduled.
+backups-auto-frequency = Schedule
+backups-auto-frequency-off = Off
+backups-auto-frequency-daily = Daily
+backups-auto-frequency-weekly = Weekly
+backups-auto-weekday = Day
+backups-auto-at-time = At a set time
+backups-auto-at-time-about = Local time of day.
+backups-auto-any-time-about = Off: once a day (or a week) has passed since the last one.
+backups-auto-time = Time of day
+backups-auto-keep-daily = Daily backups kept
+backups-auto-keep-weekly = Weekly backups kept
+backups-auto-keep-weekly-about = The first daily backup of each week to age out is kept as its weekly one.
+backups-auto-keep-monthly = Monthly backups kept
+backups-auto-keep-monthly-about = The first weekly backup of each month to age out is kept as its monthly one.
+backups-auto-unit = { $count ->
+        [one] backup
+       *[other] backups
+    }
+backups-auto-last = Last automatic backup
+backups-auto-last-ok = { $at }, { $size }
+backups-auto-last-missed = { $at }, { $size } (missed, made at the next start)
+backups-auto-last-failed = Failed { $at }: { $error }
+backups-auto-next = Next automatic backup
+backups-auto-next-off = None: the schedule is off
+backups-auto-run = Run now
+backups-auto-run-about = Make the automatic backup now, into the backup folder, kept by the rules above.
 backup-deleted = Backup deleted: { $name }
 backup-restored = Workspace restored from { $name }
 backup-restored-previous = The state before is kept as the backup { $name }.

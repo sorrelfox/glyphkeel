@@ -397,6 +397,110 @@
               }
             ]
           },
+          "BackupFrequency": {
+            "description": "How often automatic backups are made.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                "type": "string"
+              },
+              {
+                "const": "daily",
+                "description": "Once a day.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "Once a week.",
+                "type": "string"
+              }
+            ]
+          },
+          "BackupSchedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are kept.\nAutomatic backups go to the backup folder.",
+            "properties": {
+              "frequency": {
+                "$ref": "#/$defs/BackupFrequency",
+                "description": "Off, daily or weekly."
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "$ref": "#/$defs/BackupWeekday",
+                "description": "The day of a weekly backup."
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
+          },
+          "BackupWeekday": {
+            "description": "A day of the week, for a weekly schedule.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tuesday",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wednesday",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thursday",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "friday",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
           "Caller": {
             "additionalProperties": false,
             "description": "The caller of an operation as the engine sees it.",
@@ -496,6 +600,10 @@
               "backup_folder": {
                 "description": "The folder that holds this workspace's backups, as an absolute path;\nleft out: the default folder. Only the person sets it, in the app.",
                 "type": "string"
+              },
+              "backup_schedule": {
+                "$ref": "#/$defs/BackupSchedule",
+                "description": "When automatic backups are made and how many are kept; left out:\nthe default (daily, keeping 7 daily and 4 weekly). Only the person\nsets it, in the app."
               },
               "days_per_week": {
                 "description": "Working days in a week, for durations written in weeks (`1w`).",
@@ -922,6 +1030,110 @@
               }
             ]
           },
+          "BackupFrequency": {
+            "description": "How often automatic backups are made.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                "type": "string"
+              },
+              {
+                "const": "daily",
+                "description": "Once a day.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "Once a week.",
+                "type": "string"
+              }
+            ]
+          },
+          "BackupSchedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are kept.\nAutomatic backups go to the backup folder.",
+            "properties": {
+              "frequency": {
+                "$ref": "#/$defs/BackupFrequency",
+                "description": "Off, daily or weekly."
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "$ref": "#/$defs/BackupWeekday",
+                "description": "The day of a weekly backup."
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
+          },
+          "BackupWeekday": {
+            "description": "A day of the week, for a weekly schedule.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tuesday",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wednesday",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thursday",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "friday",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
           "Profile": {
             "description": "What an agent may do. The workspace setting \"most an agent may do\" caps\nthe profile an agent asks for.",
             "oneOf": [
@@ -986,6 +1198,10 @@
           "backup_folder": {
             "description": "The folder that holds this workspace's backups, as an absolute path;\nleft out: the default folder. Only the person sets it, in the app.",
             "type": "string"
+          },
+          "backup_schedule": {
+            "$ref": "#/$defs/BackupSchedule",
+            "description": "When automatic backups are made and how many are kept; left out:\nthe default (daily, keeping 7 daily and 4 weekly). Only the person\nsets it, in the app."
           },
           "days_per_week": {
             "description": "Working days in a week, for durations written in weeks (`1w`).",
@@ -1296,6 +1512,110 @@
               }
             ]
           },
+          "BackupFrequency": {
+            "description": "How often automatic backups are made.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                "type": "string"
+              },
+              {
+                "const": "daily",
+                "description": "Once a day.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "Once a week.",
+                "type": "string"
+              }
+            ]
+          },
+          "BackupSchedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are kept.\nAutomatic backups go to the backup folder.",
+            "properties": {
+              "frequency": {
+                "$ref": "#/$defs/BackupFrequency",
+                "description": "Off, daily or weekly."
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "$ref": "#/$defs/BackupWeekday",
+                "description": "The day of a weekly backup."
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
+          },
+          "BackupWeekday": {
+            "description": "A day of the week, for a weekly schedule.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tuesday",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wednesday",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thursday",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "friday",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
           "Profile": {
             "description": "What an agent may do. The workspace setting \"most an agent may do\" caps\nthe profile an agent asks for.",
             "oneOf": [
@@ -1339,6 +1659,10 @@
               "backup_folder": {
                 "description": "The folder that holds this workspace's backups, as an absolute path;\nleft out: the default folder. Only the person sets it, in the app.",
                 "type": "string"
+              },
+              "backup_schedule": {
+                "$ref": "#/$defs/BackupSchedule",
+                "description": "When automatic backups are made and how many are kept; left out:\nthe default (daily, keeping 7 daily and 4 weekly). Only the person\nsets it, in the app."
               },
               "days_per_week": {
                 "description": "Working days in a week, for durations written in weeks (`1w`).",
@@ -84897,6 +85221,110 @@
               }
             ]
           },
+          "BackupFrequency": {
+            "description": "How often automatic backups are made.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                "type": "string"
+              },
+              {
+                "const": "daily",
+                "description": "Once a day.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "Once a week.",
+                "type": "string"
+              }
+            ]
+          },
+          "BackupSchedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are kept.\nAutomatic backups go to the backup folder.",
+            "properties": {
+              "frequency": {
+                "$ref": "#/$defs/BackupFrequency",
+                "description": "Off, daily or weekly."
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "$ref": "#/$defs/BackupWeekday",
+                "description": "The day of a weekly backup."
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
+          },
+          "BackupWeekday": {
+            "description": "A day of the week, for a weekly schedule.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tuesday",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wednesday",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thursday",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "friday",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
           "Profile": {
             "description": "What an agent may do. The workspace setting \"most an agent may do\" caps\nthe profile an agent asks for.",
             "oneOf": [
@@ -84940,6 +85368,10 @@
               "backup_folder": {
                 "description": "The folder that holds this workspace's backups, as an absolute path;\nleft out: the default folder. Only the person sets it, in the app.",
                 "type": "string"
+              },
+              "backup_schedule": {
+                "$ref": "#/$defs/BackupSchedule",
+                "description": "When automatic backups are made and how many are kept; left out:\nthe default (daily, keeping 7 daily and 4 weekly). Only the person\nsets it, in the app."
               },
               "days_per_week": {
                 "description": "Working days in a week, for durations written in weeks (`1w`).",
@@ -85283,6 +85715,110 @@
               }
             ]
           },
+          "BackupFrequency": {
+            "description": "How often automatic backups are made.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                "type": "string"
+              },
+              {
+                "const": "daily",
+                "description": "Once a day.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "Once a week.",
+                "type": "string"
+              }
+            ]
+          },
+          "BackupSchedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are kept.\nAutomatic backups go to the backup folder.",
+            "properties": {
+              "frequency": {
+                "$ref": "#/$defs/BackupFrequency",
+                "description": "Off, daily or weekly."
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "$ref": "#/$defs/BackupWeekday",
+                "description": "The day of a weekly backup."
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
+          },
+          "BackupWeekday": {
+            "description": "A day of the week, for a weekly schedule.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tuesday",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wednesday",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thursday",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "friday",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
           "Profile": {
             "description": "What an agent may do. The workspace setting \"most an agent may do\" caps\nthe profile an agent asks for.",
             "oneOf": [
@@ -85326,6 +85862,10 @@
               "backup_folder": {
                 "description": "The folder that holds this workspace's backups, as an absolute path;\nleft out: the default folder. Only the person sets it, in the app.",
                 "type": "string"
+              },
+              "backup_schedule": {
+                "$ref": "#/$defs/BackupSchedule",
+                "description": "When automatic backups are made and how many are kept; left out:\nthe default (daily, keeping 7 daily and 4 weekly). Only the person\nsets it, in the app."
               },
               "days_per_week": {
                 "description": "Working days in a week, for durations written in weeks (`1w`).",
@@ -93606,7 +94146,12 @@
               },
               {
                 "const": "weekly",
-                "description": "A daily backup kept for its week; the last 4 are kept.",
+                "description": "A daily backup kept for its week, or one made by a weekly schedule;\nthe last 4 are kept unless the schedule says otherwise.",
+                "type": "string"
+              },
+              {
+                "const": "monthly",
+                "description": "A weekly backup kept for its month; none are kept unless the\nschedule says otherwise.",
                 "type": "string"
               },
               {
@@ -93765,6 +94310,26 @@
             ],
             "type": "object"
           },
+          "BackupFrequency": {
+            "description": "How often automatic backups are made.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                "type": "string"
+              },
+              {
+                "const": "daily",
+                "description": "Once a day.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "Once a week.",
+                "type": "string"
+              }
+            ]
+          },
           "BackupKind": {
             "description": "Why a backup was made, which decides how long it is kept.",
             "oneOf": [
@@ -93775,7 +94340,12 @@
               },
               {
                 "const": "weekly",
-                "description": "A daily backup kept for its week; the last 4 are kept.",
+                "description": "A daily backup kept for its week, or one made by a weekly schedule;\nthe last 4 are kept unless the schedule says otherwise.",
+                "type": "string"
+              },
+              {
+                "const": "monthly",
+                "description": "A weekly backup kept for its month; none are kept unless the\nschedule says otherwise.",
                 "type": "string"
               },
               {
@@ -93799,6 +94369,127 @@
                 "type": "string"
               }
             ]
+          },
+          "BackupRunResult": {
+            "additionalProperties": false,
+            "description": "The result of one automatic backup.",
+            "properties": {
+              "at": {
+                "description": "When it ran (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "error": {
+                "description": "Why it failed, when it did.",
+                "type": "string"
+              },
+              "missed": {
+                "description": "Whether it ran late because no program had the workspace open at\nthe scheduled time.",
+                "type": "boolean"
+              },
+              "name": {
+                "description": "The backup's name, when it was made.",
+                "type": "string"
+              },
+              "ok": {
+                "description": "Whether the backup was made.",
+                "type": "boolean"
+              },
+              "size": {
+                "description": "The database copy's size in bytes, when it was made.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "at",
+              "ok"
+            ],
+            "type": "object"
+          },
+          "BackupSchedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are kept.\nAutomatic backups go to the backup folder.",
+            "properties": {
+              "frequency": {
+                "$ref": "#/$defs/BackupFrequency",
+                "description": "Off, daily or weekly."
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "$ref": "#/$defs/BackupWeekday",
+                "description": "The day of a weekly backup."
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
+          },
+          "BackupWeekday": {
+            "description": "A day of the week, for a weekly schedule.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tuesday",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wednesday",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thursday",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "friday",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -93816,14 +94507,27 @@
             },
             "type": "array"
           },
+          "last_automatic": {
+            "$ref": "#/$defs/BackupRunResult",
+            "description": "The last automatic backup's result; left out before the first."
+          },
           "last_backup_at": {
             "description": "When the newest backup was made; left out when there is none.",
             "type": "string"
+          },
+          "next_backup_at": {
+            "description": "When the next automatic backup is due (RFC 3339, UTC); left out when\nthe schedule is off. A time in the past means it runs at the next\nchance.",
+            "type": "string"
+          },
+          "schedule": {
+            "$ref": "#/$defs/BackupSchedule",
+            "description": "When and how often automatic backups are made, and how many are\nkept."
           }
         },
         "required": [
           "folder",
-          "items"
+          "items",
+          "schedule"
         ],
         "title": "BackupList",
         "type": "object"
@@ -93923,7 +94627,12 @@
               },
               {
                 "const": "weekly",
-                "description": "A daily backup kept for its week; the last 4 are kept.",
+                "description": "A daily backup kept for its week, or one made by a weekly schedule;\nthe last 4 are kept unless the schedule says otherwise.",
+                "type": "string"
+              },
+              {
+                "const": "monthly",
+                "description": "A weekly backup kept for its month; none are kept unless the\nschedule says otherwise.",
                 "type": "string"
               },
               {
@@ -94118,7 +94827,12 @@
               },
               {
                 "const": "weekly",
-                "description": "A daily backup kept for its week; the last 4 are kept.",
+                "description": "A daily backup kept for its week, or one made by a weekly schedule;\nthe last 4 are kept unless the schedule says otherwise.",
+                "type": "string"
+              },
+              {
+                "const": "monthly",
+                "description": "A weekly backup kept for its month; none are kept unless the\nschedule says otherwise.",
                 "type": "string"
               },
               {
@@ -94342,6 +95056,110 @@
               }
             ]
           },
+          "BackupFrequency": {
+            "description": "How often automatic backups are made.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                "type": "string"
+              },
+              {
+                "const": "daily",
+                "description": "Once a day.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "Once a week.",
+                "type": "string"
+              }
+            ]
+          },
+          "BackupSchedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are kept.\nAutomatic backups go to the backup folder.",
+            "properties": {
+              "frequency": {
+                "$ref": "#/$defs/BackupFrequency",
+                "description": "Off, daily or weekly."
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "$ref": "#/$defs/BackupWeekday",
+                "description": "The day of a weekly backup."
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
+          },
+          "BackupWeekday": {
+            "description": "A day of the week, for a weekly schedule.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tuesday",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wednesday",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thursday",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "friday",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
           "Profile": {
             "description": "What an agent may do. The workspace setting \"most an agent may do\" caps\nthe profile an agent asks for.",
             "oneOf": [
@@ -94385,6 +95203,10 @@
               "backup_folder": {
                 "description": "The folder that holds this workspace's backups, as an absolute path;\nleft out: the default folder. Only the person sets it, in the app.",
                 "type": "string"
+              },
+              "backup_schedule": {
+                "$ref": "#/$defs/BackupSchedule",
+                "description": "When automatic backups are made and how many are kept; left out:\nthe default (daily, keeping 7 daily and 4 weekly). Only the person\nsets it, in the app."
               },
               "days_per_week": {
                 "description": "Working days in a week, for durations written in weeks (`1w`).",
@@ -94491,6 +95313,642 @@
       "output_name": "SettingsChange",
       "safety": "app",
       "summary": "Move the backup folder to another place, or back to the default; backups already made stay where they are."
+    },
+    {
+      "app_reason": "it decides when copies of all the person's data are written and how long they are kept, so only the person may set it, in the app",
+      "exposure": "app",
+      "id": "backup.schedule.update",
+      "input": {
+        "$defs": {
+          "BackupFrequency": {
+            "description": "How often automatic backups are made.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                "type": "string"
+              },
+              {
+                "const": "daily",
+                "description": "Once a day.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "Once a week.",
+                "type": "string"
+              }
+            ]
+          },
+          "BackupSchedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are kept.\nAutomatic backups go to the backup folder.",
+            "properties": {
+              "frequency": {
+                "$ref": "#/$defs/BackupFrequency",
+                "description": "Off, daily or weekly."
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "$ref": "#/$defs/BackupWeekday",
+                "description": "The day of a weekly backup."
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
+          },
+          "BackupWeekday": {
+            "description": "A day of the week, for a weekly schedule.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tuesday",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wednesday",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thursday",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "friday",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The new schedule.",
+        "properties": {
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BackupSchedule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The schedule; left out: back to the default (daily, keeping 7 daily\nand 4 weekly backups)."
+          }
+        },
+        "title": "BackupSchedulePatch",
+        "type": "object"
+      },
+      "input_name": "BackupSchedulePatch",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "AgentApprovals": {
+            "additionalProperties": false,
+            "description": "Which changes of agents wait for the person's approval, per profile,\nand how long a proposal waits. Only the person sets it, in the app.",
+            "properties": {
+              "expire_days": {
+                "description": "Days a proposal waits before it expires, 1 to 365.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "full": {
+                "$ref": "#/$defs/ApprovalMode",
+                "description": "For full agents."
+              },
+              "read_only": {
+                "$ref": "#/$defs/ApprovalMode",
+                "description": "For read-only agents: `off` (their changes are refused) or\n`all_writes` (they may propose the changes a standard agent makes)."
+              },
+              "standard": {
+                "$ref": "#/$defs/ApprovalMode",
+                "description": "For standard agents."
+              }
+            },
+            "required": [
+              "read_only",
+              "standard",
+              "full",
+              "expire_days"
+            ],
+            "type": "object"
+          },
+          "AgentLimits": {
+            "additionalProperties": false,
+            "description": "The limits on every agent session, so a runaway loop can't flood the\nworkspace. A limit that is left out is lifted: there is no limit. Only\nthe person changes them, in the app.",
+            "properties": {
+              "new_tasks_per_day": {
+                "description": "Tasks a session may create in any 24 hours; left out: no limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "read_burst": {
+                "description": "Reads a session may make at once before `reads_per_minute` applies;\nleft out: one minute's worth.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "read_mb_per_minute": {
+                "description": "Megabytes of results a session may read in a minute; left out: no\nlimit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "reads_per_minute": {
+                "description": "Reads (tool calls that read, resources read, prompts) a session may\nmake in a minute, sustained; left out: no limit on reads.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "trash_items_per_call": {
+                "description": "Items a standard agent may move to the trash in one call; left out:\nno limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "trash_items_per_hour": {
+                "description": "Items a standard agent session may move to the trash in an hour;\nleft out: no limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "writes_per_minute": {
+                "description": "Calls of changing tools allowed in any minute, per session; left\nout: no limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "ApprovalMode": {
+            "description": "Which of an agent's changes wait for the person's approval.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "None: the agent's profile decides alone.",
+                "type": "string"
+              },
+              {
+                "const": "destructive",
+                "description": "Changes that move items to the trash or delete for good.",
+                "type": "string"
+              },
+              {
+                "const": "all_writes",
+                "description": "Every change.",
+                "type": "string"
+              }
+            ]
+          },
+          "BackupFrequency": {
+            "description": "How often automatic backups are made.",
+            "oneOf": [
+              {
+                "const": "off",
+                "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                "type": "string"
+              },
+              {
+                "const": "daily",
+                "description": "Once a day.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "Once a week.",
+                "type": "string"
+              }
+            ]
+          },
+          "BackupSchedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are kept.\nAutomatic backups go to the backup folder.",
+            "properties": {
+              "frequency": {
+                "$ref": "#/$defs/BackupFrequency",
+                "description": "Off, daily or weekly."
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "$ref": "#/$defs/BackupWeekday",
+                "description": "The day of a weekly backup."
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
+          },
+          "BackupWeekday": {
+            "description": "A day of the week, for a weekly schedule.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tuesday",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wednesday",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thursday",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "friday",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
+          "Profile": {
+            "description": "What an agent may do. The workspace setting \"most an agent may do\" caps\nthe profile an agent asks for.",
+            "oneOf": [
+              {
+                "const": "read-only",
+                "description": "Reads only.",
+                "type": "string"
+              },
+              {
+                "const": "standard",
+                "description": "Reads, changes and moves to the trash; nothing permanent.",
+                "type": "string"
+              },
+              {
+                "const": "full",
+                "description": "Everything except operations on the application itself.",
+                "type": "string"
+              }
+            ]
+          },
+          "Settings": {
+            "additionalProperties": false,
+            "description": "The workspace's settings, with defaults filled in.",
+            "properties": {
+              "agent_approvals": {
+                "$ref": "#/$defs/AgentApprovals",
+                "description": "Which changes of agents wait for the person's approval, per\nprofile, and how long a proposal waits. Only the person sets it, in\nthe app."
+              },
+              "agent_confirmations": {
+                "description": "Whether an agent whose client can ask the person may ask to make\none change its profile doesn't allow, or one that deletes for good\nor deletes many items; the person allows or declines each.",
+                "type": "boolean"
+              },
+              "agent_limits": {
+                "$ref": "#/$defs/AgentLimits",
+                "description": "The limits on every agent session. Only the person sets them, in the\napp."
+              },
+              "agent_max_profile": {
+                "$ref": "#/$defs/Profile",
+                "description": "The most an agent may do, whatever profile it asks for."
+              },
+              "backup_folder": {
+                "description": "The folder that holds this workspace's backups, as an absolute path;\nleft out: the default folder. Only the person sets it, in the app.",
+                "type": "string"
+              },
+              "backup_schedule": {
+                "$ref": "#/$defs/BackupSchedule",
+                "description": "When automatic backups are made and how many are kept; left out:\nthe default (daily, keeping 7 daily and 4 weekly). Only the person\nsets it, in the app."
+              },
+              "days_per_week": {
+                "description": "Working days in a week, for durations written in weeks (`1w`).",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "file_max_mb": {
+                "description": "The largest file that can be attached, in megabytes.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "hours_per_day": {
+                "description": "Working hours in a day, for durations written in days (`2d`).",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "reminder_time": {
+                "description": "When reminders for a due date fire, as `HH:MM`.",
+                "type": "string"
+              },
+              "timer_reminder_hours": {
+                "description": "Hours a timer runs before it reminds that it is still running; 0\nnever.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "trash_days": {
+                "description": "Days an item stays in the trash before it is purged.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "week_start": {
+                "$ref": "#/$defs/WeekStart",
+                "description": "The first day of the week in calendars and in `this-week`."
+              }
+            },
+            "required": [
+              "trash_days",
+              "reminder_time",
+              "hours_per_day",
+              "days_per_week",
+              "week_start",
+              "file_max_mb",
+              "agent_max_profile",
+              "agent_confirmations",
+              "agent_limits",
+              "agent_approvals",
+              "timer_reminder_hours"
+            ],
+            "type": "object"
+          },
+          "WeekStart": {
+            "description": "The first day of the week.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The settings after a change.",
+        "properties": {
+          "changed": {
+            "description": "The settings whose value changed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "group": {
+            "description": "The history group of the change, for revert and Undo; left out when\nnothing changed.",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/$defs/Settings",
+            "description": "All settings, after the change."
+          }
+        },
+        "required": [
+          "settings",
+          "changed"
+        ],
+        "title": "SettingsChange",
+        "type": "object"
+      },
+      "output_name": "SettingsChange",
+      "safety": "app",
+      "summary": "Change when automatic backups are made and how many are kept, or go back to the default."
+    },
+    {
+      "app_reason": "it runs the person's backup schedule from their own timer, writing to the folder they chose, so it is for the app and the command line only",
+      "cli": "backup run",
+      "exposure": "app",
+      "id": "backup.run",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Which automatic backup to run.",
+        "properties": {
+          "scheduled": {
+            "default": false,
+            "description": "Only when the schedule says one is due, as the app does by itself;\nfor a systemd timer or cron. Without it, an automatic backup is made\nnow.",
+            "type": "boolean"
+          }
+        },
+        "title": "BackupRunInput",
+        "type": "object"
+      },
+      "input_name": "BackupRunInput",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "Backup": {
+            "additionalProperties": false,
+            "description": "One backup.",
+            "properties": {
+              "app_version": {
+                "description": "The program version that made it.",
+                "type": "string"
+              },
+              "created_at": {
+                "description": "When it was made (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "files": {
+                "description": "How many stored files it refers to.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "files_size": {
+                "description": "Their size in bytes (shared with other backups).",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "kind": {
+                "$ref": "#/$defs/BackupKind",
+                "description": "Why it was made."
+              },
+              "name": {
+                "description": "Its name; pass it to verify, restore or delete it.",
+                "type": "string"
+              },
+              "schema_version": {
+                "description": "The schema version of the copy.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "size": {
+                "description": "The database copy's size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "name",
+              "kind",
+              "created_at",
+              "size",
+              "files",
+              "files_size",
+              "schema_version",
+              "app_version"
+            ],
+            "type": "object"
+          },
+          "BackupKind": {
+            "description": "Why a backup was made, which decides how long it is kept.",
+            "oneOf": [
+              {
+                "const": "daily",
+                "description": "The daily backup; the last 7 are kept.",
+                "type": "string"
+              },
+              {
+                "const": "weekly",
+                "description": "A daily backup kept for its week, or one made by a weekly schedule;\nthe last 4 are kept unless the schedule says otherwise.",
+                "type": "string"
+              },
+              {
+                "const": "monthly",
+                "description": "A weekly backup kept for its month; none are kept unless the\nschedule says otherwise.",
+                "type": "string"
+              },
+              {
+                "const": "manual",
+                "description": "Made by hand; kept until deleted.",
+                "type": "string"
+              },
+              {
+                "const": "pre_migration",
+                "description": "Made before a schema upgrade; the last 3 are kept.",
+                "type": "string"
+              },
+              {
+                "const": "safety",
+                "description": "Made before a large change by an agent; the last 3 are kept.",
+                "type": "string"
+              },
+              {
+                "const": "pre_restore",
+                "description": "The state before a backup was restored; the last 3 are kept.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "What an automatic backup run did.",
+        "properties": {
+          "backup": {
+            "$ref": "#/$defs/Backup",
+            "description": "The backup made; left out when none was due."
+          },
+          "missed": {
+            "description": "Whether it ran late because no program had the workspace open at\nthe scheduled time.",
+            "type": "boolean"
+          },
+          "next_backup_at": {
+            "description": "When the next automatic backup is due (RFC 3339, UTC); left out\nwhen the schedule is off.",
+            "type": "string"
+          }
+        },
+        "title": "BackupRun",
+        "type": "object"
+      },
+      "output_name": "BackupRun",
+      "safety": "app",
+      "summary": "Make the automatic backup into the backup folder now, or only when the schedule says one is due; the result appears in the activity."
     },
     {
       "cli": "export",
@@ -96711,6 +98169,505 @@
       "output_name": "CsvPresetChange",
       "safety": "write",
       "summary": "Delete a CSV import preset of the workspace."
+    },
+    {
+      "app_reason": "the text is meant for calendar programs and the person's own scripts; agents read the same dates with search_tasks",
+      "cli": "calendar export",
+      "exposure": "app",
+      "id": "calendar.export",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Tasks' dates as iCalendar text, once.",
+        "properties": {
+          "alarms": {
+            "default": false,
+            "description": "Add an alarm at each task's personal reminder.",
+            "type": "boolean"
+          },
+          "closed_days": {
+            "description": "Keep closed tasks for this many days after they were closed, 0 to\n365.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "hide_titles": {
+            "default": false,
+            "description": "Leave out titles, labels and links.",
+            "type": "boolean"
+          },
+          "milestones": {
+            "default": false,
+            "description": "Add every open milestone with a date.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The calendar's name (default: the workspace's).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "query": {
+            "description": "The query that picks the tasks (default `is:open has:due`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spans": {
+            "default": false,
+            "description": "A task with a start and a due date becomes one event over the span.",
+            "type": "boolean"
+          },
+          "sprints": {
+            "default": false,
+            "description": "Add the sprints.",
+            "type": "boolean"
+          },
+          "versions": {
+            "default": false,
+            "description": "Add the versions' dates.",
+            "type": "boolean"
+          }
+        },
+        "title": "CalendarExportInput",
+        "type": "object"
+      },
+      "input_name": "CalendarExportInput",
+      "kind": "query",
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "iCalendar text.",
+        "properties": {
+          "events": {
+            "description": "How many events it holds.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ics": {
+            "description": "The calendar (RFC 5545), lines ending in CRLF.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ics",
+          "events"
+        ],
+        "title": "CalendarExport",
+        "type": "object"
+      },
+      "output_name": "CalendarExport",
+      "safety": "read",
+      "summary": "The dates of the tasks a query finds as iCalendar text, for a calendar program or a script."
+    },
+    {
+      "app_reason": "a feed writes the person's tasks to a file in a folder they chose, outside the workspace, so only the person sets one up, in the app",
+      "exposure": "app",
+      "id": "calendar.feed.list",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "No input.",
+        "title": "CalendarFeedListInput",
+        "type": "object"
+      },
+      "input_name": "CalendarFeedListInput",
+      "kind": "query",
+      "output": {
+        "$defs": {
+          "CalendarFeed": {
+            "additionalProperties": false,
+            "description": "One calendar feed.",
+            "properties": {
+              "enabled": {
+                "description": "Whether the file is kept up to date.",
+                "type": "boolean"
+              },
+              "error": {
+                "description": "Why it was not written last time, if it wasn't.",
+                "type": "string"
+              },
+              "file": {
+                "description": "The file's full path, to subscribe to.",
+                "type": "string"
+              },
+              "folder": {
+                "description": "The folder the person chose; left out: the workspace's `exports`\nfolder.",
+                "type": "string"
+              },
+              "held_back": {
+                "description": "Why it is not written: the workspace is encrypted and titles were\nnot allowed.",
+                "type": "boolean"
+              },
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name, which calendar programs show.",
+                "type": "string"
+              },
+              "options": {
+                "$ref": "#/$defs/CalendarOptions",
+                "description": "What else it holds, and how."
+              },
+              "plaintext_allowed": {
+                "description": "Whether the person allowed titles in the feed of an encrypted\nworkspace, whose feed file is not encrypted.",
+                "type": "boolean"
+              },
+              "query": {
+                "description": "The query that picks its tasks; only tasks with a date take part.",
+                "type": "string"
+              },
+              "written_at": {
+                "description": "When the file was last written (RFC 3339, UTC); left out while it\ndoesn't exist.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "query",
+              "options",
+              "file",
+              "enabled"
+            ],
+            "type": "object"
+          },
+          "CalendarOptions": {
+            "additionalProperties": false,
+            "description": "What a feed holds besides the tasks its query finds, and how.",
+            "properties": {
+              "alarms": {
+                "description": "Add an alarm at the time of each task's personal reminder.",
+                "type": "boolean"
+              },
+              "closed_days": {
+                "description": "Keep closed tasks the query finds for this many days after they were\nclosed, 0 to 365; 0: closed tasks are left out.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "hide_titles": {
+                "description": "Leave out titles, labels and links: each event only says that a task\nis due, by its key.",
+                "type": "boolean"
+              },
+              "milestones": {
+                "description": "Add every open milestone with a date, whether the query finds it or\nnot.",
+                "type": "boolean"
+              },
+              "spans": {
+                "description": "A task with a start and a due date becomes one event over the whole\nspan; otherwise each task is an event on its due date.",
+                "type": "boolean"
+              },
+              "sprints": {
+                "description": "Add the sprints, from their start to their end.",
+                "type": "boolean"
+              },
+              "versions": {
+                "description": "Add the versions' dates (release on the due date).",
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The caller's calendar feeds.",
+        "properties": {
+          "default_folder": {
+            "description": "The folder feeds go to unless another is chosen.",
+            "type": "string"
+          },
+          "encrypted": {
+            "description": "Whether the workspace is encrypted, so a feed with titles needs the\nperson's consent.",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "The feeds, by name.",
+            "items": {
+              "$ref": "#/$defs/CalendarFeed"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "default_folder",
+          "encrypted"
+        ],
+        "title": "CalendarFeedList",
+        "type": "object"
+      },
+      "output_name": "CalendarFeedList",
+      "safety": "read",
+      "summary": "The caller's calendar feeds, with each one's file and when it was last written."
+    },
+    {
+      "app_reason": "a feed writes the person's tasks to a file in a folder they chose, outside the workspace, so only the person sets one up, in the app",
+      "exposure": "app",
+      "id": "calendar.feed.save",
+      "input": {
+        "$defs": {
+          "CalendarOptions": {
+            "additionalProperties": false,
+            "description": "What a feed holds besides the tasks its query finds, and how.",
+            "properties": {
+              "alarms": {
+                "description": "Add an alarm at the time of each task's personal reminder.",
+                "type": "boolean"
+              },
+              "closed_days": {
+                "description": "Keep closed tasks the query finds for this many days after they were\nclosed, 0 to 365; 0: closed tasks are left out.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "hide_titles": {
+                "description": "Leave out titles, labels and links: each event only says that a task\nis due, by its key.",
+                "type": "boolean"
+              },
+              "milestones": {
+                "description": "Add every open milestone with a date, whether the query finds it or\nnot.",
+                "type": "boolean"
+              },
+              "spans": {
+                "description": "A task with a start and a due date becomes one event over the whole\nspan; otherwise each task is an event on its due date.",
+                "type": "boolean"
+              },
+              "sprints": {
+                "description": "Add the sprints, from their start to their end.",
+                "type": "boolean"
+              },
+              "versions": {
+                "description": "Add the versions' dates (release on the due date).",
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A new feed, or changes to one.",
+        "properties": {
+          "allow_plaintext": {
+            "description": "For an encrypted workspace: the person allows titles in the feed\nfile, which is not encrypted. Without it, a feed with titles of an\nencrypted workspace is refused; one with `hide_titles` needs none.",
+            "type": "boolean"
+          },
+          "enabled": {
+            "default": true,
+            "description": "Whether the file is kept up to date (default true).",
+            "type": "boolean"
+          },
+          "folder": {
+            "description": "The folder for the file, an absolute path outside the workspace's\nown folder; left out: the workspace's `exports` folder.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The feed to change; left out: a new one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Its name, 1 to 100 characters.",
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/$defs/CalendarOptions",
+            "default": {},
+            "description": "What else it holds, and how."
+          },
+          "query": {
+            "description": "The query that picks its tasks, as in the list's query field.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "query"
+        ],
+        "title": "CalendarFeedSaveInput",
+        "type": "object"
+      },
+      "input_name": "CalendarFeedSaveInput",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "CalendarFeed": {
+            "additionalProperties": false,
+            "description": "One calendar feed.",
+            "properties": {
+              "enabled": {
+                "description": "Whether the file is kept up to date.",
+                "type": "boolean"
+              },
+              "error": {
+                "description": "Why it was not written last time, if it wasn't.",
+                "type": "string"
+              },
+              "file": {
+                "description": "The file's full path, to subscribe to.",
+                "type": "string"
+              },
+              "folder": {
+                "description": "The folder the person chose; left out: the workspace's `exports`\nfolder.",
+                "type": "string"
+              },
+              "held_back": {
+                "description": "Why it is not written: the workspace is encrypted and titles were\nnot allowed.",
+                "type": "boolean"
+              },
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name, which calendar programs show.",
+                "type": "string"
+              },
+              "options": {
+                "$ref": "#/$defs/CalendarOptions",
+                "description": "What else it holds, and how."
+              },
+              "plaintext_allowed": {
+                "description": "Whether the person allowed titles in the feed of an encrypted\nworkspace, whose feed file is not encrypted.",
+                "type": "boolean"
+              },
+              "query": {
+                "description": "The query that picks its tasks; only tasks with a date take part.",
+                "type": "string"
+              },
+              "written_at": {
+                "description": "When the file was last written (RFC 3339, UTC); left out while it\ndoesn't exist.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "query",
+              "options",
+              "file",
+              "enabled"
+            ],
+            "type": "object"
+          },
+          "CalendarOptions": {
+            "additionalProperties": false,
+            "description": "What a feed holds besides the tasks its query finds, and how.",
+            "properties": {
+              "alarms": {
+                "description": "Add an alarm at the time of each task's personal reminder.",
+                "type": "boolean"
+              },
+              "closed_days": {
+                "description": "Keep closed tasks the query finds for this many days after they were\nclosed, 0 to 365; 0: closed tasks are left out.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "hide_titles": {
+                "description": "Leave out titles, labels and links: each event only says that a task\nis due, by its key.",
+                "type": "boolean"
+              },
+              "milestones": {
+                "description": "Add every open milestone with a date, whether the query finds it or\nnot.",
+                "type": "boolean"
+              },
+              "spans": {
+                "description": "A task with a start and a due date becomes one event over the whole\nspan; otherwise each task is an event on its due date.",
+                "type": "boolean"
+              },
+              "sprints": {
+                "description": "Add the sprints, from their start to their end.",
+                "type": "boolean"
+              },
+              "versions": {
+                "description": "Add the versions' dates (release on the due date).",
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "One feed.",
+        "properties": {
+          "feed": {
+            "$ref": "#/$defs/CalendarFeed",
+            "description": "The feed."
+          }
+        },
+        "required": [
+          "feed"
+        ],
+        "title": "CalendarFeedOutput",
+        "type": "object"
+      },
+      "output_name": "CalendarFeedOutput",
+      "safety": "app",
+      "summary": "Make a calendar feed, or change one: a query whose tasks' dates are written to an .ics file a calendar program subscribes to."
+    },
+    {
+      "app_reason": "a feed writes the person's tasks to a file in a folder they chose, outside the workspace, so only the person sets one up, in the app",
+      "exposure": "app",
+      "id": "calendar.feed.delete",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Names one feed.",
+        "properties": {
+          "id": {
+            "description": "The feed's ID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CalendarFeedRef",
+        "type": "object"
+      },
+      "input_name": "CalendarFeedRef",
+      "kind": "command",
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A deleted feed.",
+        "properties": {
+          "file_removed": {
+            "description": "Whether its file was removed. A file that Glyphkeel didn't write\nstays.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The feed's ID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "file_removed"
+        ],
+        "title": "CalendarFeedDeleted",
+        "type": "object"
+      },
+      "output_name": "CalendarFeedDeleted",
+      "safety": "app",
+      "summary": "Delete a calendar feed and the file it wrote."
     }
   ]
 }

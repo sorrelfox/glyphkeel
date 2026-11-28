@@ -7,12 +7,12 @@
 
 use gk_api::ops::backup::{
     BackupCreate, BackupDelete, BackupDeleted, BackupFolderUpdate, BackupKind, BackupList,
-    BackupListOp, BackupRestore, BackupVerify,
+    BackupListOp, BackupRestore, BackupRunOp, BackupScheduleUpdate, BackupVerify,
 };
 use serde_json::Value;
 
 use super::{desc, settings};
-use crate::backup::{SETTING, check_folder};
+use crate::backup::{SCHEDULE_SETTING, SETTING, check_folder};
 use crate::registry::Registry;
 use crate::time::rfc3339;
 
@@ -33,10 +33,35 @@ pub(super) fn register(r: &mut Registry) {
                     BackupKind::PreMigration,
                     BackupKind::Safety,
                     BackupKind::PreRestore,
+                    BackupKind::Monthly,
                 ])
                 .map(rfc3339),
             items,
+            schedule: engine.backup_schedule(),
+            next_backup_at: engine.backup_due().next.map(rfc3339),
+            last_automatic: engine.last_automatic(),
         })
+    });
+    r.engine_op::<BackupRunOp, _>(desc::<BackupRunOp>(), |engine, ctx, input| {
+        engine.backup_run_op(ctx, input.scheduled)
+    });
+    r.command::<BackupScheduleUpdate, _>(desc::<BackupScheduleUpdate>(), |w, input| {
+        // An app operation without a command: the pipeline refuses agents
+        // and the command line.
+        match input.schedule {
+            Some(schedule) => {
+                crate::backup_schedule::check(&schedule)?;
+                settings::set_all(w, &[(SCHEDULE_SETTING, settings::to_value(schedule)?)])
+            }
+            None => {
+                settings::write_raw(w, SCHEDULE_SETTING, None)?;
+                let mut change = settings::set_all(w, &[])?;
+                if w.has_changes() {
+                    change.changed.push(SCHEDULE_SETTING.to_owned());
+                }
+                Ok(change)
+            }
+        }
     });
     r.engine_op::<BackupVerify, _>(desc::<BackupVerify>(), |engine, _, input| {
         engine.backups().verify(&input.name)

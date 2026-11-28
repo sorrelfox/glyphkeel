@@ -900,6 +900,8 @@ pub(crate) enum Mode {
     Csv,
     /// Choose a folder agents may use.
     AgentFolder,
+    /// Choose the folder a calendar feed's file goes to.
+    CalendarFolder,
 }
 
 /// What kind of chooser a [`Mode`] shows.
@@ -984,6 +986,11 @@ impl Mode {
             Mode::AgentFolder => spec(
                 Choose::Folder,
                 "chooser-agent-folder-title",
+                "chooser-backup-folder",
+            ),
+            Mode::CalendarFolder => spec(
+                Choose::Folder,
+                "chooser-calendar-folder-title",
                 "chooser-backup-folder",
             ),
         }
@@ -1106,7 +1113,7 @@ pub(crate) mod dialog {
 }
 
 #[cfg(target_os = "linux")]
-mod system {
+pub(crate) mod system {
     use std::path::Path;
 
     use gk_api::OpError;
@@ -1158,7 +1165,7 @@ mod system {
 }
 
 #[cfg(windows)]
-mod system {
+pub(crate) mod system {
     use std::path::Path;
 
     use gk_api::OpError;
@@ -1188,7 +1195,7 @@ mod system {
 }
 
 #[cfg(not(any(target_os = "linux", windows)))]
-mod system {
+pub(crate) mod system {
     use std::path::Path;
 
     use gk_api::OpError;
@@ -1612,6 +1619,7 @@ mod tests {
             (Mode::BackupFolder, "chooser-backup-folder-title"),
             (Mode::WikiFolder, "chooser-wiki-folder-title"),
             (Mode::AgentFolder, "chooser-agent-folder-title"),
+            (Mode::CalendarFolder, "chooser-calendar-folder-title"),
         ] {
             let spec = mode.spec();
             assert_eq!(
@@ -1637,6 +1645,7 @@ mod tests {
             Mode::WikiFolder,
             Mode::Csv,
             Mode::AgentFolder,
+            Mode::CalendarFolder,
         ] {
             let spec = mode.spec();
             for id in [

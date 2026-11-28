@@ -670,6 +670,99 @@
                 "description": "The folder that holds this workspace's backups, as an absolute path;\nleft out: the default folder. Only the person sets it, in the app.",
                 "type": "string"
               },
+              "backup_schedule": {
+                "additionalProperties": false,
+                "description": "When automatic backups are made and how many are kept; left out:\nthe default (daily, keeping 7 daily and 4 weekly). Only the person\nsets it, in the app.",
+                "properties": {
+                  "frequency": {
+                    "description": "Off, daily or weekly.",
+                    "oneOf": [
+                      {
+                        "const": "off",
+                        "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "daily",
+                        "description": "Once a day.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "weekly",
+                        "description": "Once a week.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "keep_daily": {
+                    "description": "Daily backups kept, 1 to 366.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "keep_monthly": {
+                    "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "keep_weekly": {
+                    "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "time": {
+                    "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "description": "The day of a weekly backup.",
+                    "oneOf": [
+                      {
+                        "const": "monday",
+                        "description": "Monday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "tuesday",
+                        "description": "Tuesday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "wednesday",
+                        "description": "Wednesday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "thursday",
+                        "description": "Thursday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "friday",
+                        "description": "Friday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "saturday",
+                        "description": "Saturday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "sunday",
+                        "description": "Sunday.",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "frequency",
+                  "weekday",
+                  "keep_daily",
+                  "keep_weekly",
+                  "keep_monthly"
+                ],
+                "type": "object"
+              },
               "days_per_week": {
                 "description": "Working days in a week, for durations written in weeks (`1w`).",
                 "minimum": 0,
@@ -82734,7 +82827,12 @@
               },
               {
                 "const": "weekly",
-                "description": "A daily backup kept for its week; the last 4 are kept.",
+                "description": "A daily backup kept for its week, or one made by a weekly schedule;\nthe last 4 are kept unless the schedule says otherwise.",
+                "type": "string"
+              },
+              {
+                "const": "monthly",
+                "description": "A weekly backup kept for its month; none are kept unless the\nschedule says otherwise.",
                 "type": "string"
               },
               {
@@ -82850,7 +82948,12 @@
                     },
                     {
                       "const": "weekly",
-                      "description": "A daily backup kept for its week; the last 4 are kept.",
+                      "description": "A daily backup kept for its week, or one made by a weekly schedule;\nthe last 4 are kept unless the schedule says otherwise.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "monthly",
+                      "description": "A weekly backup kept for its month; none are kept unless the\nschedule says otherwise.",
                       "type": "string"
                     },
                     {
@@ -82903,14 +83006,148 @@
             },
             "type": "array"
           },
+          "last_automatic": {
+            "additionalProperties": false,
+            "description": "The last automatic backup's result; left out before the first.",
+            "properties": {
+              "at": {
+                "description": "When it ran (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "error": {
+                "description": "Why it failed, when it did.",
+                "type": "string"
+              },
+              "missed": {
+                "description": "Whether it ran late because no program had the workspace open at\nthe scheduled time.",
+                "type": "boolean"
+              },
+              "name": {
+                "description": "The backup's name, when it was made.",
+                "type": "string"
+              },
+              "ok": {
+                "description": "Whether the backup was made.",
+                "type": "boolean"
+              },
+              "size": {
+                "description": "The database copy's size in bytes, when it was made.",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "at",
+              "ok"
+            ],
+            "type": "object"
+          },
           "last_backup_at": {
             "description": "When the newest backup was made; left out when there is none.",
             "type": "string"
+          },
+          "next_backup_at": {
+            "description": "When the next automatic backup is due (RFC 3339, UTC); left out when\nthe schedule is off. A time in the past means it runs at the next\nchance.",
+            "type": "string"
+          },
+          "schedule": {
+            "additionalProperties": false,
+            "description": "When and how often automatic backups are made, and how many are\nkept.",
+            "properties": {
+              "frequency": {
+                "description": "Off, daily or weekly.",
+                "oneOf": [
+                  {
+                    "const": "off",
+                    "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "daily",
+                    "description": "Once a day.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "weekly",
+                    "description": "Once a week.",
+                    "type": "string"
+                  }
+                ]
+              },
+              "keep_daily": {
+                "description": "Daily backups kept, 1 to 366.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_monthly": {
+                "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_weekly": {
+                "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "time": {
+                "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                "type": "string"
+              },
+              "weekday": {
+                "description": "The day of a weekly backup.",
+                "oneOf": [
+                  {
+                    "const": "monday",
+                    "description": "Monday.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "tuesday",
+                    "description": "Tuesday.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "wednesday",
+                    "description": "Wednesday.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "thursday",
+                    "description": "Thursday.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "friday",
+                    "description": "Friday.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "saturday",
+                    "description": "Saturday.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "sunday",
+                    "description": "Sunday.",
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "frequency",
+              "weekday",
+              "keep_daily",
+              "keep_weekly",
+              "keep_monthly"
+            ],
+            "type": "object"
           }
         },
         "required": [
           "folder",
-          "items"
+          "items",
+          "schedule"
         ],
         "title": "BackupList",
         "type": "object"
@@ -82982,7 +83219,12 @@
                   },
                   {
                     "const": "weekly",
-                    "description": "A daily backup kept for its week; the last 4 are kept.",
+                    "description": "A daily backup kept for its week, or one made by a weekly schedule;\nthe last 4 are kept unless the schedule says otherwise.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "monthly",
+                    "description": "A weekly backup kept for its month; none are kept unless the\nschedule says otherwise.",
                     "type": "string"
                   },
                   {
@@ -85254,6 +85496,99 @@
               "backup_folder": {
                 "description": "The folder that holds this workspace's backups, as an absolute path;\nleft out: the default folder. Only the person sets it, in the app.",
                 "type": "string"
+              },
+              "backup_schedule": {
+                "additionalProperties": false,
+                "description": "When automatic backups are made and how many are kept; left out:\nthe default (daily, keeping 7 daily and 4 weekly). Only the person\nsets it, in the app.",
+                "properties": {
+                  "frequency": {
+                    "description": "Off, daily or weekly.",
+                    "oneOf": [
+                      {
+                        "const": "off",
+                        "description": "No automatic backups; backups before upgrades and restores, and\nthose made by hand, still happen.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "daily",
+                        "description": "Once a day.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "weekly",
+                        "description": "Once a week.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "keep_daily": {
+                    "description": "Daily backups kept, 1 to 366.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "keep_monthly": {
+                    "description": "Monthly backups kept, 0 to 120: a weekly one that ages out becomes\nits month's monthly one when that month has none.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "keep_weekly": {
+                    "description": "Weekly backups kept, 0 to 260: a daily one that ages out becomes\nits week's weekly one when that week has none.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "time": {
+                    "description": "The local time of day, `HH:MM` (24-hour); left out: at any time,\nonce a day (or a week) has passed since the last one.",
+                    "type": "string"
+                  },
+                  "weekday": {
+                    "description": "The day of a weekly backup.",
+                    "oneOf": [
+                      {
+                        "const": "monday",
+                        "description": "Monday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "tuesday",
+                        "description": "Tuesday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "wednesday",
+                        "description": "Wednesday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "thursday",
+                        "description": "Thursday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "friday",
+                        "description": "Friday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "saturday",
+                        "description": "Saturday.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "sunday",
+                        "description": "Sunday.",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "frequency",
+                  "weekday",
+                  "keep_daily",
+                  "keep_weekly",
+                  "keep_monthly"
+                ],
+                "type": "object"
               },
               "days_per_week": {
                 "description": "Working days in a week, for durations written in weeks (`1w`).",

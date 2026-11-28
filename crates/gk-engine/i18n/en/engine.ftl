@@ -113,6 +113,35 @@ backup-folder-not-absolute = "{ $path }" is not a full path; give one that start
 backup-folder-inside-workspace = { $path } is inside the workspace's own folder; choose a folder outside it.
 backup-folder-unwritable = Backups can't be written to { $path }: { $error }
 
+## Calendar feeds
+
+calendar-feed-not-found = There is no calendar feed "{ $id }".
+calendar-folder-missing = { $path } is not a folder that exists; choose one that does.
+calendar-feed-name = A calendar feed needs a name of 1 to 100 characters.
+calendar-feed-query-long = The query is too long; keep it under 2,000 characters.
+calendar-feed-too-many = One person can keep at most { $max } calendar feeds.
+calendar-feed-plaintext = The workspace is encrypted, but the feed file is not: anyone who can read the folder can read the task titles in it. Allow that, or hide the titles.
+
+## Calendar feed text, as calendar programs show it
+
+calendar-event-task = { $key } { $title }
+calendar-event-milestone = ◆ { $key } { $title }
+calendar-event-hidden = Task { $key } due
+calendar-event-version = Version { $name } ({ $project })
+calendar-event-version-hidden = Version due in { $project }
+calendar-event-sprint = Sprint { $name } ({ $project })
+calendar-event-sprint-hidden = Sprint in { $project }
+calendar-description-status = Status: { $status }
+calendar-description-priority = Priority: { $priority ->
+        [low] low
+        [normal] normal
+        [high] high
+        [urgent] urgent
+       *[other] { $priority }
+    }
+calendar-description-label = Label: { $label }
+calendar-description-open = Open in Glyphkeel: { $link }
+
 ## Schedule (the Gantt chart)
 
 schedule-scope-needed = Give a `project`, a `query`, or both.

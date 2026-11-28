@@ -569,3 +569,21 @@
 .contents {
   display: contents;
 }
+
+/* The options of a calendar feed: a checkbox each, wrapping as they fit. */
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+/* The buttons under a form inside a group, at its end. */
+.formButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-block: 8px;
+  padding-inline: 14px;
+  border-block-start: 1px solid var(--border);
+}

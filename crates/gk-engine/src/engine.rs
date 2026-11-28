@@ -179,6 +179,11 @@ pub struct Engine {
     /// When this process last ran the scheduled automation rules (engine
     /// clock, ms).
     pub(crate) last_automation: Mutex<Option<i64>>,
+    /// When this process last looked whether an automatic backup is due,
+    /// and when one last failed (engine clock, ms).
+    pub(crate) backup_checks: Mutex<crate::jobs::BackupChecks>,
+    /// What the calendar feeds were last written from.
+    pub(crate) feeds: Mutex<crate::calendar::FeedState>,
     /// The attached file whose text is being read for search, across the
     /// turns of the background jobs.
     pub(crate) extracting: Mutex<crate::file_text::Extractions>,
@@ -332,6 +337,8 @@ impl Engine {
             backups_fixed,
             last_daily: Mutex::new(None),
             last_automation: Mutex::new(None),
+            backup_checks: Mutex::new(crate::jobs::BackupChecks::default()),
+            feeds: Mutex::new(crate::calendar::FeedState::default()),
             extracting: Mutex::new(crate::file_text::Extractions::default()),
             file_text_limits: config.file_text_limits,
             _app_lock: app_lock,
@@ -1076,7 +1083,9 @@ impl Engine {
     /// holder may have ended) and, while holding it, checkpoints the
     /// write-ahead log when it is due, runs the daily jobs (backup,
     /// trash purge, unused files) when they are due, every minute the
-    /// automation rules set off by due dates and the schedule, and reads
+    /// automation rules set off by due dates and the schedule and the
+    /// automatic backup when it is due, writes the calendar feeds whose
+    /// tasks changed, and reads
     /// the text inside attached files that wait for it.
     pub fn jobs_tick(&self) -> Result<Option<CheckpointOutcome>, OpError> {
         if self.role == Role::Cli {
@@ -1115,6 +1124,12 @@ impl Engine {
             && let Err(e) = self.run_automation()
         {
             tracing::warn!(error = %e, "the scheduled automation rules failed");
+        }
+        if let Err(e) = self.scheduled_backup_tick() {
+            tracing::warn!(error = %e, "the automatic backup failed");
+        }
+        if let Err(e) = self.write_calendar_feeds(false) {
+            tracing::warn!(error = %e, "writing the calendar feeds failed");
         }
         // The app's jobs have a thread of their own; the MCP server's share
         // its loop with the requests, so they take a short turn.

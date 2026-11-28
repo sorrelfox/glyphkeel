@@ -22,8 +22,12 @@ use crate::ops::settings::SettingsChange;
 pub enum BackupKind {
     /// The daily backup; the last 7 are kept.
     Daily,
-    /// A daily backup kept for its week; the last 4 are kept.
+    /// A daily backup kept for its week, or one made by a weekly schedule;
+    /// the last 4 are kept unless the schedule says otherwise.
     Weekly,
+    /// A weekly backup kept for its month; none are kept unless the
+    /// schedule says otherwise.
+    Monthly,
     /// Made by hand; kept until deleted.
     Manual,
     /// Made before a schema upgrade; the last 3 are kept.
@@ -41,6 +45,7 @@ impl BackupKind {
         match self {
             Self::Daily => "daily",
             Self::Weekly => "weekly",
+            Self::Monthly => "monthly",
             Self::Manual => "manual",
             Self::PreMigration => "pre_migration",
             Self::Safety => "safety",
@@ -92,6 +97,110 @@ pub struct BackupList {
     /// When the newest backup was made; left out when there is none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_backup_at: Option<String>,
+    /// When and how often automatic backups are made, and how many are
+    /// kept.
+    pub schedule: BackupSchedule,
+    /// When the next automatic backup is due (RFC 3339, UTC); left out when
+    /// the schedule is off. A time in the past means it runs at the next
+    /// chance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_backup_at: Option<String>,
+    /// The last automatic backup's result; left out before the first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_automatic: Option<BackupRunResult>,
+}
+
+/// How often automatic backups are made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum BackupFrequency {
+    /// No automatic backups; backups before upgrades and restores, and
+    /// those made by hand, still happen.
+    Off,
+    /// Once a day.
+    Daily,
+    /// Once a week.
+    Weekly,
+}
+
+/// A day of the week, for a weekly schedule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum BackupWeekday {
+    /// Monday.
+    Monday,
+    /// Tuesday.
+    Tuesday,
+    /// Wednesday.
+    Wednesday,
+    /// Thursday.
+    Thursday,
+    /// Friday.
+    Friday,
+    /// Saturday.
+    Saturday,
+    /// Sunday.
+    Sunday,
+}
+
+/// When and how often automatic backups are made, and how many are kept.
+/// Automatic backups go to the backup folder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BackupSchedule {
+    /// Off, daily or weekly.
+    pub frequency: BackupFrequency,
+    /// The local time of day, `HH:MM` (24-hour); left out: at any time,
+    /// once a day (or a week) has passed since the last one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "String")]
+    pub time: Option<String>,
+    /// The day of a weekly backup.
+    pub weekday: BackupWeekday,
+    /// Daily backups kept, 1 to 366.
+    pub keep_daily: u32,
+    /// Weekly backups kept, 0 to 260: a daily one that ages out becomes
+    /// its week's weekly one when that week has none.
+    pub keep_weekly: u32,
+    /// Monthly backups kept, 0 to 120: a weekly one that ages out becomes
+    /// its month's monthly one when that month has none.
+    pub keep_monthly: u32,
+}
+
+impl Default for BackupSchedule {
+    fn default() -> Self {
+        Self {
+            frequency: BackupFrequency::Daily,
+            time: None,
+            weekday: BackupWeekday::Monday,
+            keep_daily: 7,
+            keep_weekly: 4,
+            keep_monthly: 0,
+        }
+    }
+}
+
+/// The result of one automatic backup.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BackupRunResult {
+    /// When it ran (RFC 3339, UTC).
+    pub at: String,
+    /// Whether the backup was made.
+    pub ok: bool,
+    /// The backup's name, when it was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The database copy's size in bytes, when it was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
+    /// Why it failed, when it did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// Whether it ran late because no program had the workspace open at
+    /// the scheduled time.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub missed: bool,
 }
 
 /// Names one backup.
@@ -200,6 +309,85 @@ op!(
     BackupRef,
     BackupDeleted
 );
+
+/// The new schedule.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BackupSchedulePatch {
+    /// The schedule; left out: back to the default (daily, keeping 7 daily
+    /// and 4 weekly backups).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<BackupSchedule>,
+}
+
+/// Which automatic backup to run.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BackupRunInput {
+    /// Only when the schedule says one is due, as the app does by itself;
+    /// for a systemd timer or cron. Without it, an automatic backup is made
+    /// now.
+    #[serde(default)]
+    pub scheduled: bool,
+}
+
+/// What an automatic backup run did.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BackupRun {
+    /// The backup made; left out when none was due.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backup: Option<Backup>,
+    /// Whether it ran late because no program had the workspace open at
+    /// the scheduled time.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub missed: bool,
+    /// When the next automatic backup is due (RFC 3339, UTC); left out
+    /// when the schedule is off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_backup_at: Option<String>,
+}
+
+op!(
+    /// Change the automatic backup schedule.
+    BackupScheduleUpdate,
+    "backup.schedule.update",
+    BackupSchedulePatch,
+    SettingsChange
+);
+op!(
+    /// Make the automatic backup.
+    BackupRunOp,
+    "backup.run",
+    BackupRunInput,
+    BackupRun
+);
+
+pub(crate) const BACKUP_SCHEDULE_UPDATE: OpDescriptor = OpDescriptor::of::<BackupScheduleUpdate>(
+    Meta {
+        summary: "Change when automatic backups are made and how many are kept, or go back to the default.",
+        kind: OpKind::Command,
+        safety: Safety::App,
+        exposure: Exposure::App {
+            reason: "it decides when copies of all the person's data are written and how long they are kept, so only the person may set it, in the app",
+        },
+        cli: None,
+        input_name: "BackupSchedulePatch",
+        output_name: "SettingsChange",
+    },
+);
+
+pub(crate) const BACKUP_RUN: OpDescriptor = OpDescriptor::of::<BackupRunOp>(Meta {
+    summary: "Make the automatic backup into the backup folder now, or only when the schedule says one is due; the result appears in the activity.",
+    kind: OpKind::Command,
+    safety: Safety::App,
+    exposure: Exposure::App {
+        reason: "it runs the person's backup schedule from their own timer, writing to the folder they chose, so it is for the app and the command line only",
+    },
+    cli: Some("backup run"),
+    input_name: "BackupRunInput",
+    output_name: "BackupRun",
+});
 
 /// Where the backups go.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

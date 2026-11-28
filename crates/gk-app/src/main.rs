@@ -16,6 +16,7 @@ pub(crate) static PASSPHRASE_TESTS: std::sync::Mutex<()> = std::sync::Mutex::new
 mod app_settings;
 mod autostart;
 mod background;
+mod backup_notices;
 mod cli_tool;
 mod digest;
 mod files;
@@ -142,6 +143,8 @@ fn main() -> ExitCode {
             transfer::choose_csv,
             transfer::import_csv,
             transfer::choose_backup_folder,
+            transfer::save_calendar_feed_in_folder,
+            transfer::open_calendar_folder,
             links::open_link,
             open_links::watch_open_links,
             task_window::open_task_window,

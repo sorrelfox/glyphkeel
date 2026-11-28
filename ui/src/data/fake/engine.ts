@@ -20,6 +20,8 @@ import {
   type AgentLimit,
   type AgentLimits,
   type Backup,
+  type BackupSchedule,
+  type CalendarFeed,
   type BulkItem,
   type BulkResult,
   type BulkUpdateInput,
@@ -4150,7 +4152,60 @@ export class FakeWorkspace {
     },
     "backup.list": () => {
       const items = this.state.backups ?? [];
-      return { folder: "/sample/backups", items, ...some("last_backup_at", items[0]?.created_at) };
+      const schedule = this.state.settings.backup_schedule ?? DEFAULT_BACKUP_SCHEDULE;
+      const next = schedule.frequency === "off" ? undefined : new Date(this.today().getTime() + (schedule.frequency === "weekly" ? 7 : 1) * 86_400_000).toISOString();
+      return { folder: "/sample/backups", items, schedule, ...some("last_backup_at", items[0]?.created_at), ...some("next_backup_at", next), ...some("last_automatic", this.state.lastAutomatic) };
+    },
+    "backup.schedule.update": ({ schedule }) => {
+      const settings = this.state.settings;
+      if (schedule !== undefined && schedule !== null && (schedule.keep_daily < 1 || schedule.keep_daily > 366)) {
+        fail("invalid", "Keep 1 to 366 daily backups.", { details: { path: "schedule.keep_daily" } });
+      }
+      const before = JSON.stringify(settings.backup_schedule ?? null);
+      if (schedule === undefined || schedule === null) {
+        delete settings.backup_schedule;
+      } else {
+        settings.backup_schedule = schedule;
+      }
+      const changed = JSON.stringify(settings.backup_schedule ?? null) === before ? [] : ["backup_schedule"];
+      return { output: { changed, settings: { ...settings } }, changes: changed.length ? [{ entity: "settings", id: "w-1", fields: changed }] : [] };
+    },
+    "backup.run": () => {
+      const made = this.handlers["backup.create"]?.({}) as Backup;
+      const backup: Backup = { ...made, kind: this.state.settings.backup_schedule?.frequency === "weekly" ? "weekly" : "daily" };
+      this.state.backups = [backup, ...(this.state.backups ?? []).slice(1)];
+      this.state.lastAutomatic = { at: backup.created_at, ok: true, name: backup.name, size: backup.size };
+      return { backup };
+    },
+    "calendar.feed.list": () => ({ items: this.state.calendarFeeds ?? [], default_folder: "/sample/exports", encrypted: false }),
+    "calendar.feed.save": (input) => {
+      if (input.name.trim() === "") {
+        fail("invalid", "A calendar feed needs a name of 1 to 100 characters.", { details: { path: "name" } });
+      }
+      const feeds = this.state.calendarFeeds ?? [];
+      const before = feeds.find((feed) => feed.id === input.id);
+      const stem = input.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "calendar";
+      const feed: CalendarFeed = {
+        id: before?.id ?? nextUuid(),
+        name: input.name.trim(),
+        query: input.query.trim() === "" ? "is:open has:due" : input.query.trim(),
+        options: input.options ?? {},
+        file: `${input.folder ?? "/sample/exports"}/${stem}.ics`,
+        enabled: input.enabled ?? true,
+        written_at: this.today().toISOString(),
+        ...some("folder", input.folder),
+        ...(input.allow_plaintext === true ? { plaintext_allowed: true } : {}),
+      };
+      this.state.calendarFeeds = before === undefined ? [...feeds, feed] : feeds.map((f) => (f.id === feed.id ? feed : f));
+      return { feed };
+    },
+    "calendar.feed.delete": ({ id }) => {
+      const feeds = this.state.calendarFeeds ?? [];
+      if (!feeds.some((feed) => feed.id === id)) {
+        fail("not_found", `There is no calendar feed "${id}".`);
+      }
+      this.state.calendarFeeds = feeds.filter((feed) => feed.id !== id);
+      return { id, file_removed: true };
     },
     "backup.create": () => {
       const at = this.today();
@@ -6071,6 +6126,9 @@ export class FakeWorkspace {
 }
 
 /** Commands that change the configuration or put back earlier states set no automation rule off. */
+/** The automatic backup schedule when none is set. */
+const DEFAULT_BACKUP_SCHEDULE: BackupSchedule = { frequency: "daily", weekday: "monday", keep_daily: 7, keep_weekly: 4, keep_monthly: 0 };
+
 const FREE_OF_RULES = ["history.", "transfer.", "backup.", "trash.", "project.", "status.", "type.", "label.", "rules.", "field.", "version.", "workspace.", "settings.", "agent.", "automation."];
 /** The task fields a `field_changed` rule watches, as the engine names them. */
 const WATCHED_FIELDS = ["title", "description", "status", "type", "priority", "labels", "start_date", "due_date", "estimate", "progress", "fix_version", "parent"] as const;
