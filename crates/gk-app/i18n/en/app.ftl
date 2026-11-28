@@ -124,6 +124,7 @@ chooser-zip-filter = Archives (.zip)
 chooser-backup-folder-title = Choose a folder for backups
 chooser-backup-folder = _Choose
 chooser-wiki-folder-title = Import a folder of Markdown files into the wiki
+chooser-mirror-folder-title = Choose a folder to keep the wiki's pages in as Markdown files
 chooser-agent-folder-title = Choose a folder agents may use
 chooser-calendar-folder-title = Choose a folder for the calendar feed
 calendar-folder-unknown-feed = There is no calendar feed "{ $id }".

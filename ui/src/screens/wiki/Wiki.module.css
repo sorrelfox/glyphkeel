@@ -529,3 +529,163 @@
   overflow: auto;
   overflow-wrap: anywhere;
 }
+
+/* ---------- related tasks ---------- */
+
+.relatedGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.relatedHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+  text-align: start;
+}
+
+.relatedHead:hover {
+  color: var(--fg);
+}
+
+.chevronIcon {
+  flex: none;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.relatedCount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.relatedList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 18px;
+  list-style: none;
+}
+
+.relatedRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-small);
+  text-align: start;
+}
+
+.relatedRow:hover .muted {
+  color: var(--fg);
+}
+
+.relatedLine {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.relatedMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.relatedDone {
+  text-decoration: line-through;
+}
+
+.relatedClosed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-muted);
+}
+
+/* Under the page in a narrow window, where the aside gives way. */
+.relatedBelow {
+  margin-block-start: 24px;
+}
+
+/* ---------- templates and the mirror ---------- */
+
+.templatePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-block-size: 16em;
+  padding: 8px 12px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-m);
+}
+
+.templatesSection {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 8px;
+  padding-inline: 8px;
+  border-block-start: 1px solid var(--border);
+}
+
+.mirrorState p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.block {
+  display: block;
+}
+
+.warning {
+  padding: 8px 12px;
+  border: 1px solid var(--warning);
+  border-radius: var(--r-m);
+}
+
+.warning p {
+  margin: 0 0 8px;
+}
+
+.buttonRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mirrorBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-block-end: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* A page inside a template, under it. */
+.templatesSection [data-inside] {
+  padding-inline-start: 24px;
+}

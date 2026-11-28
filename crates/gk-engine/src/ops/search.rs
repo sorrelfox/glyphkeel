@@ -362,7 +362,8 @@ fn visible(
 }
 
 /// Whether the item behind a document is live: its task (and the comment
-/// or file), or its page; a file only while what it is attached to is.
+/// or file), or its page (not a template); a file only while what it is
+/// attached to is.
 fn live(tx: &Transaction<'_>, f: &Found) -> Result<bool, Failure> {
     let sql = match f.kind.as_str() {
         "task" => "SELECT deleted_at IS NULL FROM tasks WHERE id = ?1",
@@ -370,7 +371,8 @@ fn live(tx: &Transaction<'_>, f: &Found) -> Result<bool, Failure> {
             "SELECT c.deleted_at IS NULL AND t.deleted_at IS NULL FROM comments c
                JOIN tasks t ON t.id = c.task_id WHERE c.id = ?1"
         }
-        "wiki" => "SELECT deleted_at IS NULL FROM wiki_pages WHERE id = ?1",
+        // Templates are shapes for new pages, not content: left out.
+        "wiki" => "SELECT deleted_at IS NULL AND is_template = 0 FROM wiki_pages WHERE id = ?1",
         "file" => {
             "SELECT a.deleted_at IS NULL AND CASE a.owner_kind
                  WHEN 'task' THEN EXISTS (SELECT 1 FROM tasks t

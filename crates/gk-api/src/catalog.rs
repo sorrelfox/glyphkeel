@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 use crate::ops::{
     agent, backup, board, bulk, comment, csv_import, dashboard, date, description, draft, field,
     file, history, link, planning, project, query, report, rules, schedule, search, settings,
-    sprint, task, time, today, transfer, trash, version, view, wiki, workspace,
+    sprint, task, time, today, transfer, trash, version, view, wiki, wiki_mirror, workspace,
 };
 use crate::ops::{
     automation, baseline, calendar, digest, folder, proposal, recurrence, task_context, template,
@@ -309,6 +309,12 @@ pub static CATALOG: &[OpDescriptor] = &[
     wiki::WIKI_HISTORY,
     wiki::WIKI_EXPORT,
     wiki::WIKI_IMPORT,
+    wiki::WIKI_RELATED,
+    wiki::WIKI_TEMPLATES,
+    wiki_mirror::WIKI_MIRROR_GET,
+    wiki_mirror::WIKI_MIRROR_UPDATE,
+    wiki_mirror::WIKI_MIRROR_REMOVE,
+    wiki_mirror::WIKI_SYNC,
     link::WIKI_BACKLINKS,
     link::WIKI_REFERENCES,
     link::TASK_BACKLINKS,

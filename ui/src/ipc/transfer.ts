@@ -10,7 +10,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { OpFailure, toCallError } from "../data/transport";
-import { type CalendarFeedOutput, type CalendarFeedSaveInput, type Call, type CsvImportInput, type CsvImportResult, type ExportResult, type ImportResult, type KeyChange, type WikiExportResult, type WikiImportResult } from "../generated/ops";
+import { type CalendarFeedOutput, type CalendarFeedSaveInput, type Call, type CsvImportInput, type CsvImportResult, type ExportResult, type ImportResult, type KeyChange, type WikiExportResult, type WikiImportResult, type WikiSyncResult } from "../generated/ops";
 import { inApp } from "./files";
 
 /** Runs an app command; its refusals become failures like the engine's. */
@@ -120,6 +120,24 @@ export function importCsv(call: Call, source: ImportSource, request: CsvImportRe
     return command<CsvImportResult>("import_csv", { token: source.token, input: request });
   }
   return call("transfer.import_csv", { ...request, path: source.path });
+}
+
+/** How a wiki is mirrored: reading edits back (`twoWay`), and confirmed plain files for an encrypted workspace. */
+export interface MirrorRequest {
+  project: string;
+  twoWay: boolean;
+  plainFiles: boolean;
+}
+
+/**
+ * Mirrors a wiki to a folder: in the app, one the person chooses in the
+ * native chooser (null when they cancelled); in a browser, the folder named.
+ */
+export function mirrorWiki(call: Call, request: MirrorRequest, folder?: string): Promise<WikiSyncResult | null> {
+  if (choosesFiles()) {
+    return command<WikiSyncResult | null>("choose_wiki_mirror_folder", { project: request.project, twoWay: request.twoWay, plainFiles: request.plainFiles });
+  }
+  return call("wiki.mirror.update", { project: request.project, two_way: request.twoWay, plain_files: request.plainFiles, ...(folder === undefined ? {} : { to: folder }) });
 }
 
 /** Lets the person choose the backup folder in the native chooser; false when they cancelled. Only in the app. */

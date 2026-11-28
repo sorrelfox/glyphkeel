@@ -94,7 +94,7 @@ test("a page shows its outline and links, marks a missing page, and follows link
   await expect(view.getByRole("heading", { name: "Grammar" })).toBeVisible();
   await expect(view.getByRole("navigation", { name: "On this page" }).locator("button[data-level]")).toHaveText(["Query language", "Grammar", "Examples", "Progress"]);
   await expect(view.getByRole("region", { name: "Linked from" }).getByRole("button", { name: "Architecture" })).toBeVisible();
-  await expect(view.getByRole("region", { name: "Tasks that link here" })).toContainText("TM-3");
+  await expect(view.getByRole("region", { name: "Related tasks" })).toContainText("TM-3");
   // Saved views has no page yet: the link is marked.
   await expect(view.locator('a[data-wiki="Saved views"]')).toHaveAttribute("data-missing", "");
   await shot(page, "wiki-page");

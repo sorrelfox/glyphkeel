@@ -40,6 +40,7 @@ mod source;
 mod wiki_export;
 mod wiki_html;
 mod wiki_import;
+pub(crate) mod wiki_mirror;
 
 pub(crate) use csv::register as register_csv;
 

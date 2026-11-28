@@ -181,11 +181,17 @@ With `--json` a command prints exactly the operation's output, as described in [
 | `glyphkeel wiki history <page>` | `wiki.history` | List the revisions of a wiki page, newest first, conflict copies included; read one with wiki.get and its revision. |
 | `glyphkeel wiki import <path>` | `wiki.import` | Import a folder of Markdown files as wiki pages: sub-folders become pages inside pages, relative links between the files and `[[…]]` links become wiki links, and linked images and files are attached to their pages; one change that Undo takes back. |
 | `glyphkeel wiki list` | `wiki.list` | A project's wiki pages as a tree: titles, slugs, nesting and when each changed. |
+| `glyphkeel wiki mirror <project>` | `wiki.mirror.update` | Mirror a project's wiki to a folder of Markdown files, one per page with front matter, the tree as sub-folders and links as relative links; two-way, edits to the files come back as page revisions. Writes the folder at once. |
+| `glyphkeel wiki mirror-status <project>` | `wiki.mirror.get` | Where a project's wiki is mirrored as Markdown files and how it stands: two-way or not, the last time it was in step, conflicts and files deleted outside. |
 | `glyphkeel wiki move <page>` | `wiki.move` | Move a wiki page, with the pages inside it, into another parent page or to the top, and to a place among its siblings; refuses moves into itself; links to it keep working. |
 | `glyphkeel wiki new` | `wiki.create` | Create a wiki page with a title unique in its project, optionally inside another page and with its text or a template's. |
 | `glyphkeel wiki put <page>` | `wiki.update` | Change a wiki page: its text (whole, with a base revision, or by targeted edits), title, parent or place, whether it is the home page or a template; or resolve a conflict copy. |
 | `glyphkeel wiki references <page>` | `wiki.references` | The pages and tasks a wiki page's text links to, in order, each resolved now; links that find nothing are marked. |
+| `glyphkeel wiki related <page>` | `wiki.related_tasks` | The tasks connected to a wiki page, in three groups: those whose description or comments link to it, those its text names by key, and those its {{tasks}} macros list; closed tasks are counted, and listed on request. |
 | `glyphkeel wiki search <text>` | `wiki.search` | Find wiki pages by title, heading or text, for example to link one; `Page#Heading` lists a page's headings. |
+| `glyphkeel wiki sync <project>` | `wiki.sync` | Bring a project's mirrored folder in step now: two-way, read the edited, new and deleted files first; then write the pages that changed. For scripts and hooks; the app does it on its own. |
+| `glyphkeel wiki templates <project>` | `wiki.templates` | The templates a new wiki page of a project can start from, with their text: the project's pages marked as templates, then the templates that come with the program (meeting notes, decision, runbook, retro). |
+| `glyphkeel wiki unmirror <project>` | `wiki.mirror.remove` | Stop mirroring a project's wiki; the files written so far stay in the folder. |
 | `glyphkeel work-kind create` | `work_kind.create` | Add a kind of work that time entries can be marked with. |
 | `glyphkeel work-kind delete <kind>` | `work_kind.delete` | Delete a kind of work that no time entry names; archive one that is in use. |
 | `glyphkeel work-kind edit <kind>` | `work_kind.update` | Rename a kind of work, or archive it so it is no longer offered while its entries keep it. |

@@ -83,7 +83,9 @@ test("a page marked as a template starts a new page, and the history marks the c
   const view = page.getByRole("region", { name: /Wiki page/ });
   await view.getByRole("button", { name: "Page menu" }).click();
   await page.getByRole("menuitem", { name: "Use as a template" }).click();
-  await expect(tree.getByRole("row", { name: "Storage" })).toContainText("Template");
+  // Templates leave the tree for a section of their own.
+  await expect(tree.getByRole("row", { name: "Storage" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Templates" }).getByRole("button", { name: "Storage" })).toBeVisible();
   await expect(view.getByRole("navigation", { name: "Place in the wiki" })).toContainText("Template");
 
   await page.getByRole("complementary", { name: "Pages" }).getByRole("button", { name: "New page" }).click();

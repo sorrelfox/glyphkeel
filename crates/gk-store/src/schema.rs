@@ -19,7 +19,7 @@ use rusqlite::{Connection, Transaction, TransactionBehavior};
 use crate::error::{Result, StoreError};
 
 /// The schema version this program is built for.
-pub const SCHEMA_VERSION: i64 = 27;
+pub const SCHEMA_VERSION: i64 = 28;
 
 /// One migration: the SQL that takes the schema from `version - 1` to
 /// `version`.
@@ -138,6 +138,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 27,
         sql: include_str!("../migrations/0027_calendar_feeds.sql"),
+    },
+    Migration {
+        version: 28,
+        sql: include_str!("../migrations/0028_wiki_mirror.sql"),
     },
 ];
 

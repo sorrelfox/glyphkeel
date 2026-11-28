@@ -79455,6 +79455,10 @@
           "project": {
             "description": "The project: its key or ID.",
             "type": "string"
+          },
+          "templates": {
+            "description": "Also list the pages marked as templates, and the pages inside them;\nleft out, the list holds only ordinary pages.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -79586,6 +79590,10 @@
               "string",
               "null"
             ]
+          },
+          "templates": {
+            "description": "Also find the pages marked as templates, and the pages inside them.",
+            "type": "boolean"
           },
           "text": {
             "default": "",
@@ -79848,6 +79856,11 @@
                 "const": "files",
                 "description": "The files attached to it.",
                 "type": "string"
+              },
+              {
+                "const": "related_tasks",
+                "description": "The tasks connected to it: those that link to it, those its text\nnames by key and those its `{{tasks}}` macros list.",
+                "type": "string"
               }
             ]
           }
@@ -79857,7 +79870,7 @@
         "description": "A page to read.",
         "properties": {
           "include": {
-            "description": "What to add: `backlinks`, `references`, `checklist`, `files`.",
+            "description": "What to add: `backlinks`, `references`, `checklist`, `files`,\n`related_tasks`.",
             "items": {
               "$ref": "#/$defs/WikiPart"
             },
@@ -80051,6 +80064,31 @@
             ],
             "type": "object"
           },
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
           "ChecklistItem": {
             "additionalProperties": false,
             "description": "One checklist item.",
@@ -80105,6 +80143,36 @@
               {
                 "const": "other",
                 "description": "Anything else.",
+                "type": "string"
+              }
+            ]
+          },
+          "Priority": {
+            "description": "A task's priority.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No priority (the default).",
+                "type": "string"
+              },
+              {
+                "const": "low",
+                "description": "Low.",
+                "type": "string"
+              },
+              {
+                "const": "normal",
+                "description": "Normal.",
+                "type": "string"
+              },
+              {
+                "const": "high",
+                "description": "High.",
+                "type": "string"
+              },
+              {
+                "const": "urgent",
+                "description": "Urgent.",
                 "type": "string"
               }
             ]
@@ -80172,6 +80240,107 @@
               }
             ]
           },
+          "RelatedGroup": {
+            "additionalProperties": false,
+            "description": "One group of a page's related tasks.",
+            "properties": {
+              "closed": {
+                "description": "How many of them are closed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "items": {
+                "description": "The tasks listed: open ones, and closed ones when asked for.",
+                "items": {
+                  "$ref": "#/$defs/RelatedTask"
+                },
+                "type": "array"
+              },
+              "total": {
+                "description": "How many tasks the group has, closed ones included.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "total",
+              "closed"
+            ],
+            "type": "object"
+          },
+          "RelatedTask": {
+            "additionalProperties": false,
+            "description": "A task connected to a page.",
+            "properties": {
+              "closed": {
+                "description": "Whether it is closed: its status is done or cancelled.",
+                "type": "boolean"
+              },
+              "due_date": {
+                "description": "Its due date (`YYYY-MM-DD`), if it has one.",
+                "type": "string"
+              },
+              "heading": {
+                "description": "For a task that links to the page: the heading its first link names.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "priority": {
+                "$ref": "#/$defs/Priority",
+                "description": "Its priority."
+              },
+              "project": {
+                "description": "Its project's key.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/StatusRef",
+                "description": "Its status."
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "title",
+              "project",
+              "status",
+              "priority"
+            ],
+            "type": "object"
+          },
+          "StatusRef": {
+            "additionalProperties": false,
+            "description": "A task's status, as tasks carry it.",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "id": {
+                "description": "The status's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category"
+            ],
+            "type": "object"
+          },
           "WikiHeading": {
             "additionalProperties": false,
             "description": "One heading of a page.",
@@ -80222,6 +80391,30 @@
               "title",
               "slug",
               "id"
+            ],
+            "type": "object"
+          },
+          "WikiRelatedTasks": {
+            "additionalProperties": false,
+            "description": "The tasks connected to a page, in three groups. A task can be in more\nthan one.",
+            "properties": {
+              "from_macros": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks the page's `{{tasks}}` macros list now, in the macros' order,\neach once."
+              },
+              "link_here": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks whose description or comments link to the page (`[[Page]]`,\n`[[Page#Heading]]`), by key."
+              },
+              "mentioned": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks the page's text names by key (`TM-41`), in the order they\nfirst appear."
+              }
+            },
+            "required": [
+              "link_here",
+              "mentioned",
+              "from_macros"
             ],
             "type": "object"
           }
@@ -80316,6 +80509,10 @@
               "$ref": "#/$defs/Reference"
             },
             "type": "array"
+          },
+          "related_tasks": {
+            "$ref": "#/$defs/WikiRelatedTasks",
+            "description": "The tasks connected to it, closed ones too, when asked for with\n`include`."
           },
           "revision": {
             "description": "The revision of `body`; pass it as `base_revision` when you save a\nnew text. Left out while the page has no text yet.",
@@ -80440,7 +80637,7 @@
             "type": "string"
           },
           "template": {
-            "description": "Start from this page's text: a template (or any page) by title,\nslug, ID or `KEY:Page` for another project's; not with `body`.",
+            "description": "Start from a template: a page (a template or any other) by title,\nslug, ID or `KEY:Page` for another project's, or a template that\ncomes with the program by its name (`meeting-notes`, `decision`,\n`runbook`, `retro`; a page of that name wins). `{{date}}`,\n`{{title}}`, `{{project}}` and `{{version}}` in its text are filled\nin; other `{{…}}` stay as written. Not with `body`.",
             "type": [
               "string",
               "null"
@@ -80621,6 +80818,31 @@
             ],
             "type": "object"
           },
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
           "ChecklistItem": {
             "additionalProperties": false,
             "description": "One checklist item.",
@@ -80701,6 +80923,36 @@
               }
             ]
           },
+          "Priority": {
+            "description": "A task's priority.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No priority (the default).",
+                "type": "string"
+              },
+              {
+                "const": "low",
+                "description": "Low.",
+                "type": "string"
+              },
+              {
+                "const": "normal",
+                "description": "Normal.",
+                "type": "string"
+              },
+              {
+                "const": "high",
+                "description": "High.",
+                "type": "string"
+              },
+              {
+                "const": "urgent",
+                "description": "Urgent.",
+                "type": "string"
+              }
+            ]
+          },
           "Reference": {
             "additionalProperties": false,
             "description": "One link in a text, resolved now.",
@@ -80764,6 +81016,83 @@
               }
             ]
           },
+          "RelatedGroup": {
+            "additionalProperties": false,
+            "description": "One group of a page's related tasks.",
+            "properties": {
+              "closed": {
+                "description": "How many of them are closed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "items": {
+                "description": "The tasks listed: open ones, and closed ones when asked for.",
+                "items": {
+                  "$ref": "#/$defs/RelatedTask"
+                },
+                "type": "array"
+              },
+              "total": {
+                "description": "How many tasks the group has, closed ones included.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "total",
+              "closed"
+            ],
+            "type": "object"
+          },
+          "RelatedTask": {
+            "additionalProperties": false,
+            "description": "A task connected to a page.",
+            "properties": {
+              "closed": {
+                "description": "Whether it is closed: its status is done or cancelled.",
+                "type": "boolean"
+              },
+              "due_date": {
+                "description": "Its due date (`YYYY-MM-DD`), if it has one.",
+                "type": "string"
+              },
+              "heading": {
+                "description": "For a task that links to the page: the heading its first link names.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "priority": {
+                "$ref": "#/$defs/Priority",
+                "description": "Its priority."
+              },
+              "project": {
+                "description": "Its project's key.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/StatusRef",
+                "description": "Its status."
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "title",
+              "project",
+              "status",
+              "priority"
+            ],
+            "type": "object"
+          },
           "SaveOutcome": {
             "description": "What became of a description that was saved.",
             "oneOf": [
@@ -80788,6 +81117,30 @@
                 "type": "string"
               }
             ]
+          },
+          "StatusRef": {
+            "additionalProperties": false,
+            "description": "A task's status, as tasks carry it.",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "id": {
+                "description": "The status's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category"
+            ],
+            "type": "object"
           },
           "WikiHeading": {
             "additionalProperties": false,
@@ -80909,6 +81262,10 @@
                 },
                 "type": "array"
               },
+              "related_tasks": {
+                "$ref": "#/$defs/WikiRelatedTasks",
+                "description": "The tasks connected to it, closed ones too, when asked for with\n`include`."
+              },
               "revision": {
                 "description": "The revision of `body`; pass it as `base_revision` when you save a\nnew text. Left out while the page has no text yet.",
                 "type": "string"
@@ -80964,6 +81321,30 @@
               "title",
               "slug",
               "id"
+            ],
+            "type": "object"
+          },
+          "WikiRelatedTasks": {
+            "additionalProperties": false,
+            "description": "The tasks connected to a page, in three groups. A task can be in more\nthan one.",
+            "properties": {
+              "from_macros": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks the page's `{{tasks}}` macros list now, in the macros' order,\neach once."
+              },
+              "link_here": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks whose description or comments link to the page (`[[Page]]`,\n`[[Page#Heading]]`), by key."
+              },
+              "mentioned": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks the page's text names by key (`TM-41`), in the order they\nfirst appear."
+              }
+            },
+            "required": [
+              "link_here",
+              "mentioned",
+              "from_macros"
             ],
             "type": "object"
           }
@@ -81383,6 +81764,31 @@
             ],
             "type": "object"
           },
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
           "ChecklistItem": {
             "additionalProperties": false,
             "description": "One checklist item.",
@@ -81463,6 +81869,36 @@
               }
             ]
           },
+          "Priority": {
+            "description": "A task's priority.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No priority (the default).",
+                "type": "string"
+              },
+              {
+                "const": "low",
+                "description": "Low.",
+                "type": "string"
+              },
+              {
+                "const": "normal",
+                "description": "Normal.",
+                "type": "string"
+              },
+              {
+                "const": "high",
+                "description": "High.",
+                "type": "string"
+              },
+              {
+                "const": "urgent",
+                "description": "Urgent.",
+                "type": "string"
+              }
+            ]
+          },
           "Reference": {
             "additionalProperties": false,
             "description": "One link in a text, resolved now.",
@@ -81526,6 +81962,83 @@
               }
             ]
           },
+          "RelatedGroup": {
+            "additionalProperties": false,
+            "description": "One group of a page's related tasks.",
+            "properties": {
+              "closed": {
+                "description": "How many of them are closed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "items": {
+                "description": "The tasks listed: open ones, and closed ones when asked for.",
+                "items": {
+                  "$ref": "#/$defs/RelatedTask"
+                },
+                "type": "array"
+              },
+              "total": {
+                "description": "How many tasks the group has, closed ones included.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "total",
+              "closed"
+            ],
+            "type": "object"
+          },
+          "RelatedTask": {
+            "additionalProperties": false,
+            "description": "A task connected to a page.",
+            "properties": {
+              "closed": {
+                "description": "Whether it is closed: its status is done or cancelled.",
+                "type": "boolean"
+              },
+              "due_date": {
+                "description": "Its due date (`YYYY-MM-DD`), if it has one.",
+                "type": "string"
+              },
+              "heading": {
+                "description": "For a task that links to the page: the heading its first link names.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "priority": {
+                "$ref": "#/$defs/Priority",
+                "description": "Its priority."
+              },
+              "project": {
+                "description": "Its project's key.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/StatusRef",
+                "description": "Its status."
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "title",
+              "project",
+              "status",
+              "priority"
+            ],
+            "type": "object"
+          },
           "SaveOutcome": {
             "description": "What became of a description that was saved.",
             "oneOf": [
@@ -81550,6 +82063,30 @@
                 "type": "string"
               }
             ]
+          },
+          "StatusRef": {
+            "additionalProperties": false,
+            "description": "A task's status, as tasks carry it.",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "id": {
+                "description": "The status's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category"
+            ],
+            "type": "object"
           },
           "WikiHeading": {
             "additionalProperties": false,
@@ -81671,6 +82208,10 @@
                 },
                 "type": "array"
               },
+              "related_tasks": {
+                "$ref": "#/$defs/WikiRelatedTasks",
+                "description": "The tasks connected to it, closed ones too, when asked for with\n`include`."
+              },
               "revision": {
                 "description": "The revision of `body`; pass it as `base_revision` when you save a\nnew text. Left out while the page has no text yet.",
                 "type": "string"
@@ -81726,6 +82267,30 @@
               "title",
               "slug",
               "id"
+            ],
+            "type": "object"
+          },
+          "WikiRelatedTasks": {
+            "additionalProperties": false,
+            "description": "The tasks connected to a page, in three groups. A task can be in more\nthan one.",
+            "properties": {
+              "from_macros": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks the page's `{{tasks}}` macros list now, in the macros' order,\neach once."
+              },
+              "link_here": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks whose description or comments link to the page (`[[Page]]`,\n`[[Page#Heading]]`), by key."
+              },
+              "mentioned": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks the page's text names by key (`TM-41`), in the order they\nfirst appear."
+              }
+            },
+            "required": [
+              "link_here",
+              "mentioned",
+              "from_macros"
             ],
             "type": "object"
           }
@@ -82000,6 +82565,31 @@
             ],
             "type": "object"
           },
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
           "ChecklistItem": {
             "additionalProperties": false,
             "description": "One checklist item.",
@@ -82080,6 +82670,36 @@
               }
             ]
           },
+          "Priority": {
+            "description": "A task's priority.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No priority (the default).",
+                "type": "string"
+              },
+              {
+                "const": "low",
+                "description": "Low.",
+                "type": "string"
+              },
+              {
+                "const": "normal",
+                "description": "Normal.",
+                "type": "string"
+              },
+              {
+                "const": "high",
+                "description": "High.",
+                "type": "string"
+              },
+              {
+                "const": "urgent",
+                "description": "Urgent.",
+                "type": "string"
+              }
+            ]
+          },
           "Reference": {
             "additionalProperties": false,
             "description": "One link in a text, resolved now.",
@@ -82143,6 +82763,83 @@
               }
             ]
           },
+          "RelatedGroup": {
+            "additionalProperties": false,
+            "description": "One group of a page's related tasks.",
+            "properties": {
+              "closed": {
+                "description": "How many of them are closed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "items": {
+                "description": "The tasks listed: open ones, and closed ones when asked for.",
+                "items": {
+                  "$ref": "#/$defs/RelatedTask"
+                },
+                "type": "array"
+              },
+              "total": {
+                "description": "How many tasks the group has, closed ones included.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "total",
+              "closed"
+            ],
+            "type": "object"
+          },
+          "RelatedTask": {
+            "additionalProperties": false,
+            "description": "A task connected to a page.",
+            "properties": {
+              "closed": {
+                "description": "Whether it is closed: its status is done or cancelled.",
+                "type": "boolean"
+              },
+              "due_date": {
+                "description": "Its due date (`YYYY-MM-DD`), if it has one.",
+                "type": "string"
+              },
+              "heading": {
+                "description": "For a task that links to the page: the heading its first link names.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "priority": {
+                "$ref": "#/$defs/Priority",
+                "description": "Its priority."
+              },
+              "project": {
+                "description": "Its project's key.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/StatusRef",
+                "description": "Its status."
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "title",
+              "project",
+              "status",
+              "priority"
+            ],
+            "type": "object"
+          },
           "SaveOutcome": {
             "description": "What became of a description that was saved.",
             "oneOf": [
@@ -82167,6 +82864,30 @@
                 "type": "string"
               }
             ]
+          },
+          "StatusRef": {
+            "additionalProperties": false,
+            "description": "A task's status, as tasks carry it.",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "id": {
+                "description": "The status's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category"
+            ],
+            "type": "object"
           },
           "WikiHeading": {
             "additionalProperties": false,
@@ -82288,6 +83009,10 @@
                 },
                 "type": "array"
               },
+              "related_tasks": {
+                "$ref": "#/$defs/WikiRelatedTasks",
+                "description": "The tasks connected to it, closed ones too, when asked for with\n`include`."
+              },
               "revision": {
                 "description": "The revision of `body`; pass it as `base_revision` when you save a\nnew text. Left out while the page has no text yet.",
                 "type": "string"
@@ -82343,6 +83068,30 @@
               "title",
               "slug",
               "id"
+            ],
+            "type": "object"
+          },
+          "WikiRelatedTasks": {
+            "additionalProperties": false,
+            "description": "The tasks connected to a page, in three groups. A task can be in more\nthan one.",
+            "properties": {
+              "from_macros": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks the page's `{{tasks}}` macros list now, in the macros' order,\neach once."
+              },
+              "link_here": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks whose description or comments link to the page (`[[Page]]`,\n`[[Page#Heading]]`), by key."
+              },
+              "mentioned": {
+                "$ref": "#/$defs/RelatedGroup",
+                "description": "Tasks the page's text names by key (`TM-41`), in the order they\nfirst appear."
+              }
+            },
+            "required": [
+              "link_here",
+              "mentioned",
+              "from_macros"
             ],
             "type": "object"
           }
@@ -83083,6 +83832,903 @@
       "output_name": "WikiImportResult",
       "safety": "write",
       "summary": "Import a folder of Markdown files as wiki pages: sub-folders become pages inside pages, relative links between the files and `[[…]]` links become wiki links, and linked images and files are attached to their pages; one change that Undo takes back."
+    },
+    {
+      "cli": "wiki related <page>",
+      "exposure": "data",
+      "id": "wiki.related_tasks",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A page whose related tasks to read.",
+        "properties": {
+          "closed": {
+            "default": false,
+            "description": "Also list the closed tasks (done or cancelled); left out, they are\nonly counted.",
+            "type": "boolean"
+          },
+          "page": {
+            "description": "The page: its title (any case), slug or ID.",
+            "type": "string"
+          },
+          "project": {
+            "description": "The project (key or ID); needed unless `page` is an ID.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "title": "WikiRelatedInput",
+        "type": "object"
+      },
+      "input_name": "WikiRelatedInput",
+      "kind": "query",
+      "mcp_tool": "get_wiki_page",
+      "output": {
+        "$defs": {
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "Priority": {
+            "description": "A task's priority.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No priority (the default).",
+                "type": "string"
+              },
+              {
+                "const": "low",
+                "description": "Low.",
+                "type": "string"
+              },
+              {
+                "const": "normal",
+                "description": "Normal.",
+                "type": "string"
+              },
+              {
+                "const": "high",
+                "description": "High.",
+                "type": "string"
+              },
+              {
+                "const": "urgent",
+                "description": "Urgent.",
+                "type": "string"
+              }
+            ]
+          },
+          "RelatedGroup": {
+            "additionalProperties": false,
+            "description": "One group of a page's related tasks.",
+            "properties": {
+              "closed": {
+                "description": "How many of them are closed.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "items": {
+                "description": "The tasks listed: open ones, and closed ones when asked for.",
+                "items": {
+                  "$ref": "#/$defs/RelatedTask"
+                },
+                "type": "array"
+              },
+              "total": {
+                "description": "How many tasks the group has, closed ones included.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "total",
+              "closed"
+            ],
+            "type": "object"
+          },
+          "RelatedTask": {
+            "additionalProperties": false,
+            "description": "A task connected to a page.",
+            "properties": {
+              "closed": {
+                "description": "Whether it is closed: its status is done or cancelled.",
+                "type": "boolean"
+              },
+              "due_date": {
+                "description": "Its due date (`YYYY-MM-DD`), if it has one.",
+                "type": "string"
+              },
+              "heading": {
+                "description": "For a task that links to the page: the heading its first link names.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "priority": {
+                "$ref": "#/$defs/Priority",
+                "description": "Its priority."
+              },
+              "project": {
+                "description": "Its project's key.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/StatusRef",
+                "description": "Its status."
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "title",
+              "project",
+              "status",
+              "priority"
+            ],
+            "type": "object"
+          },
+          "StatusRef": {
+            "additionalProperties": false,
+            "description": "A task's status, as tasks carry it.",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "id": {
+                "description": "The status's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The tasks connected to a page, in three groups. A task can be in more\nthan one.",
+        "properties": {
+          "from_macros": {
+            "$ref": "#/$defs/RelatedGroup",
+            "description": "Tasks the page's `{{tasks}}` macros list now, in the macros' order,\neach once."
+          },
+          "link_here": {
+            "$ref": "#/$defs/RelatedGroup",
+            "description": "Tasks whose description or comments link to the page (`[[Page]]`,\n`[[Page#Heading]]`), by key."
+          },
+          "mentioned": {
+            "$ref": "#/$defs/RelatedGroup",
+            "description": "Tasks the page's text names by key (`TM-41`), in the order they\nfirst appear."
+          }
+        },
+        "required": [
+          "link_here",
+          "mentioned",
+          "from_macros"
+        ],
+        "title": "WikiRelatedTasks",
+        "type": "object"
+      },
+      "output_name": "WikiRelatedTasks",
+      "safety": "read",
+      "summary": "The tasks connected to a wiki page, in three groups: those whose description or comments link to it, those its text names by key, and those its {{tasks}} macros list; closed tasks are counted, and listed on request."
+    },
+    {
+      "cli": "wiki templates <project>",
+      "exposure": "data",
+      "id": "wiki.templates",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A project whose templates for new pages to list.",
+        "properties": {
+          "project": {
+            "description": "The project: its key or ID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "WikiTemplatesInput",
+        "type": "object"
+      },
+      "input_name": "WikiTemplatesInput",
+      "kind": "query",
+      "mcp_tool": "list_wiki_templates",
+      "output": {
+        "$defs": {
+          "WikiPageRef": {
+            "additionalProperties": false,
+            "description": "Another page, as a page names its parent and children.",
+            "properties": {
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "slug": {
+                "description": "Its slug.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "slug",
+              "id"
+            ],
+            "type": "object"
+          },
+          "WikiTemplate": {
+            "additionalProperties": false,
+            "description": "A template a new page can start from.",
+            "properties": {
+              "body": {
+                "description": "Its text as written, placeholders such as `{{date}}` not filled in\nyet.",
+                "type": "string"
+              },
+              "built_in": {
+                "description": "Whether it comes with the program; such templates can't be changed.",
+                "type": "boolean"
+              },
+              "name": {
+                "description": "What to pass as `template` to `wiki.create`: the page's ID, or the\nname of a template that comes with the program.",
+                "type": "string"
+              },
+              "page": {
+                "$ref": "#/$defs/WikiPageRef",
+                "description": "The page, for a template that is a page of the wiki."
+              },
+              "title": {
+                "description": "Its title: the page's, or the built-in template's in the program's\nlanguage.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "title",
+              "body"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The templates for a new page: the project's pages marked as templates\n(by title), then the ones that come with the program.",
+        "properties": {
+          "items": {
+            "description": "The templates.",
+            "items": {
+              "$ref": "#/$defs/WikiTemplate"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "How many.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "WikiTemplateList",
+        "type": "object"
+      },
+      "output_name": "WikiTemplateList",
+      "safety": "read",
+      "summary": "The templates a new wiki page of a project can start from, with their text: the project's pages marked as templates, then the templates that come with the program (meeting notes, decision, runbook, retro)."
+    },
+    {
+      "app_reason": "The folder is on the person's computer, outside the workspace and outside the folders agents may use: only the person chooses it and starts writing or reading it.",
+      "cli": "wiki mirror-status <project>",
+      "exposure": "app",
+      "id": "wiki.mirror.get",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A project whose mirror to read or stop.",
+        "properties": {
+          "project": {
+            "description": "The project: its key or ID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "WikiMirrorRef",
+        "type": "object"
+      },
+      "input_name": "WikiMirrorRef",
+      "kind": "query",
+      "output": {
+        "$defs": {
+          "WikiPageRef": {
+            "additionalProperties": false,
+            "description": "Another page, as a page names its parent and children.",
+            "properties": {
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "slug": {
+                "description": "Its slug.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "slug",
+              "id"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A project's mirror: where it is and how it stands.",
+        "properties": {
+          "conflicts": {
+            "description": "Pages whose file was edited outside while the page changed too:\nthey hold a conflict copy to resolve, and their file is left alone\nuntil it is resolved.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "error": {
+            "description": "Why the last attempt failed, if it did.",
+            "type": "string"
+          },
+          "files": {
+            "description": "How many files the mirror keeps.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "folder": {
+            "description": "The folder the wiki is mirrored to; left out when it isn't.",
+            "type": "string"
+          },
+          "missing": {
+            "description": "Pages whose file was deleted outside: confirm with `wiki.sync` and\n`delete_missing` to move them to the trash, or `restore_missing` to\nwrite the files again.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "project": {
+            "description": "The project's key.",
+            "type": "string"
+          },
+          "synced_at": {
+            "description": "When the folder was last brought in step (RFC 3339, UTC).",
+            "type": "string"
+          },
+          "two_way": {
+            "description": "Whether edits to the files are read back into the wiki.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project",
+          "files"
+        ],
+        "title": "WikiMirror",
+        "type": "object"
+      },
+      "output_name": "WikiMirror",
+      "safety": "read",
+      "summary": "Where a project's wiki is mirrored as Markdown files and how it stands: two-way or not, the last time it was in step, conflicts and files deleted outside."
+    },
+    {
+      "app_reason": "The folder is on the person's computer, outside the workspace and outside the folders agents may use: only the person chooses it and starts writing or reading it.",
+      "cli": "wiki mirror <project>",
+      "exposure": "app",
+      "id": "wiki.mirror.update",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Mirroring a project's wiki to a folder, or changing how.",
+        "properties": {
+          "plain_files": {
+            "default": false,
+            "description": "The workspace is encrypted and the files will not be: confirms that\nthe pages may be written as plain text. Needed for an encrypted\nworkspace.",
+            "type": "boolean"
+          },
+          "project": {
+            "description": "The project: its key or ID.",
+            "type": "string"
+          },
+          "to": {
+            "description": "The folder: a path outside the workspace's own folder, created if it\ndoesn't exist. Left out: the folder the mirror has already.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "two_way": {
+            "default": false,
+            "description": "Also read edits to the files back into the wiki; left out, the\nfolder is a copy that every page change writes again.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "WikiMirrorInput",
+        "type": "object"
+      },
+      "input_name": "WikiMirrorInput",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "WikiMirror": {
+            "additionalProperties": false,
+            "description": "A project's mirror: where it is and how it stands.",
+            "properties": {
+              "conflicts": {
+                "description": "Pages whose file was edited outside while the page changed too:\nthey hold a conflict copy to resolve, and their file is left alone\nuntil it is resolved.",
+                "items": {
+                  "$ref": "#/$defs/WikiPageRef"
+                },
+                "type": "array"
+              },
+              "error": {
+                "description": "Why the last attempt failed, if it did.",
+                "type": "string"
+              },
+              "files": {
+                "description": "How many files the mirror keeps.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "folder": {
+                "description": "The folder the wiki is mirrored to; left out when it isn't.",
+                "type": "string"
+              },
+              "missing": {
+                "description": "Pages whose file was deleted outside: confirm with `wiki.sync` and\n`delete_missing` to move them to the trash, or `restore_missing` to\nwrite the files again.",
+                "items": {
+                  "$ref": "#/$defs/WikiPageRef"
+                },
+                "type": "array"
+              },
+              "project": {
+                "description": "The project's key.",
+                "type": "string"
+              },
+              "synced_at": {
+                "description": "When the folder was last brought in step (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "two_way": {
+                "description": "Whether edits to the files are read back into the wiki.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "project",
+              "files"
+            ],
+            "type": "object"
+          },
+          "WikiPageRef": {
+            "additionalProperties": false,
+            "description": "Another page, as a page names its parent and children.",
+            "properties": {
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "slug": {
+                "description": "Its slug.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "slug",
+              "id"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "What bringing a folder in step did.",
+        "properties": {
+          "blocked": {
+            "description": "Files in the folder the mirror didn't write that are where it would\nwrite: they are left alone, and their pages aren't written (paths\nin the folder).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "created": {
+            "description": "Pages made from new Markdown files.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "imported": {
+            "description": "Pages that got a new revision from their edited file.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "mirror": {
+            "$ref": "#/$defs/WikiMirror",
+            "description": "The mirror afterwards."
+          },
+          "removed": {
+            "description": "Files removed because their page or attachment went or moved.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "trashed": {
+            "description": "Pages moved to the trash because their file was deleted outside.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "written": {
+            "description": "Files written: new or changed pages and attachments.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mirror",
+          "written",
+          "removed"
+        ],
+        "title": "WikiSyncResult",
+        "type": "object"
+      },
+      "output_name": "WikiSyncResult",
+      "safety": "app",
+      "summary": "Mirror a project's wiki to a folder of Markdown files, one per page with front matter, the tree as sub-folders and links as relative links; two-way, edits to the files come back as page revisions. Writes the folder at once."
+    },
+    {
+      "app_reason": "The folder is on the person's computer, outside the workspace and outside the folders agents may use: only the person chooses it and starts writing or reading it.",
+      "cli": "wiki unmirror <project>",
+      "exposure": "app",
+      "id": "wiki.mirror.remove",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A project whose mirror to read or stop.",
+        "properties": {
+          "project": {
+            "description": "The project: its key or ID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "WikiMirrorRef",
+        "type": "object"
+      },
+      "input_name": "WikiMirrorRef",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "WikiPageRef": {
+            "additionalProperties": false,
+            "description": "Another page, as a page names its parent and children.",
+            "properties": {
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "slug": {
+                "description": "Its slug.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "slug",
+              "id"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A project's mirror: where it is and how it stands.",
+        "properties": {
+          "conflicts": {
+            "description": "Pages whose file was edited outside while the page changed too:\nthey hold a conflict copy to resolve, and their file is left alone\nuntil it is resolved.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "error": {
+            "description": "Why the last attempt failed, if it did.",
+            "type": "string"
+          },
+          "files": {
+            "description": "How many files the mirror keeps.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "folder": {
+            "description": "The folder the wiki is mirrored to; left out when it isn't.",
+            "type": "string"
+          },
+          "missing": {
+            "description": "Pages whose file was deleted outside: confirm with `wiki.sync` and\n`delete_missing` to move them to the trash, or `restore_missing` to\nwrite the files again.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "project": {
+            "description": "The project's key.",
+            "type": "string"
+          },
+          "synced_at": {
+            "description": "When the folder was last brought in step (RFC 3339, UTC).",
+            "type": "string"
+          },
+          "two_way": {
+            "description": "Whether edits to the files are read back into the wiki.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project",
+          "files"
+        ],
+        "title": "WikiMirror",
+        "type": "object"
+      },
+      "output_name": "WikiMirror",
+      "safety": "app",
+      "summary": "Stop mirroring a project's wiki; the files written so far stay in the folder."
+    },
+    {
+      "app_reason": "The folder is on the person's computer, outside the workspace and outside the folders agents may use: only the person chooses it and starts writing or reading it.",
+      "cli": "wiki sync <project>",
+      "exposure": "app",
+      "id": "wiki.sync",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Bringing a mirrored folder in step now.",
+        "properties": {
+          "delete_missing": {
+            "default": false,
+            "description": "Move the pages whose file was deleted outside to the trash.",
+            "type": "boolean"
+          },
+          "project": {
+            "description": "The project: its key or ID.",
+            "type": "string"
+          },
+          "restore_missing": {
+            "default": false,
+            "description": "Write the files deleted outside again, keeping their pages.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "WikiSyncInput",
+        "type": "object"
+      },
+      "input_name": "WikiSyncInput",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "WikiMirror": {
+            "additionalProperties": false,
+            "description": "A project's mirror: where it is and how it stands.",
+            "properties": {
+              "conflicts": {
+                "description": "Pages whose file was edited outside while the page changed too:\nthey hold a conflict copy to resolve, and their file is left alone\nuntil it is resolved.",
+                "items": {
+                  "$ref": "#/$defs/WikiPageRef"
+                },
+                "type": "array"
+              },
+              "error": {
+                "description": "Why the last attempt failed, if it did.",
+                "type": "string"
+              },
+              "files": {
+                "description": "How many files the mirror keeps.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "folder": {
+                "description": "The folder the wiki is mirrored to; left out when it isn't.",
+                "type": "string"
+              },
+              "missing": {
+                "description": "Pages whose file was deleted outside: confirm with `wiki.sync` and\n`delete_missing` to move them to the trash, or `restore_missing` to\nwrite the files again.",
+                "items": {
+                  "$ref": "#/$defs/WikiPageRef"
+                },
+                "type": "array"
+              },
+              "project": {
+                "description": "The project's key.",
+                "type": "string"
+              },
+              "synced_at": {
+                "description": "When the folder was last brought in step (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "two_way": {
+                "description": "Whether edits to the files are read back into the wiki.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "project",
+              "files"
+            ],
+            "type": "object"
+          },
+          "WikiPageRef": {
+            "additionalProperties": false,
+            "description": "Another page, as a page names its parent and children.",
+            "properties": {
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "slug": {
+                "description": "Its slug.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "slug",
+              "id"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "What bringing a folder in step did.",
+        "properties": {
+          "blocked": {
+            "description": "Files in the folder the mirror didn't write that are where it would\nwrite: they are left alone, and their pages aren't written (paths\nin the folder).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "created": {
+            "description": "Pages made from new Markdown files.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "imported": {
+            "description": "Pages that got a new revision from their edited file.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "mirror": {
+            "$ref": "#/$defs/WikiMirror",
+            "description": "The mirror afterwards."
+          },
+          "removed": {
+            "description": "Files removed because their page or attachment went or moved.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "trashed": {
+            "description": "Pages moved to the trash because their file was deleted outside.",
+            "items": {
+              "$ref": "#/$defs/WikiPageRef"
+            },
+            "type": "array"
+          },
+          "written": {
+            "description": "Files written: new or changed pages and attachments.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mirror",
+          "written",
+          "removed"
+        ],
+        "title": "WikiSyncResult",
+        "type": "object"
+      },
+      "output_name": "WikiSyncResult",
+      "safety": "app",
+      "summary": "Bring a project's mirrored folder in step now: two-way, read the edited, new and deleted files first; then write the pages that changed. For scripts and hooks; the app does it on its own."
     },
     {
       "cli": "wiki backlinks <page>",

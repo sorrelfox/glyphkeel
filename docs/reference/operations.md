@@ -167,6 +167,12 @@ The safety class decides who may run an operation:
 | `wiki.history` | read | app, command line, MCP | `get_wiki_history` | `glyphkeel wiki history <page>` |
 | `wiki.export` | write | app, command line, MCP | `export_wiki_page` | `glyphkeel wiki export <page>` |
 | `wiki.import` | write | app, command line, MCP | `import_wiki_pages` | `glyphkeel wiki import <path>` |
+| `wiki.related_tasks` | read | app, command line, MCP | `get_wiki_page` | `glyphkeel wiki related <page>` |
+| `wiki.templates` | read | app, command line, MCP | `list_wiki_templates` | `glyphkeel wiki templates <project>` |
+| `wiki.mirror.get` | read | app, command line | — | `glyphkeel wiki mirror-status <project>` |
+| `wiki.mirror.update` | app | app, command line | — | `glyphkeel wiki mirror <project>` |
+| `wiki.mirror.remove` | app | app, command line | — | `glyphkeel wiki unmirror <project>` |
+| `wiki.sync` | app | app, command line | — | `glyphkeel wiki sync <project>` |
 | `wiki.backlinks` | read | app, command line, MCP | `get_wiki_page` | `glyphkeel wiki backlinks <page>` |
 | `wiki.references` | read | app, command line, MCP | `get_wiki_page` | `glyphkeel wiki references <page>` |
 | `task.backlinks` | read | app, command line, MCP | `get_task` | `glyphkeel task backlinks <key>` |
@@ -1160,6 +1166,50 @@ Input: `WikiExportInput`. Output: `WikiExportResult`. Schemas: [catalog.schema.j
 Import a folder of Markdown files as wiki pages: sub-folders become pages inside pages, relative links between the files and `[[…]]` links become wiki links, and linked images and files are attached to their pages; one change that Undo takes back.
 
 Input: `WikiImportInput`. Output: `WikiImportResult`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `wiki.related_tasks`
+
+The tasks connected to a wiki page, in three groups: those whose description or comments link to it, those its text names by key, and those its {{tasks}} macros list; closed tasks are counted, and listed on request.
+
+Input: `WikiRelatedInput`. Output: `WikiRelatedTasks`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `wiki.templates`
+
+The templates a new wiki page of a project can start from, with their text: the project's pages marked as templates, then the templates that come with the program (meeting notes, decision, runbook, retro).
+
+Input: `WikiTemplatesInput`. Output: `WikiTemplateList`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `wiki.mirror.get`
+
+Where a project's wiki is mirrored as Markdown files and how it stands: two-way or not, the last time it was in step, conflicts and files deleted outside.
+
+Input: `WikiMirrorRef`. Output: `WikiMirror`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: The folder is on the person's computer, outside the workspace and outside the folders agents may use: only the person chooses it and starts writing or reading it.
+
+## `wiki.mirror.update`
+
+Mirror a project's wiki to a folder of Markdown files, one per page with front matter, the tree as sub-folders and links as relative links; two-way, edits to the files come back as page revisions. Writes the folder at once.
+
+Input: `WikiMirrorInput`. Output: `WikiSyncResult`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: The folder is on the person's computer, outside the workspace and outside the folders agents may use: only the person chooses it and starts writing or reading it.
+
+## `wiki.mirror.remove`
+
+Stop mirroring a project's wiki; the files written so far stay in the folder.
+
+Input: `WikiMirrorRef`. Output: `WikiMirror`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: The folder is on the person's computer, outside the workspace and outside the folders agents may use: only the person chooses it and starts writing or reading it.
+
+## `wiki.sync`
+
+Bring a project's mirrored folder in step now: two-way, read the edited, new and deleted files first; then write the pages that changed. For scripts and hooks; the app does it on its own.
+
+Input: `WikiSyncInput`. Output: `WikiSyncResult`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: The folder is on the person's computer, outside the workspace and outside the folders agents may use: only the person chooses it and starts writing or reading it.
 
 ## `wiki.backlinks`
 

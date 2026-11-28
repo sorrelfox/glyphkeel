@@ -53,9 +53,32 @@ export function useWikiPage(name: WikiPageName) {
   });
 }
 
-/** A project's pages in tree order. */
+/** A project's pages in tree order, templates (and the pages inside them) included. */
 export function useWikiTree(project: string) {
-  return useOp("wiki.list", { project });
+  return useOp("wiki.list", { project, templates: true });
+}
+
+/**
+ * The pages of a tree with templates, split as the wiki shows them: the
+ * ordinary pages, and the templates with the pages inside them, each in
+ * tree order.
+ */
+export function splitTemplates(items: readonly WikiPageSummary[]): { pages: WikiPageSummary[]; templates: WikiPageSummary[] } {
+  const byId = new Map(items.map((page) => [page.id, page]));
+  const inTemplate = (page: WikiPageSummary): boolean => {
+    for (let at: WikiPageSummary | undefined = page, depth = 0; at !== undefined && depth < 12; at = at.parent === undefined ? undefined : byId.get(at.parent), depth += 1) {
+      if (at.template === true) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const pages: WikiPageSummary[] = [];
+  const templates: WikiPageSummary[] = [];
+  for (const page of items) {
+    (inTemplate(page) ? templates : pages).push(page);
+  }
+  return { pages, templates };
 }
 
 /** One page of the tree with the pages it holds. */

@@ -311,6 +311,16 @@ export interface FakeWikiPage {
   template?: boolean;
 }
 
+/** A wiki mirrored to a folder: on sample data, only its settings and how it stands. */
+export interface FakeWikiMirror {
+  projectId: string;
+  folder: string;
+  twoWay: boolean;
+  syncedAt: string;
+  /** Pages whose file was "deleted outside", for the flows. */
+  missing: string[];
+}
+
 /** Tasks in the trash: one deletion, with the subtasks that went with it; or wiki pages, with the pages inside. */
 export interface FakeTrashed {
   entry: TrashEntry;
@@ -373,6 +383,8 @@ export interface FakeState {
   folders?: FakeFolder[];
   /** Schedule baselines of the projects; none until one is saved. */
   baselines?: FakeBaseline[];
+  /** The projects whose wiki is mirrored to a folder. */
+  wikiMirrors?: FakeWikiMirror[];
   /** The workspace's own CSV import presets; none until one is saved. */
   csvPresets?: CsvPreset[];
   /** Changes agents proposed for the person's approval, oldest first; none until one is proposed. */

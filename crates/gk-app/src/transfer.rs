@@ -82,6 +82,8 @@ pub(crate) const CHOSEN_PATHS: &[(&str, &str)] = &[
     ("transfer.import_csv", "path"),
     ("wiki.export", "path"),
     ("wiki.import", "path"),
+    // Keeping the folder a mirror has, or changing its mode, is fine.
+    ("wiki.mirror.update", "to"),
     ("file.attach", "path"),
     // Setting it back to the default, with no folder, is fine.
     ("backup.folder.update", "folder"),
@@ -251,6 +253,39 @@ pub(crate) async fn import_wiki_folder(
             "dry_run": dry_run,
         });
         workspace.call("wiki.import", input, None)
+    })
+    .await
+}
+
+/// Lets the person choose the folder `project`'s wiki is mirrored to, in
+/// the native folder chooser, and mirrors it there (`two_way`: reading
+/// edits back; `plain_files`: confirmed for an encrypted workspace). The
+/// page never names the folder. Returns the first sync's result, or `null`
+/// when the person cancelled.
+#[tauri::command]
+pub(crate) async fn choose_wiki_mirror_folder(
+    window: WebviewWindow,
+    workspace: State<'_, Arc<Workspace>>,
+    project: String,
+    two_way: bool,
+    plain_files: bool,
+) -> Result<Option<Value>, OpError> {
+    let workspace = Arc::clone(&workspace);
+    let Some(path) = dialog::choose(&window, dialog::Mode::MirrorFolder)
+        .await?
+        .into_iter()
+        .next()
+    else {
+        return Ok(None);
+    };
+    blocking(move || {
+        let input = json!({
+            "project": project,
+            "to": path.to_string_lossy(),
+            "two_way": two_way,
+            "plain_files": plain_files,
+        });
+        workspace.call("wiki.mirror.update", input, None).map(Some)
     })
     .await
 }

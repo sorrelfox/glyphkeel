@@ -135,7 +135,7 @@ const SCREENS: Screen[] = [
     open: async (page) => {
       await view(page, "Wiki");
       await page.getByRole("treegrid", { name: "Pages" }).getByRole("row", { name: "Query language" }).click();
-      await expect(page.getByRole("region", { name: "Tasks that link here" }).getByRole("button").first()).toBeVisible();
+      await expect(page.getByRole("region", { name: "Related tasks" }).locator("[data-related-task]").first()).toBeVisible();
     },
   },
   { name: "roadmap", open: async (page) => { await view(page, "Roadmap"); await expect(page.getByRole("article").first()).toBeVisible(); } },

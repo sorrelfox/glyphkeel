@@ -896,6 +896,8 @@ pub(crate) enum Mode {
     BackupFolder,
     /// Choose a folder of Markdown files to import into the wiki.
     WikiFolder,
+    /// Choose the folder a wiki is mirrored to.
+    MirrorFolder,
     /// Choose a CSV file to import tasks from.
     Csv,
     /// Choose a folder agents may use.
@@ -981,6 +983,11 @@ impl Mode {
                 Choose::Folder,
                 "chooser-wiki-folder-title",
                 "chooser-import",
+            ),
+            Mode::MirrorFolder => spec(
+                Choose::Folder,
+                "chooser-mirror-folder-title",
+                "chooser-backup-folder",
             ),
             Mode::Csv => spec(Choose::File, "chooser-csv-title", "chooser-import"),
             Mode::AgentFolder => spec(
@@ -1618,6 +1625,7 @@ mod tests {
             (Mode::Import { folder: true }, "chooser-import-folder-title"),
             (Mode::BackupFolder, "chooser-backup-folder-title"),
             (Mode::WikiFolder, "chooser-wiki-folder-title"),
+            (Mode::MirrorFolder, "chooser-mirror-folder-title"),
             (Mode::AgentFolder, "chooser-agent-folder-title"),
             (Mode::CalendarFolder, "chooser-calendar-folder-title"),
         ] {
@@ -1643,6 +1651,7 @@ mod tests {
             Mode::Import { folder: true },
             Mode::BackupFolder,
             Mode::WikiFolder,
+            Mode::MirrorFolder,
             Mode::Csv,
             Mode::AgentFolder,
             Mode::CalendarFolder,

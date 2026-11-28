@@ -28,6 +28,7 @@
     "allow-choose-backup-folder",
     "allow-save-calendar-feed-in-folder",
     "allow-open-calendar-folder",
+    "allow-choose-wiki-mirror-folder",
     "allow-add-agent-folder",
     "allow-remove-agent-folder",
     "allow-open-link",

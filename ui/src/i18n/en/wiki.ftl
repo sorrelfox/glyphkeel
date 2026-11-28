@@ -102,8 +102,6 @@ wiki-copy-heading-link = Copy a link to { $heading }
 wiki-heading-link-copied = Link to the heading copied
 wiki-linked-from = Linked from
 wiki-no-backlinks = No pages link here.
-wiki-tasks-linking = Tasks that link here
-wiki-no-task-backlinks = No tasks link here.
 wiki-references = Links on this page
 wiki-missing = Missing
 wiki-link-heading = { $page } › { $heading }
@@ -177,3 +175,97 @@ wiki-imported =
         [one] One page imported
        *[other] { $count } pages imported
     }
+
+## Related tasks (the page's aside)
+
+wiki-related = Related tasks
+wiki-related-link-here = Link here
+wiki-related-mentioned = Mentioned on this page
+wiki-related-from-macros = From task lists
+wiki-related-none-link-here = No tasks link here.
+wiki-related-none-mentioned = This page names no tasks.
+wiki-related-none-from-macros = No task list on this page finds open tasks.
+# How many tasks a group of related tasks shows.
+wiki-related-count = { NUMBER($count) }
+wiki-related-closed =
+    { $count ->
+        [one] Show the closed task
+       *[other] Show { $count } closed tasks
+    }
+wiki-related-closed-shown = Show closed tasks
+wiki-related-due = Due { $date }
+
+## Templates
+
+wiki-templates = Templates
+wiki-templates-count =
+    { $count ->
+        [one] Template
+       *[other] Templates ({ $count })
+    }
+# A template that comes with the program, in the new-page dialog's list.
+wiki-template-built-in = { $title } (built in)
+wiki-template-preview = Preview
+wiki-template-placeholders = Placeholders such as {"{{"}date{"}}"} and {"{{"}title{"}}"} are filled in when the page is made.
+
+## Mirroring the wiki into a folder of Markdown files
+
+wiki-mirror-open = Keep the wiki in a folder…
+wiki-mirror-waits =
+    { $count ->
+        [one] The mirrored folder needs a look: one page waits
+       *[other] The mirrored folder needs a look: { $count } pages wait
+    }
+wiki-mirror-title = Keep the wiki in a folder
+wiki-mirror-about = Every page is written as a Markdown file with its title and ID at the top, the pages inside it in a folder of the same name, and the attached files in a "files" folder. Links between pages become relative links. Glyphkeel never commits: use your own tools for that.
+wiki-mirror-state = The mirrored folder
+wiki-mirror-folder = Folder
+wiki-mirror-never = Not written yet.
+wiki-mirror-last =
+    { $count ->
+        [one] Last in step { $time }, one file.
+       *[other] Last in step { $time }, { $count } files.
+    }
+wiki-mirror-two-way = Read edits to the files back into the wiki
+wiki-mirror-two-way-about = An edited file becomes a new revision of its page; when the page changed too, the file's text is kept as a conflict copy. A deleted file moves its page to the trash only after you confirm.
+wiki-mirror-plain-files = Write the pages as plain files anyway
+wiki-mirror-choose = Choose a folder…
+wiki-mirror-choose-other = Choose another folder…
+wiki-mirror-apply = Save
+wiki-mirror-sync = Bring in step now
+wiki-mirror-stop = Stop keeping the wiki in the folder
+wiki-mirror-stopped = The wiki is no longer written to the folder; its files stay there.
+wiki-mirror-close = Close
+wiki-mirror-synced =
+    { $written ->
+        [0] The folder is in step.
+        [one] One file written.
+       *[other] { $written } files written.
+    } { $imported ->
+        [0] {""}
+        [one] One page came from the folder.
+       *[other] { $imported } pages came from the folder.
+    }
+wiki-mirror-blocked =
+    { $count ->
+        [one] One file in the folder wasn't written by Glyphkeel, so it was left alone.
+       *[other] { $count } files in the folder weren't written by Glyphkeel, so they were left alone.
+    }
+wiki-mirror-conflicts-title = Conflicts
+wiki-mirror-conflicts =
+    { $count ->
+        [one] This page's file and the page both changed. Resolve the conflict copy on the page; its file is written again after that:
+       *[other] These { $count } pages' files and the pages both changed. Resolve the conflict copies on the pages; their files are written again after that:
+    }
+wiki-mirror-missing-title = Files deleted in the folder
+wiki-mirror-missing =
+    { $count ->
+        [one] The file of this page was deleted in the folder:
+       *[other] The files of these { $count } pages were deleted in the folder:
+    }
+wiki-mirror-trash-missing =
+    { $count ->
+        [one] Move the page to the trash
+       *[other] Move { $count } pages to the trash
+    }
+wiki-mirror-restore-missing = Keep the pages and write their files again

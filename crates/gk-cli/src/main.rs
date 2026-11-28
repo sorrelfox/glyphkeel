@@ -372,6 +372,7 @@ fn call(
     config.time_zone = personal_time_zone(tz, &UserSettings::load_default())?;
     output::set_time_zone(config.time_zone.clone());
     config.agent_folders = gk_engine::AgentFolders::Personal;
+    config.wiki_mirrors = gk_engine::MirrorSettings::Personal;
     passphrase::unlock(&layout)?;
     let engine = Engine::open(&layout, config)?;
     let ctx = Context::user(Via::Cli).with_confirmation(confirm);

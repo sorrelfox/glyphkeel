@@ -39,6 +39,15 @@
 //!   sends as `Authorization: Bearer <token>`. The app generates the
 //!   token; the file is readable by its owner only, because of it.
 //!
+//! - `wiki_mirrors`: the folders on this computer that projects' wikis are
+//!   kept in as Markdown files ("docs as code"), each with its
+//!   `workspace` and `project` (IDs), its `folder` (absolute path),
+//!   `two_way` (left out: one way), `plain_files` (confirmed for an
+//!   encrypted workspace) and `id`, the mirror's own ID, under which the
+//!   workspace keeps what it last wrote there. A folder is a place on one
+//!   computer, so another computer opening the same workspace, or a copy
+//!   of it, writes nowhere until its person chooses a folder there.
+//!
 //! Fields this program doesn't know are kept when it writes the file, so an
 //! older and a newer program can share it. A missing or damaged file means
 //! the defaults. The app's own settings (`app.json`, the window and page
@@ -104,9 +113,32 @@ pub struct UserSettings {
     /// The local HTTP endpoint for agents; left out: off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_http: Option<AgentHttp>,
+    /// The wikis kept in folders of this computer; empty (left out): none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wiki_mirrors: Vec<WikiMirrorSetting>,
     /// Fields of other versions of the program, kept as they are.
     #[serde(flatten)]
     pub other: Map<String, Value>,
+}
+
+/// A project's wiki kept in a folder of this computer.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WikiMirrorSetting {
+    /// The workspace's ID.
+    pub workspace: String,
+    /// The project's ID.
+    pub project: String,
+    /// The folder, an absolute path.
+    pub folder: String,
+    /// Whether edits to the files are read back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub two_way: bool,
+    /// Confirmed that an encrypted workspace's pages may be written as
+    /// plain files.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub plain_files: bool,
+    /// The mirror's own ID, under which the workspace keeps its state.
+    pub id: String,
 }
 
 /// The local HTTP endpoint for agents, as the person set it up.

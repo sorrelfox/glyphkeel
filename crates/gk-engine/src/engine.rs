@@ -78,6 +78,10 @@ pub struct EngineConfig {
     /// The limits attached files are read within for search; tests make
     /// them tighter.
     pub file_text_limits: gk_extract::Limits,
+    /// Where the person's wiki mirrors (folders on this computer) are kept;
+    /// by default in memory only. The programs pass
+    /// [`crate::MirrorSettings::Personal`].
+    pub wiki_mirrors: crate::MirrorSettings,
 }
 
 impl EngineConfig {
@@ -95,6 +99,7 @@ impl EngineConfig {
             backups: None,
             agent_folders: crate::AgentFolders::Fixed(Vec::new()),
             file_text_limits: gk_extract::Limits::default(),
+            wiki_mirrors: crate::MirrorSettings::default(),
         }
     }
 }
@@ -189,6 +194,8 @@ pub struct Engine {
     pub(crate) extracting: Mutex<crate::file_text::Extractions>,
     /// The limits attached files are read within.
     pub(crate) file_text_limits: gk_extract::Limits,
+    /// Mirroring wikis into folders: one at a time, and what the jobs saw.
+    pub(crate) mirrors: crate::transfer::wiki_mirror::Mirrors,
     _app_lock: Option<LockFile>,
     /// Shared: the workspace is in use; see `WorkspaceLayout::open_lock`.
     _open_lock: LockFile,
@@ -341,6 +348,7 @@ impl Engine {
             feeds: Mutex::new(crate::calendar::FeedState::default()),
             extracting: Mutex::new(crate::file_text::Extractions::default()),
             file_text_limits: config.file_text_limits,
+            mirrors: crate::transfer::wiki_mirror::Mirrors::new(config.wiki_mirrors),
             _app_lock: app_lock,
             _open_lock: open_lock,
         })
@@ -798,6 +806,7 @@ impl Engine {
         };
         self.bus.publish(&event);
         drop(order);
+        self.mirror_after(&event);
         if ctx.via == Via::App
             && !ctx.is_agent()
             && !op.starts_with("history.")
@@ -1141,6 +1150,7 @@ impl Engine {
         if let Err(e) = self.index_files(budget) {
             tracing::warn!(error = %e, "reading the text inside attached files failed");
         }
+        self.watch_mirrors();
         outcome
     }
 

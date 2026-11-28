@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Glyphkeel contributors
 
 import { AppWindow, ChevronRight, GitCompare, History as HistoryIcon, House, Link as LinkIcon, MoreHorizontal, Pencil, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Menu, MenuTrigger, Popover } from "react-aria-components";
 
 import { classes } from "../../classes";
@@ -22,8 +22,30 @@ import { useMomentFormat } from "../task/Activity";
 import { DiffView } from "../task/DiffView";
 import { FilesSection, useFileDrop } from "../task/Files";
 import { MarkdownField } from "../task/MarkdownField";
+import { RelatedTasks } from "./RelatedTasks";
 import { ExportPageDialog } from "./TransferDialogs";
 import styles from "./Wiki.module.css";
+
+/** The window width under which the aside gives way to the page (as the style sheet has it). */
+const NARROW = "(width <= 760px)";
+
+/** Whether the window is narrow, so the related tasks go under the page. */
+function useNarrow(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      if (typeof window.matchMedia !== "function") {
+        return () => undefined;
+      }
+      const query = window.matchMedia(NARROW);
+      query.addEventListener("change", changed);
+      return () => {
+        query.removeEventListener("change", changed);
+      };
+    },
+    () => typeof window.matchMedia === "function" && window.matchMedia(NARROW).matches,
+    () => false,
+  );
+}
 
 /** `E`: Edit. */
 const EDIT_KEY = { ctrl: false, alt: false, shift: false, meta: false, key: "E" } as const;
@@ -327,6 +349,7 @@ function PageReader({ page, writable, heading, references, onOpenLink, onNavigat
   const scroller = useRef<HTMLDivElement>(null);
   const [currentHeading, setCurrentHeading] = useState<number | null>(null);
   const headings = page.headings ?? [];
+  const narrow = useNarrow();
 
   // A link's heading comes into view once the text is in; only then, so a
   // tick, which brings the text again, leaves the page where it is.
@@ -370,6 +393,11 @@ function PageReader({ page, writable, heading, references, onOpenLink, onNavigat
             onToggle={writable ? (click) => toggleChecklist(call, { page: page.id }, checklist, click) : undefined}
           />
         )}
+        {narrow && (
+          <div className={styles.relatedBelow}>
+            <RelatedTasks page={page.id} onOpenTask={onOpenTask} />
+          </div>
+        )}
       </article>
       <PageAside
         page={page}
@@ -400,9 +428,10 @@ interface PageAsideProps {
   onOpenTask: (key: string) => void;
 }
 
-/** "On this page", "Files", "Linked from", "Tasks that link here" and "Links on this page". */
+/** "On this page", "Files", "Linked from", "Related tasks" and "Links on this page". */
 function PageAside({ page, writable, headings, currentHeading, references, onHeading, onNavigate, onOpenTask }: PageAsideProps) {
   const t = useT();
+  const narrow = useNarrow();
   const toasts = useToasts();
   const copyText = (text: string) => {
     navigator.clipboard.writeText(text).then(
@@ -413,7 +442,7 @@ function PageAside({ page, writable, headings, currentHeading, references, onHea
     );
   };
   const backlinks = useOp("wiki.backlinks", { page: page.id });
-  const { pages, tasks } = splitBacklinks(backlinks.data?.items ?? []);
+  const { pages } = splitBacklinks(backlinks.data?.items ?? []);
   const outgoing = references ?? [];
   return (
     <aside className={styles.aside} aria-label={t("wiki-aside")}>
@@ -458,13 +487,7 @@ function PageAside({ page, writable, headings, currentHeading, references, onHea
           <BacklinkRow key={link.page?.id} link={link} onNavigate={onNavigate} onOpenTask={onOpenTask} />
         ))}
       </section>
-      <section className={styles.asideGroup} aria-label={t("wiki-tasks-linking")}>
-        <span className={classes("caption", styles.asideCaption)}>{t("wiki-tasks-linking")}</span>
-        {backlinks.data && tasks.length === 0 && <span className={classes("faint", styles.small)}>{t("wiki-no-task-backlinks")}</span>}
-        {tasks.map((link) => (
-          <BacklinkRow key={link.task} link={link} onNavigate={onNavigate} onOpenTask={onOpenTask} />
-        ))}
-      </section>
+      {!narrow && <RelatedTasks page={page.id} onOpenTask={onOpenTask} />}
       {outgoing.length > 0 && (
         <section className={styles.asideGroup} aria-label={t("wiki-references")}>
           <span className={classes("caption", styles.asideCaption)}>{t("wiki-references")}</span>

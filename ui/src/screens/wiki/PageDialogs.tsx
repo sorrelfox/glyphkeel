@@ -4,11 +4,14 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "react-aria-components";
 
+import { classes } from "../../classes";
 import { Dialog } from "../../components/Dialog";
 import { Select } from "../../components/Select";
 import { errorToast, useCall, useOp } from "../../data/hooks";
+import { useRendered } from "../../data/markdown";
 import { type WikiPage } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
+import { MarkdownReader } from "../../markdown/Reader";
 import styles from "./Wiki.module.css";
 
 /** A new page: its project, the page it goes in (or the top) and maybe a title already, from a link. */
@@ -112,14 +115,19 @@ function TitleDialog({ title, initial, action, run, onClose, note, children }: T
 /** The choice of "a blank page" in the template field. */
 const BLANK = "";
 
-/** Makes a page, inside another or at the top, blank or from one of the project's templates; answers with the new page's ID. */
+/**
+ * Makes a page, inside another or at the top: blank, or from one of the
+ * project's templates or one that comes with the program, with a preview of
+ * the template's text. Answers with the new page's ID.
+ */
 export function NewPageDialog({ request, onClose }: { request: NewPageRequest; onClose: (created?: string) => void }) {
   const t = useT();
   const call = useCall();
   const created = useRef<string | undefined>(undefined);
-  const pages = useOp("wiki.list", { project: request.project });
-  const templates = (pages.data?.items ?? []).filter((page) => page.template === true);
+  const templates = useOp("wiki.templates", { project: request.project });
+  const items = templates.data?.items ?? [];
   const [template, setTemplate] = useState<string>(BLANK);
+  const chosen = items.find((item) => item.name === template);
   return (
     <TitleDialog
       title={request.parent ? t("wiki-new-child-title", { parent: request.parent.title }) : t("wiki-new-page")}
@@ -139,18 +147,45 @@ export function NewPageDialog({ request, onClose }: { request: NewPageRequest; o
         onClose(created.current);
       }}
     >
-      {templates.length > 0 && (
+      {items.length > 0 && (
         <div className={styles.formRow}>
           <span className={styles.formLabel}>{t("wiki-template-field")}</span>
           <Select
             label={t("wiki-template-field")}
             value={template}
-            options={[{ id: BLANK, label: t("wiki-template-blank") }, ...templates.map((page) => ({ id: page.id, label: page.title }))]}
+            options={[
+              { id: BLANK, label: t("wiki-template-blank") },
+              ...items.map((item) => ({ id: item.name, label: item.built_in === true ? t("wiki-template-built-in", { title: item.title }) : item.title })),
+            ]}
             onChange={setTemplate}
           />
         </div>
       )}
+      {chosen !== undefined && <TemplatePreview body={chosen.body} />}
     </TitleDialog>
+  );
+}
+
+/** A template's text as it reads, placeholders still in it. */
+function TemplatePreview({ body }: { body: string }) {
+  const t = useT();
+  const rendered = useRendered([{ source: body, document_id: "template-preview" }]);
+  const html = rendered.items[0]?.html;
+  return (
+    // It scrolls, so it takes the focus: the keyboard scrolls it too.
+    <section className={styles.templatePreview} aria-label={t("wiki-template-preview")} data-template-preview="" tabIndex={0}>
+      <span className={classes("caption", styles.asideCaption)}>{t("wiki-template-preview")}</span>
+      {html !== undefined && (
+        <MarkdownReader
+          html={html}
+          compact
+          label={t("wiki-template-preview")}
+          onOpenTask={() => undefined}
+          onOpenPage={() => undefined}
+        />
+      )}
+      <p className={classes("faint", styles.small)}>{t("wiki-template-placeholders")}</p>
+    </section>
   );
 }
 

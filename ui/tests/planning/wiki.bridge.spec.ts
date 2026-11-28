@@ -38,7 +38,7 @@ test("pages from the command line: links both ways, an edit, a checkbox and a mo
   const view = page.getByRole("region", { name: /Wiki page/ });
   await expect(view.getByRole("heading", { name: "Install" })).toBeVisible();
   await expect(view.getByRole("region", { name: "Linked from" }).getByRole("button", { name: "Home" })).toBeVisible();
-  await expect(view.getByRole("region", { name: "Tasks that link here" })).toContainText("DOC-1");
+  await expect(view.getByRole("region", { name: "Related tasks" })).toContainText("DOC-1");
   await expect(view.locator('a[data-wiki="Home"]')).not.toHaveAttribute("data-missing", "");
 
   // A checkbox ticked in the reader is a new revision in the engine.

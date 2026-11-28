@@ -88,7 +88,10 @@ import {
   type TimerStatus,
   type TypeRef,
   type Via,
+  type RelatedGroup,
+  type WikiMirror,
   type WikiPage,
+  type WikiRelatedTasks,
   type WikiPageSummary,
   type Backlink,
   type Reference,
@@ -102,7 +105,8 @@ import { decodeBase64, materialize, recordedFields, sniff, textInside } from "./
 import { type FakeField, applyValues, createField, deleteField, fieldOut, fieldsFor, fieldsOf, fillRequired, findField, followField, lackingRequired, listedValues, moveMatches, moveValues, placeField, queryFields, queryName, shownFor as shownFieldFor, taskValues, updateField } from "./fields";
 import { checklistOf, escapeHtml, merge3, publicChecklist, renderFake, setChecked, unifiedDiff } from "./markdown";
 import { newProject, nextFileId, nextId, nextUuid, SAMPLE_AGENT } from "./seed";
-import { type FakeComment, type FakeFile, type FakeProject, type FakeRelation, type FakeReminder, type FakeRevision, type FakeState, type FakeStatus, type FakeTask, type FakeTimeEntry, type FakeWikiPage, type FakeWorkKind } from "./state";
+import { type FakeComment, type FakeFile, type FakeProject, type FakeRelation, type FakeReminder, type FakeRevision, type FakeState, type FakeStatus, type FakeTask, type FakeTimeEntry, type FakeWikiMirror, type FakeWikiPage, type FakeWorkKind } from "./state";
+import { BUILT_IN_TEMPLATES, fillPlaceholders, inTemplates } from "./wikiExtras";
 import { checkReadOnly, enter as enterRules } from "./rules";
 import { parseNaturalDay } from "./naturalDate";
 import { nextDay, searchAll, searchWiki, slugOf, headingsOf } from "./overview";
@@ -2544,6 +2548,96 @@ export class FakeWorkspace {
     });
   }
 
+  /** The name of a project's next version that isn't closed, for `{{version}}`. */
+  private nextVersionName(projectId: string): string | undefined {
+    const open = (this.state.versions ?? []).filter((version) => version.projectId === projectId && version.status !== "closed");
+    open.sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.rank - b.rank);
+    return open[0]?.name;
+  }
+
+  /** The keys the `{{tasks}}` macros of a page's text list, each once, in order. */
+  private macroTaskKeys(page: FakeWikiPage): string[] {
+    const project = this.state.projects.find((candidate) => candidate.id === page.projectId);
+    const lines = page.body.split(/\r\n|\r|\n/);
+    const keys: string[] = [];
+    lines.forEach((line, index) => {
+      const found = /^\s*\{\{\s*tasks(?:\s+([^{}]*?))?\s*\}\}\s*$/i.exec(line);
+      const blank = (other: string | undefined) => other === undefined || other.trim() === "";
+      if (!found || !blank(lines[index - 1]) || !blank(lines[index + 1])) {
+        return;
+      }
+      const argument = (found[1] ?? "").trim();
+      const scoped = /(^|\s)-?project:/i.test(argument) || project === undefined ? null : new Set([project, ...this.descendants(project)].map((each) => each.key));
+      const all = this.listedTasks().filter((task) => scoped === null || scoped.has(task.project));
+      try {
+        for (const key of matchingKeys(all, argument, this.queryNames(), this.archivedKeys()).slice(0, 50)) {
+          if (!keys.includes(key)) {
+            keys.push(key);
+          }
+        }
+      } catch {
+        // A query that can't be read lists nothing, as the engine's.
+      }
+    });
+    return keys;
+  }
+
+  /** The tasks connected to a page, in the engine's three groups. */
+  private relatedTasks(page: FakeWikiPage, closed: boolean): WikiRelatedTasks {
+    const listed = this.listedTasks();
+    const group = (entries: readonly { key: string; heading?: string | undefined }[]): RelatedGroup => {
+      const seen = new Set<string>();
+      const out: RelatedGroup = { items: [], total: 0, closed: 0 };
+      for (const entry of entries) {
+        const task = listed.find((candidate) => candidate.key === entry.key);
+        if (task === undefined || seen.has(task.key)) {
+          continue;
+        }
+        seen.add(task.key);
+        const done = task.status.category === "done" || task.status.category === "cancelled";
+        out.total += 1;
+        if (done) {
+          out.closed += 1;
+          if (!closed) {
+            continue;
+          }
+        }
+        out.items.push({
+          key: task.key,
+          title: task.title,
+          project: task.project,
+          status: task.status,
+          priority: task.priority,
+          ...some("due_date", task.due_date),
+          ...(done ? { closed: true } : {}),
+          ...some("heading", entry.heading),
+        });
+      }
+      return out;
+    };
+    const links = this.pageBacklinks(page).flatMap((link) => (link.task === undefined ? [] : [{ key: link.task, heading: link.heading }]));
+    const mentioned = this.pageReferences(page).flatMap((reference) => (reference.kind === "task" && reference.found && reference.task !== undefined ? [{ key: reference.task }] : []));
+    return { link_here: group(links), mentioned: group(mentioned), from_macros: group(this.macroTaskKeys(page).map((key) => ({ key }))) };
+  }
+
+  /** A project's mirror as `wiki.mirror.get` shows it. */
+  private mirrorOut(project: FakeProject): WikiMirror {
+    const mirror = (this.state.wikiMirrors ?? []).find((each) => each.projectId === project.id);
+    if (mirror === undefined) {
+      return { project: project.key, files: 0 };
+    }
+    const pages = (this.state.wiki ?? []).filter((page) => page.projectId === project.id);
+    const missing = pages.filter((page) => mirror.missing.includes(page.id)).map((page) => ({ id: page.id, slug: page.slug, title: page.title }));
+    return {
+      project: project.key,
+      folder: mirror.folder,
+      ...(mirror.twoWay ? { two_way: true } : {}),
+      synced_at: mirror.syncedAt,
+      files: pages.length,
+      ...(missing.length > 0 ? { missing } : {}),
+    };
+  }
+
   private pageBacklinks(page: FakeWikiPage): Backlink[] {
     return this.backlinksTo((link, projectId) => {
       const project = this.state.projects.find((candidate) => candidate.id === projectId);
@@ -2586,6 +2680,7 @@ export class FakeWorkspace {
       ...(include.includes("references") ? { references: this.pageReferences(page) } : {}),
       ...(include.includes("checklist") ? { checklist_items: publicChecklist(page.body) } : {}),
       ...(include.includes("files") ? { files: this.state.files.filter((file) => file.pageId === page.id && file.deletedAt === null).map((file) => this.attachment(file)) } : {}),
+      ...(include.includes("related_tasks") ? { related_tasks: this.relatedTasks(page, true) } : {}),
       ...(page.agentBrief === true ? { agent_brief: true } : {}),
       ...(page.home === true ? { home: true } : {}),
       ...(page.template === true ? { template: true } : {}),
@@ -4483,9 +4578,11 @@ export class FakeWorkspace {
       );
       return result === "empty" ? fail("invalid", "Type something to search for.", { details: { path: "text", message_id: "search-empty", args: {} } }) : result;
     },
-    "wiki.list": ({ project: ref }) => {
+    "wiki.list": ({ project: ref, templates }) => {
       const project = this.project(ref);
-      const pages = (this.state.wiki ?? []).filter((page) => page.projectId === project.id);
+      const all = (this.state.wiki ?? []).filter((page) => page.projectId === project.id);
+      const hidden = templates === true ? new Set<string>() : inTemplates(all);
+      const pages = all.filter((page) => !hidden.has(page.id));
       const ordered: FakeWikiPage[] = [];
       const visit = (parent: string | null) => {
         for (const page of pages.filter((candidate) => candidate.parentId === parent)) {
@@ -4499,7 +4596,9 @@ export class FakeWorkspace {
     "wiki.search": (input) => {
       const scope = input.project === null || input.project === undefined ? null : this.project(input.project);
       const archived = this.archivedKeys();
+      const hidden = input.templates === true ? new Set<string>() : inTemplates(this.state.wiki ?? []);
       const pages = (this.state.wiki ?? [])
+        .filter((page) => !hidden.has(page.id))
         .map((page) => ({ page, summary: this.wikiSummary(page) }))
         .filter(({ page, summary }) => (scope === null ? !archived.has(summary.project) : page.projectId === scope.id));
       const hits = searchWiki(pages, input);
@@ -4532,6 +4631,55 @@ export class FakeWorkspace {
     "wiki.references": ({ page: ref, project }) => {
       const items = this.pageReferences(this.wikiPage(ref, project));
       return { items, total: items.length };
+    },
+    "wiki.related_tasks": ({ page: ref, project, closed }) => this.relatedTasks(this.wikiPage(ref, project), closed === true),
+    "wiki.templates": ({ project: ref }) => {
+      const project = this.project(ref);
+      const own = (this.state.wiki ?? [])
+        .filter((page) => page.projectId === project.id && page.template === true)
+        .sort((a, b) => fold(a.title).localeCompare(fold(b.title)))
+        .map((page) => ({ name: page.id, title: page.title, page: { id: page.id, slug: page.slug, title: page.title }, body: page.body }));
+      const items = [...own, ...BUILT_IN_TEMPLATES.map((each) => ({ name: each.name, title: each.title, built_in: true, body: each.body }))];
+      return { items, total: items.length };
+    },
+    "wiki.mirror.get": ({ project: ref }) => this.mirrorOut(this.project(ref)),
+    "wiki.mirror.update": ({ project: ref, to, two_way }) => {
+      const project = this.wikiWritable(ref);
+      const mirrors = (this.state.wikiMirrors ??= []);
+      const had = mirrors.find((each) => each.projectId === project.id);
+      const folder = to?.trim() ?? had?.folder;
+      if (folder === undefined || folder === "") {
+        fail("invalid", "Name the folder to mirror the wiki to.", { details: { path: "to", message_id: "wiki-mirror-folder-needed", args: { path: "" } } });
+      }
+      const next: FakeWikiMirror = { projectId: project.id, folder, twoWay: two_way === true, syncedAt: this.today().toISOString(), missing: had?.folder === folder ? had.missing : [] };
+      this.state.wikiMirrors = [...mirrors.filter((each) => each !== had), next];
+      const written = had?.folder === folder ? 0 : (this.state.wiki ?? []).filter((page) => page.projectId === project.id).length;
+      return { output: { mirror: this.mirrorOut(project), written, removed: 0 }, changes: [{ entity: "wiki_mirror", id: project.id, fields: ["record"], project: project.key }] };
+    },
+    "wiki.mirror.remove": ({ project: ref }) => {
+      const project = this.project(ref);
+      this.state.wikiMirrors = (this.state.wikiMirrors ?? []).filter((each) => each.projectId !== project.id);
+      return { output: this.mirrorOut(project), changes: [{ entity: "wiki_mirror", id: project.id, fields: ["record"], project: project.key }] };
+    },
+    "wiki.sync": ({ project: ref, delete_missing, restore_missing }) => {
+      const project = this.project(ref);
+      const mirror = (this.state.wikiMirrors ?? []).find((each) => each.projectId === project.id);
+      if (mirror === undefined) {
+        fail("not_found", `Project ${project.key}'s wiki isn't mirrored to a folder.`, { details: { message_id: "wiki-mirror-none", args: { project: project.key } } });
+      }
+      const gone = (this.state.wiki ?? []).filter((page) => mirror.missing.includes(page.id));
+      const trashed = delete_missing === true ? gone.map((page) => ({ id: page.id, slug: page.slug, title: page.title })) : [];
+      if (delete_missing === true) {
+        this.state.wiki = (this.state.wiki ?? []).filter((page) => !mirror.missing.includes(page.id));
+      }
+      if (delete_missing === true || restore_missing === true) {
+        mirror.missing = [];
+      }
+      mirror.syncedAt = this.today().toISOString();
+      return {
+        output: { mirror: this.mirrorOut(project), written: restore_missing === true ? gone.length : 0, removed: 0, ...(trashed.length > 0 ? { trashed } : {}) },
+        changes: [{ entity: "wiki_mirror", id: project.id, fields: ["synced_at"], project: project.key }, ...trashed.map((page) => ({ entity: "wiki_page", id: page.id, fields: ["trashed"], project: project.key }))],
+      };
     },
     "task.backlinks": ({ key }) => {
       const task = this.task(key);
@@ -4806,10 +4954,15 @@ export class FakeWorkspace {
         fail("invalid", "Give either a text or a template to start from, not both.", { details: { path: "template", message_id: "wiki-template-and-body", args: {} } });
       }
       const source = template === null || template === undefined ? undefined : ((this.state.wiki ?? []).find((candidate) => candidate.id === template && candidate.projectId === project.id) ?? this.linkedPage(project, template));
-      if (template !== null && template !== undefined && source === undefined) {
-        fail("not_found", `There is no page “${template}” to start from.`, { details: { field: "template", message_id: "wiki-template-not-found", args: { page: template } } });
+      const builtIn = template === null || template === undefined || source !== undefined ? undefined : BUILT_IN_TEMPLATES.find((each) => each.name === template.trim().toLowerCase());
+      if (template !== null && template !== undefined && source === undefined && builtIn === undefined) {
+        fail("not_found", `There is no page or template “${template}” to start from.`, { details: { field: "template", message_id: "wiki-template-not-found", args: { page: template } } });
       }
-      const body = source?.body ?? given;
+      const templateText = source?.body ?? builtIn?.body;
+      const body =
+        templateText === undefined
+          ? given
+          : fillPlaceholders(templateText, { date: localDay(this.today()), title: title.trim(), project: project.name, version: this.nextVersionName(project.id) });
       const pages = (this.state.wiki ??= []);
       const trimmed = title.trim();
       if (trimmed === "") {
