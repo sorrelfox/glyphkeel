@@ -111,7 +111,9 @@ pub(crate) fn check_format(f: &CsvFormat) -> Result<(), Failure> {
     Ok(())
 }
 
-/// Reads at most [`MAX_BYTES`] of the file.
+/// Reads at most [`MAX_BYTES`] of the file. An encrypted export (a CSV
+/// file an encrypted workspace saved) is opened with a passphrase this
+/// program knows; without one, the error asks for it.
 fn read_file(path: &std::path::Path) -> Result<Vec<u8>, OpError> {
     let unreadable = |e: std::io::Error| {
         messages::invalid_at("path", "csv-unreadable", &[("detail", e.to_string())])
@@ -127,12 +129,12 @@ fn read_file(path: &std::path::Path) -> Result<Vec<u8>, OpError> {
             &[("max", (MAX_BYTES >> 20).to_string())],
         )
     };
-    if meta.len() > MAX_BYTES {
+    let content = super::single_file::open(path)?;
+    if content.len().map_err(unreadable)? > MAX_BYTES {
         return Err(too_large());
     }
     let mut bytes = Vec::new();
-    std::fs::File::open(path)
-        .map_err(unreadable)?
+    content
         .take(MAX_BYTES + 1)
         .read_to_end(&mut bytes)
         .map_err(unreadable)?;

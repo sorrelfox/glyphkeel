@@ -234,7 +234,8 @@ encryption, which covers everything.
 - **What is encrypted:** the database (tasks, wiki pages, comments, history,
   settings), the attached files and their thumbnails, exports into the
   workspace's `exports` folder (and, unless you turn it off, exports you
-  save elsewhere as a `.zip` file), and the backups with their files.
+  save elsewhere: a `.zip` file, and the CSV, JSON and picture files the
+  window saves), and the backups with their files.
 - **Attached files.** Each file is encrypted with ChaCha20-Poly1305 in
   chunks of 64 KiB, behind a versioned header. Each file has a key of its
   own, derived with HKDF-SHA256 from the workspace's file key and a random
@@ -250,8 +251,15 @@ encryption, which covers everything.
   way, with a key derived from the workspace's passphrase (PBKDF2-HMAC-SHA512,
   256 000 rounds, random salt): it opens in Glyphkeel on any computer with
   that passphrase, and nowhere else. An export to a folder is never
-  encrypted. Exports the window saves itself (a list as CSV or JSON, the
-  Gantt chart as a picture) are not encrypted.
+  encrypted. Exports the window saves itself (a list as CSV or JSON, a
+  report as CSV, the Gantt chart as a picture) are handed to the app, which
+  encrypts them the same way, as one encrypted file whose name ends in
+  `.encrypted`, unless the person turns
+  **Encrypt this export** off for that export; the page never writes a
+  file. When the app doesn't know the passphrase, an export is encrypted
+  with the workspace's file key instead and opens only where that
+  workspace is open. `glyphkeel decrypt-export` writes a plain copy, to a
+  new file or to standard output, only when asked.
 - **Opening a file in another program** needs a plain copy. For an encrypted
   workspace it goes to a private folder (only your account may enter it; on
   Linux in the per-user runtime folder, which lives in memory). The folder
@@ -264,7 +272,9 @@ encryption, which covers everything.
   the workspace was encrypted is held back and its file removed
   ([Calendar feeds](guide/calendar-feeds.md#encrypted-workspaces)).
 - **What isn't:** the settings files, copies other programs keep, calendar
-  feeds, and exports to a folder. Encrypting a workspace writes new files and removes
+  feeds, the wiki kept in a folder (written only after you confirm plain
+  files), printouts, exports to a folder, and exports for which you turned
+  encryption off. Encrypting a workspace writes new files and removes
   the old ones, but the old blocks may stay on the disk, above all on SSDs;
   disk encryption covers them.
 - **The passphrase is never stored.** Each program keeps it in memory while

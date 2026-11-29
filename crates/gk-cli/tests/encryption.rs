@@ -230,3 +230,129 @@ fn an_empty_passphrase_is_refused() {
         Encryption::Plain
     );
 }
+
+/// A CSV file an encrypted workspace saved, sealed with its passphrase.
+fn sealed_csv(path: &Path, content: &[u8]) {
+    let file = std::fs::File::create(path).unwrap();
+    let passphrase = gk_store::Passphrase::new(PASSPHRASE).unwrap();
+    let mut sealed = gk_store::SealWriter::with_passphrase(file, &passphrase).unwrap();
+    sealed.write_all(content).unwrap();
+    sealed.finish().unwrap();
+}
+
+#[test]
+fn an_encrypted_export_opens_with_its_passphrase_and_imports_as_csv() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let content = b"Title,Priority\nQuarterly salary review,High\n";
+    let sealed = home.join("tasks.csv.encrypted");
+    sealed_csv(&sealed, content);
+    let on_disk = std::fs::read(&sealed).unwrap();
+    assert!(on_disk.starts_with(gk_store::SEALED_MAGIC));
+    assert!(!on_disk.windows(6).any(|w| w == b"salary"));
+    let s = sealed.to_str().unwrap();
+    let right = [("GLYPHKEEL_PASSPHRASE", PASSPHRASE)];
+    let wrong = [("GLYPHKEEL_PASSPHRASE", "not the passphrase")];
+
+    // To a new file, with the passphrase from the environment.
+    let copy = home.join("plain.csv");
+    let c = copy.to_str().unwrap();
+    let out = run(
+        home,
+        &right,
+        &["--json", "decrypt-export", s, "--output", c],
+    );
+    assert_eq!(code(&out), 0, "{}", stderr(&out));
+    assert_eq!(std::fs::read(&copy).unwrap(), content);
+    let done: Value = serde_json::from_str(&stdout(&out)).unwrap();
+    assert_eq!(done["size"], content.len());
+    // An existing file is never replaced.
+    let again = run(home, &right, &["decrypt-export", s, "--output", c]);
+    assert_eq!(code(&again), 1, "{}", stderr(&again));
+    assert!(
+        stderr(&again).contains("exists already"),
+        "{}",
+        stderr(&again)
+    );
+    // Without --output: the name without ".encrypted", never replacing it.
+    let out = run(home, &right, &["decrypt-export", s]);
+    assert_eq!(code(&out), 0, "{}", stderr(&out));
+    assert_eq!(std::fs::read(home.join("tasks.csv")).unwrap(), content);
+    assert!(stdout(&out).contains("tasks.csv"), "{}", stdout(&out));
+    let out = run(home, &right, &["decrypt-export", s]);
+    assert_eq!(code(&out), 1, "{}", stderr(&out));
+    // To standard output with "-", when it is not a terminal.
+    let out = run(home, &right, &["decrypt-export", s, "--output", "-"]);
+    assert_eq!(code(&out), 0, "{}", stderr(&out));
+    assert_eq!(out.stdout, content);
+    // A wrong passphrase, or none, fails clearly and writes nothing.
+    let other = home.join("other.csv");
+    let o = other.to_str().unwrap();
+    for env in [&wrong[..], &[][..]] {
+        let out = run(home, env, &["decrypt-export", s, "--output", o]);
+        assert_eq!(code(&out), 3, "{}", stderr(&out));
+        assert!(
+            stderr(&out).contains("is an encrypted export"),
+            "{}",
+            stderr(&out)
+        );
+        assert!(!other.exists());
+    }
+    // A plain file is not an encrypted export.
+    let out = run(home, &right, &["decrypt-export", c, "--output", o]);
+    assert_eq!(code(&out), 1, "{}", stderr(&out));
+    assert!(stderr(&out).contains("not an encrypted export"));
+
+    // The CSV import opens it with the passphrase, and asks for it.
+    assert_eq!(code(&run(home, &[], &["workspace", "create", "Work"])), 0);
+    let w = ["--workspace", "Work"];
+    let made = run(
+        home,
+        &[],
+        &[
+            w[0], w[1], "project", "create", "--name", "Team", "--key", "TM",
+        ],
+    );
+    assert_eq!(code(&made), 0, "{}", stderr(&made));
+    let refused = run(
+        home,
+        &[],
+        &[w[0], w[1], "import", "csv", s, "--project", "TM"],
+    );
+    assert_ne!(code(&refused), 0);
+    assert!(
+        stderr(&refused).contains("is an encrypted export"),
+        "{}",
+        stderr(&refused)
+    );
+    let imported = run(
+        home,
+        &right,
+        &["--json", w[0], w[1], "import", "csv", s, "--project", "TM"],
+    );
+    assert_eq!(code(&imported), 0, "{}", stderr(&imported));
+    let task = run(home, &[], &["--json", w[0], w[1], "task", "show", "TM-1"]);
+    let task: Value = serde_json::from_str(&stdout(&task)).unwrap();
+    assert_eq!(task["items"][0]["title"], "Quarterly salary review");
+    // A sealed file without the ending imports too: the content tells.
+    let renamed = home.join("renamed.csv");
+    std::fs::copy(&sealed, &renamed).unwrap();
+    let imported = run(
+        home,
+        &right,
+        &[
+            "--json",
+            w[0],
+            w[1],
+            "import",
+            "csv",
+            renamed.to_str().unwrap(),
+            "--project",
+            "TM",
+        ],
+    );
+    assert_eq!(code(&imported), 0, "{}", stderr(&imported));
+    let task = run(home, &[], &["--json", w[0], w[1], "task", "show", "TM-2"]);
+    let task: Value = serde_json::from_str(&stdout(&task)).unwrap();
+    assert_eq!(task["items"][0]["title"], "Quarterly salary review");
+}

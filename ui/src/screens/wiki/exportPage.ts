@@ -8,7 +8,7 @@ import { useT } from "../../i18n/I18n";
 import { exportWikiPage } from "../../ipc/transfer";
 
 /** What to export: a page, alone or with the pages inside it, or a project's whole wiki; as web pages when `html`. */
-export type ExportTarget = ({ page: Pick<WikiPageRef, "id" | "slug">; subpages: boolean } | { project: string }) & { html?: boolean };
+export type ExportTarget = ({ page: Pick<WikiPageRef, "id" | "slug">; subpages: boolean } | { project: string }) & { html?: boolean; encrypt?: boolean };
 
 /**
  * Exports a page, alone or with the pages inside it, or a whole wiki, as
@@ -27,7 +27,7 @@ export function useExportPage(): (target: ExportTarget) => void {
         : // Fluent isolates placeables with invisible marks, which don't belong in a file name.
           { project: target.project, name: `${t("wiki-export-file", { project: target.project.toLowerCase() }).replace(/[⁨⁩]/g, "")}.zip` };
     const html = target.html === true;
-    exportWikiPage(call, { ...request, html }).then(
+    exportWikiPage(call, { ...request, html, ...(target.encrypt === undefined ? {} : { encrypt: target.encrypt }) }).then(
       (done) => {
         if (done) {
           toasts.show({ tone: "info", text: t(html ? "wiki-exported-html" : "wiki-exported", { count: done.pages }), detail: done.path });

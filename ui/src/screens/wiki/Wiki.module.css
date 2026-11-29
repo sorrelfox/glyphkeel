@@ -480,6 +480,12 @@
   inline-size: min(480px, 80vw);
 }
 
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .formRow {
   display: flex;
   flex-direction: column;

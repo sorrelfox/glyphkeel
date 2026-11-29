@@ -208,6 +208,7 @@
 .time {
   margin-inline-start: var(--gap);
 }
+
 .time input {
   inline-size: auto;
 }

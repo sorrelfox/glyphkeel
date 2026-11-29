@@ -134,6 +134,11 @@ inside**, or **The whole wiki**, as:
   files and a list of the pages. Macros show their result at the time of the
   export.
 
+In an encrypted workspace the dialog also has **Encrypt this export**, on by
+default: the `.zip` file then opens only with the workspace's passphrase
+([Encryption](encryption-and-lock.md#exports-and-imports)). Turn it off for
+files that other programs read.
+
 From the command line: `glyphkeel wiki export <page>`.
 
 ## Import

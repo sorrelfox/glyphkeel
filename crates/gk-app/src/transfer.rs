@@ -155,9 +155,14 @@ pub(crate) async fn export_archive(
 /// Exports wiki page `page` (with the pages inside it when `subpages`), or
 /// without a page the whole wiki of `project`, as Markdown files (or web
 /// pages when `html`) in a `.zip` file where the person chooses, starting
-/// with `name`. Returns the export's result, or `null` when the person
-/// cancelled.
+/// with `name`. `encrypt` asks for an encrypted `.zip` (left out: the
+/// engine's default, on for an encrypted workspace). Returns the export's
+/// result, or `null` when the person cancelled.
 #[tauri::command]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "each is one of the page's inputs"
+)]
 pub(crate) async fn export_wiki_page(
     window: WebviewWindow,
     workspace: State<'_, Arc<Workspace>>,
@@ -166,6 +171,7 @@ pub(crate) async fn export_wiki_page(
     subpages: bool,
     name: String,
     html: Option<bool>,
+    encrypt: Option<bool>,
 ) -> Result<Option<Value>, OpError> {
     let workspace = Arc::clone(&workspace);
     let mode = dialog::Mode::Export {
@@ -183,6 +189,7 @@ pub(crate) async fn export_wiki_page(
             "path": path.to_string_lossy(),
             "format": "zip",
             "text_format": if html == Some(true) { "html" } else { "markdown" },
+            "encrypt": encrypt,
         });
         workspace.call("wiki.export", input, None).map(Some)
     })
@@ -419,14 +426,20 @@ pub(crate) async fn choose_csv(
 
 /// Checks (when `input.dry_run`) or runs a CSV import of the file chosen
 /// under `token`; `input` is the operation's input without its path.
+/// `passphrase` opens an encrypted export (the error `details.passphrase =
+/// "export"` asks for it); the app keeps it in memory until it quits.
 #[tauri::command]
 pub(crate) async fn import_csv(
     workspace: State<'_, Arc<Workspace>>,
     choices: State<'_, Arc<ImportChoices>>,
     token: String,
     input: Value,
+    passphrase: Option<String>,
 ) -> Result<Value, OpError> {
     let path = choices.path(&token)?;
+    if let Some(passphrase) = passphrase.and_then(gk_store::Passphrase::new) {
+        gk_store::remember_passphrase(&passphrase);
+    }
     let Value::Object(mut input) = input else {
         return Err(crate::messages::error(
             "csv-input-not-an-object",

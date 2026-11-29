@@ -214,6 +214,16 @@ fn attached_files_and_exports_of_an_encrypted_workspace() {
     assert_eq!(err.details["message_id"], "transfer-encrypt-folder");
     let wiki = call(&engine, "wiki.export", json!({ "project": "ZZ" }));
     assert_eq!(wiki["encrypted"], true, "{wiki}");
+    assert!(sealed(Path::new(wiki["path"].as_str().unwrap())));
+    // Turned off for one export, as the wiki export dialog lets the person.
+    let plain_wiki = dir.path().join("plain-wiki.zip");
+    let wiki = call(
+        &engine,
+        "wiki.export",
+        json!({ "project": "ZZ", "path": plain_wiki.to_string_lossy(), "encrypt": false }),
+    );
+    assert!(wiki.get("encrypted").is_none(), "{wiki}");
+    assert!(!sealed(&plain_wiki));
     engine.close();
 
     // Another workspace imports it only with the passphrase.

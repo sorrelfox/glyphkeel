@@ -101,21 +101,52 @@ copy…** writes a plain copy where you choose.
   write there).
 - **Exports you save elsewhere**: the export dialog has **Encrypt this
   export**, on by default. An encrypted export is one `.zip` file; to
-  export to a folder, turn it off. Wiki pages exported as a `.zip` file are
-  encrypted the same way. On the command line use `--encrypt false` to
-  write a plain archive.
+  export to a folder, turn it off. The wiki's export dialog has the same
+  checkbox for pages exported as a `.zip` file. On the command line use
+  `--encrypt false` to write a plain archive.
+- **Exports the window makes itself** (a list as CSV or JSON, a time or
+  flow report as CSV, the Gantt chart as a picture) follow the same rule:
+  before the save dialog, Glyphkeel asks with **Encrypt this export**, on
+  by default. An encrypted file's name ends in `.encrypted`
+  (`list.csv.encrypted`, `gantt.png.encrypted`), so a spreadsheet or image
+  viewer never takes it for the file itself; Glyphkeel adds the ending if
+  you remove it in the save dialog. In a plain workspace these exports are
+  saved at once, as before. (Archive exports keep their `.zip` name.)
 - An encrypted export opens only in Glyphkeel, with the passphrase the
   workspace had when it was exported, on any computer.
 - **Importing** one asks for that passphrase: the app shows a field for
   it; the command line asks on the terminal, or uses
   `GLYPHKEEL_PASSPHRASE`; an agent server uses `GLYPHKEEL_PASSPHRASE`, or
-  the passphrase of the workspace it has open.
-- Exports the window makes itself (a list as CSV or JSON, the Gantt chart as
-  a picture) are not encrypted.
+  the passphrase of the workspace it has open. This includes an encrypted
+  CSV file in **Import from CSV**, with or without the `.encrypted` ending.
+- **A plain copy of an encrypted export**, for another program, comes from
+  `glyphkeel decrypt-export`. It asks for the passphrase (or uses
+  `GLYPHKEEL_PASSPHRASE`) and writes a new file: the export's name without
+  `.encrypted`, or the file you name with `--output` (`--output -` writes
+  to standard output). It never replaces a file that exists.
+
+  ```sh
+  glyphkeel decrypt-export tasks.csv.encrypted          # writes tasks.csv
+  glyphkeel decrypt-export home.zip --output home-plain.zip
+  ```
+
+  A wrong passphrase writes nothing. The plain copy is not encrypted:
+  anyone who can read it sees its content.
+- In a browser (the development build), only plain exports can be
+  downloaded: the browser can't encrypt them.
 
 ## What isn't encrypted
 
-- **Exports to a folder**, and the exports the window makes itself.
+- **Exports to a folder**, and any export for which you turned
+  **Encrypt this export** off.
+- **The wiki kept in a folder** (Keep the wiki in a folder), which an
+  encrypted workspace writes only after you confirm **Write the pages as
+  plain files anyway**.
+- **Calendar feeds**, which show task titles only if you allow it
+  ([Calendar feeds](calendar-feeds.md#encrypted-workspaces)).
+- **A printout**, and a PDF saved from the system's print dialog.
+- **Plain copies** you make: **Save a copy…** of an attached file, and
+  `glyphkeel decrypt-export`.
 - **The settings files** of the app and the command line.
 - **Copies another program keeps**, such as an editor that opened an
   attachment.

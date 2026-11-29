@@ -25,7 +25,7 @@ import { formatDuration } from "../../data/duration";
 import { useDurationUnits } from "../../data/time";
 import { type CustomField, type ListedTask, type ListGroup, type ListLayout, type QueryChip, type QueryProblem, type SavedView } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
-import { saveExport } from "../../ipc/exportFile";
+import { useSaveExport } from "../safety/SaveExport";
 import { useStatus, useTimerTask } from "../../shell/context";
 import { isoDay } from "../board/model";
 import { BulkBar } from "./BulkBar";
@@ -92,6 +92,7 @@ function LoadedList({ project, views, layout, openTask, onOpen, initialQuery }: 
   const t = useT();
   const call = useCall();
   const toasts = useToasts();
+  const saveFile = useSaveExport();
   const units = useDurationUnits();
   const problemText = useProblemText();
   const workspaceWide = project === undefined;
@@ -318,7 +319,7 @@ function LoadedList({ project, views, layout, openTask, onOpen, initialQuery }: 
     allRows(call, scope)
       .then((tasks: ListedTask[]) => {
         const contents = format === "csv" ? toCsv(tasks, units, customFields.map((field) => field.query_name)) : toJson(tasks, scope);
-        return saveExport(exportName(active?.name, isoDay(new Date()), format), contents, format === "csv" ? "text/csv" : "application/json").then((done) => {
+        return saveFile.save(exportName(active?.name, isoDay(new Date()), format), contents, format === "csv" ? "text/csv" : "application/json").then((done) => {
           if (done) {
             toasts.show({ tone: "info", text: t("list-exported", { count: tasks.length }) });
           }
@@ -605,6 +606,7 @@ function LoadedList({ project, views, layout, openTask, onOpen, initialQuery }: 
           />
         )}
         {viewCommands.dialog}
+        {saveFile.dialog}
       </div>
     </CellContext>
   );
