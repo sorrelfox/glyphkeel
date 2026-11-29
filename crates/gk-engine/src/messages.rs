@@ -29,8 +29,11 @@ pub struct Messages {
     translations: &'static [(&'static str, &'static str)],
 }
 
+/// The Russian messages.
+pub const MESSAGES_FTL_RU: &str = include_str!("../i18n/ru/engine.ftl");
+
 /// The engine's own messages.
-pub const ENGINE: Messages = Messages::new(MESSAGES_FTL);
+pub const ENGINE: Messages = Messages::with_translations(MESSAGES_FTL, &[("ru", MESSAGES_FTL_RU)]);
 
 /// A value for a message's placeable.
 #[derive(Debug, Clone, PartialEq, Eq)]

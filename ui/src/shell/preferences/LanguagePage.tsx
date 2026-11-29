@@ -18,6 +18,12 @@ function languageName(tag: string, locale: string): string {
   }
 }
 
+/** A language's name in that language («Русский»), so that each person finds their own whatever the interface shows. */
+function ownName(tag: string): string {
+  const name = languageName(tag, tag);
+  return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
+}
+
 /**
  * The language of the interface: the system's, or one chosen here. It
  * applies at once. Dates and numbers keep the formats of the system's
@@ -31,7 +37,7 @@ export function LanguagePage() {
   const name = (tag: string) => (tag === PSEUDO_LOCALE ? t("preferences-language-pseudo") : languageName(tag, locale));
   const options = [
     { id: SYSTEM_LANGUAGE, label: t("preferences-language-system", { language: name(messageLanguage(locale)) }) },
-    ...choosableLanguages().map((tag) => ({ id: tag, label: name(tag) })),
+    ...choosableLanguages().map((tag) => ({ id: tag, label: tag === PSEUDO_LOCALE ? name(tag) : ownName(tag) })),
   ];
   return (
     <Group title={t("preferences-language-group")}>

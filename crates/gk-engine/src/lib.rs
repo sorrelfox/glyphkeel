@@ -40,7 +40,9 @@ pub use engine::{Engine, EngineConfig, Role, SessionStart};
 pub use failure::{Failure, store_error};
 pub use file_text::FileIndexTurn;
 pub use jobs::JobsReport;
-pub use messages::{Arg as MessageArg, ENGINE as ENGINE_MESSAGES, MESSAGES_FTL, Messages};
+pub use messages::{
+    Arg as MessageArg, ENGINE as ENGINE_MESSAGES, MESSAGES_FTL, MESSAGES_FTL_RU, Messages,
+};
 pub use registry::{Env, QueryCtx, Registry};
 pub use time::{
     Clock, ZoneChoice, check_time_zone, personal_time_zone, rfc3339, system_clock, time_zones,
