@@ -32,17 +32,20 @@ pub enum TrashKind {
     TimeEntry,
     /// A wiki page, with the pages inside it.
     WikiPage,
+    /// An earlier version of an attached file.
+    FileVersion,
 }
 
 impl TrashKind {
     /// Every kind, in the order the trash lists them when sorted by kind.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Project,
         Self::Task,
         Self::Comment,
         Self::File,
         Self::TimeEntry,
         Self::WikiPage,
+        Self::FileVersion,
     ];
 
     /// The name used in inputs and outputs.
@@ -55,6 +58,7 @@ impl TrashKind {
             Self::File => "file",
             Self::TimeEntry => "time_entry",
             Self::WikiPage => "wiki_page",
+            Self::FileVersion => "file_version",
         }
     }
 }
@@ -82,9 +86,12 @@ pub struct TrashEntry {
     /// For a time entry: its minutes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub minutes: Option<u32>,
-    /// For a file: its size in bytes.
+    /// For a file or a file's version: its size in bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<u64>,
+    /// For a file's version: its number; the title is the file's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<u32>,
     /// When it was deleted (RFC 3339, UTC).
     pub deleted_at: String,
     /// Who deleted it, when history knows.

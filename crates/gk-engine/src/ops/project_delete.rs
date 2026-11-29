@@ -140,8 +140,9 @@ fn collect_files(
     owner: Id,
     files: &mut Vec<String>,
 ) -> Result<u64, Failure> {
-    let mut stmt = tx
-        .prepare_cached("SELECT sha256 FROM attachments WHERE owner_kind = ?1 AND owner_id = ?2")?;
+    // Earlier versions too: their rows go with the attachments.
+    let mut stmt =
+        tx.prepare_cached(&super::file::blobs_sql("owner_kind = ?1 AND owner_id = ?2"))?;
     let shas = stmt
         .query_map(params![kind, b(owner)], |r| r.get::<_, String>(0))?
         .collect::<Result<Vec<_>, _>>()?;

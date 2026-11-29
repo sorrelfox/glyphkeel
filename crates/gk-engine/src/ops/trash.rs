@@ -45,7 +45,7 @@ use serde_json::{Value, json};
 use super::comment::actor;
 use super::fields::{PROJECT, TASK, WIKI};
 use super::lookup::{self, b, id_at, opt_id_at};
-use super::{comment, desc, file, links, project_delete, settings, time, wiki};
+use super::{comment, desc, file, file_version, links, project_delete, settings, time, wiki};
 use crate::context::Context;
 use crate::failure::Failure;
 use crate::messages;
@@ -560,6 +560,7 @@ const fn kind_table(kind: TrashKind) -> &'static str {
         TrashKind::File => "attachments",
         TrashKind::TimeEntry => "time_entries",
         TrashKind::WikiPage => "wiki_pages",
+        TrashKind::FileVersion => "attachment_versions",
     }
 }
 
@@ -570,6 +571,7 @@ fn kind_of(text: &str) -> TrashKind {
         "file" => TrashKind::File,
         "time_entry" => TrashKind::TimeEntry,
         "wiki_page" => TrashKind::WikiPage,
+        "file_version" => TrashKind::FileVersion,
         _ => TrashKind::Task,
     }
 }
@@ -603,6 +605,16 @@ SELECT 'file', a.id, a.deleted_at,
          ELSE a.owner_id END
   FROM attachments a
  WHERE a.deleted_at IS NOT NULL
+UNION ALL
+SELECT 'file_version', v.id, v.deleted_at,
+       CASE a.owner_kind
+         WHEN 'task' THEN (SELECT project_id FROM tasks WHERE id = a.owner_id)
+         WHEN 'comment' THEN (SELECT t.project_id FROM comments c JOIN tasks t ON t.id = c.task_id
+                               WHERE c.id = a.owner_id)
+         WHEN 'wiki_page' THEN (SELECT project_id FROM wiki_pages WHERE id = a.owner_id)
+         ELSE a.owner_id END
+  FROM attachment_versions v JOIN attachments a ON a.id = v.attachment_id
+ WHERE v.deleted_at IS NOT NULL
 UNION ALL
 SELECT 'time_entry', e.id, e.deleted_at, t.project_id
   FROM time_entries e JOIN tasks t ON t.id = e.task_id
@@ -753,6 +765,7 @@ pub(crate) fn entry(tx: &Transaction<'_>, found: &Found, days: u32) -> Result<Tr
         task: None,
         minutes: None,
         size: None,
+        version: None,
         deleted_at: rfc3339(found.deleted_at),
         deleted_by: None,
         purge_at: rfc3339(found.deleted_at + i64::from(days) * DAY_MS),
@@ -820,13 +833,20 @@ pub(crate) fn entry(tx: &Transaction<'_>, found: &Found, days: u32) -> Result<Tr
             e.task = Some(key);
             e.project = Some(project);
         }
-        TrashKind::File => {
-            let (name, size, kind, owner): (String, i64, String, Vec<u8>) = tx.query_row(
-                "SELECT file_name, size, owner_kind, owner_id FROM attachments WHERE id = ?1",
-                [b(id)],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )?;
+        TrashKind::File | TrashKind::FileVersion => {
+            let sql = if found.kind == TrashKind::File {
+                "SELECT file_name, size, owner_kind, owner_id, NULL FROM attachments WHERE id = ?1"
+            } else {
+                "SELECT a.file_name, v.size, a.owner_kind, a.owner_id, v.number
+                   FROM attachment_versions v JOIN attachments a ON a.id = v.attachment_id
+                  WHERE v.id = ?1"
+            };
+            let (name, size, kind, owner, number): (String, i64, String, Vec<u8>, Option<i64>) = tx
+                .query_row(sql, [b(id)], |r| {
+                    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+                })?;
             e.title = name;
+            e.version = number.and_then(|n| u32::try_from(n).ok());
             e.size = Some(u64::try_from(size).unwrap_or(0));
             let task = match kind.as_str() {
                 "task" => Some(owner.clone()),
@@ -1019,12 +1039,29 @@ fn ensure_home(tx: &Transaction<'_>, found: &Found) -> Result<(), Failure> {
                     .map_err(|e| Failure::Store(StoreError::Corrupt(e.to_string())))?,
             )?)
         }
-        TrashKind::File => {
-            let (kind, owner): (String, Vec<u8>) = tx.query_row(
-                "SELECT owner_kind, owner_id FROM attachments WHERE id = ?1",
-                [b(id)],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )?;
+        TrashKind::File | TrashKind::FileVersion => {
+            if found.kind == TrashKind::FileVersion {
+                // Its file must be out of the trash first.
+                let (name, live): (String, bool) = tx.query_row(
+                    "SELECT a.file_name, a.deleted_at IS NULL
+                       FROM attachment_versions v JOIN attachments a ON a.id = v.attachment_id
+                      WHERE v.id = ?1",
+                    [b(id)],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )?;
+                if !live {
+                    return Err(first("trash-restore-file-first", Some(name)));
+                }
+            }
+            let sql = if found.kind == TrashKind::File {
+                "SELECT owner_kind, owner_id FROM attachments WHERE id = ?1"
+            } else {
+                "SELECT a.owner_kind, a.owner_id
+                   FROM attachment_versions v JOIN attachments a ON a.id = v.attachment_id
+                  WHERE v.id = ?1"
+            };
+            let (kind, owner): (String, Vec<u8>) =
+                tx.query_row(sql, [b(id)], |r| Ok((r.get(0)?, r.get(1)?)))?;
             let live: bool = match kind.as_str() {
                 "task" => live_task(owner.clone())?,
                 "comment" => tx
@@ -1160,6 +1197,11 @@ fn restore_one(w: &mut WriteCtx<'_>, found: &Found) -> Result<u64, Failure> {
             file::set_live(w, id, project, TRASHED, None)?;
             n += 1;
         }
+        TrashKind::FileVersion => {
+            let project = item_project(w.tx(), found)?;
+            file_version::set_live(w, id, project, TRASHED, None)?;
+            n += 1;
+        }
         TrashKind::TimeEntry => {
             let project = item_project(w.tx(), found)?;
             time::set_live(w, id, project, TRASHED, None)?;
@@ -1170,6 +1212,19 @@ fn restore_one(w: &mut WriteCtx<'_>, found: &Found) -> Result<u64, Failure> {
 }
 
 fn item_project(tx: &Transaction<'_>, found: &Found) -> Result<Option<Id>, Failure> {
+    if found.kind == TrashKind::FileVersion {
+        let attachment: Option<Id> = tx
+            .query_row(
+                "SELECT attachment_id FROM attachment_versions WHERE id = ?1",
+                [b(found.id)],
+                |r| id_at(r, 0),
+            )
+            .optional()?;
+        return match attachment {
+            Some(a) => Ok(Some(file::owner_of(tx, a)?.project)),
+            None => Ok(None),
+        };
+    }
     let sql = match found.kind {
         TrashKind::Comment => {
             "SELECT t.project_id FROM comments c JOIN tasks t ON t.id = c.task_id WHERE c.id = ?1"
@@ -1197,7 +1252,7 @@ pub(crate) struct Purged {
 
 /// Replaces the values of every history row about `ids` with a purged
 /// marker: who and when stay, what is gone.
-fn scrub(w: &WriteCtx<'_>, ids: &[Id]) -> Result<(), Failure> {
+pub(crate) fn scrub(w: &WriteCtx<'_>, ids: &[Id]) -> Result<(), Failure> {
     let mut stmt = w.tx().prepare_cached(
         "UPDATE activity SET changes = '{\"fields\":{},\"purged\":true}', inverse = NULL
           WHERE entity_id = ?1",
@@ -1303,7 +1358,7 @@ fn purge_comment(w: &WriteCtx<'_>, id: Id, files: &mut Vec<String>) -> Result<()
     )?;
     collect(
         tx,
-        "SELECT sha256 FROM attachments WHERE owner_kind = 'comment' AND owner_id = ?1",
+        &file::blobs_sql("owner_kind = 'comment' AND owner_id = ?1"),
         id,
         files,
     )?;
@@ -1331,13 +1386,14 @@ fn purge_comment(w: &WriteCtx<'_>, id: Id, files: &mut Vec<String>) -> Result<()
 
 fn purge_file(w: &WriteCtx<'_>, id: Id, files: &mut Vec<String>) -> Result<(), Failure> {
     let tx = w.tx();
-    collect(
+    collect(tx, &file::blobs_sql("id = ?1"), id, files)?;
+    let mut gone = vec![id];
+    gone.extend(ids_of(
         tx,
-        "SELECT sha256 FROM attachments WHERE id = ?1",
+        "SELECT id FROM attachment_versions WHERE attachment_id = ?1",
         id,
-        files,
-    )?;
-    scrub(w, &[id])?;
+    )?);
+    scrub(w, &gone)?;
     tx.execute(
         "DELETE FROM search_docs WHERE kind = 'file' AND entity_id = ?1",
         [b(id)],
@@ -1371,7 +1427,7 @@ fn purge_page_tree(w: &WriteCtx<'_>, root: Id, files: &mut Vec<String>) -> Resul
         )?;
         collect(
             tx,
-            "SELECT sha256 FROM attachments WHERE owner_kind = 'wiki_page' AND owner_id = ?1",
+            &file::blobs_sql("owner_kind = 'wiki_page' AND owner_id = ?1"),
             *p,
             files,
         )?;
@@ -1436,6 +1492,11 @@ fn purge_one(
         TrashKind::File => {
             purge_file(w, id, &mut files)?;
             (file::ENTITY, None, 1, None)
+        }
+        TrashKind::FileVersion => {
+            let project = item_project(w.tx(), found)?;
+            out.unused_files.extend(file_version::purge(w, id)?);
+            (file_version::ENTITY, project, 1, None)
         }
         TrashKind::TimeEntry => {
             let project = item_project(w.tx(), found)?;
@@ -1502,12 +1563,13 @@ fn purge_found(
     expired: bool,
     out: &mut Purged,
 ) -> Result<TrashChange, Failure> {
-    // Items first, then the tasks and pages that may hold them, projects
-    // last: an entry inside one purged earlier is skipped.
+    // Versions first, then items, then the tasks and pages that may hold
+    // them, projects last: an entry inside one purged earlier is skipped.
     let order = |k: TrashKind| match k {
-        TrashKind::Comment | TrashKind::File | TrashKind::TimeEntry => 0,
-        TrashKind::Task | TrashKind::WikiPage => 1,
-        TrashKind::Project => 2,
+        TrashKind::FileVersion => 0,
+        TrashKind::Comment | TrashKind::File | TrashKind::TimeEntry => 1,
+        TrashKind::Task | TrashKind::WikiPage => 2,
+        TrashKind::Project => 3,
     };
     roots.sort_by_key(|f| order(f.kind));
     let mut items = Vec::new();

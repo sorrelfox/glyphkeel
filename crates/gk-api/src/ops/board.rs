@@ -192,6 +192,9 @@ pub struct CardCover {
     /// Its height in pixels, when known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<u32>,
+    /// The number of its current version; left out for the first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<u32>,
 }
 
 /// One card.

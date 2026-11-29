@@ -192,6 +192,14 @@ preferences-safe-rendering-off-next-start = Glyphkeel draws with the graphics ca
 preferences-restart-now = Restart now
 preferences-trash = Trash
 preferences-trash-days = Keep items in the trash for
+preferences-files = Attached files
+preferences-file-versions = Versions kept of each file
+preferences-file-versions-about = A new version moves the oldest beyond this number to the trash.
+preferences-unit-versions =
+    { $count ->
+        [one] version
+       *[other] versions
+    }
 preferences-unit-hours =
     { $count ->
         [one] hour
@@ -889,6 +897,42 @@ files-use-as-cover = Use as card cover
 files-stop-cover = Stop using as card cover
 files-cover-set = { $name } is the card's cover
 files-cover-cleared = The card has no chosen cover
+files-version-short = v{ $number }
+files-versions-named = Versions of { $name }, now version { $number }
+files-versions-title = Versions of { $name }
+files-versions-open = Versions…
+files-version-current = Current
+files-version-meta = { $time }, { $size }, by { $who }
+files-version-download = Download
+files-version-download-named = Download version { $number }
+files-version-restore = Restore
+files-version-restore-named = Restore version { $number }
+files-version-delete = Delete
+files-version-delete-named = Delete version { $number } for good
+files-version-restored = Version { $number } of { $name } is current again
+files-version-deleted = Version { $number } of { $name } was deleted for good
+files-version-upload = Upload new version…
+files-version-uploaded = New version of { $name } uploaded
+files-version-unchanged = { $name } is the same as its current version; nothing changed
+files-version-pruned =
+    { $count ->
+        [one] The oldest version went to the trash.
+       *[other] The { $count } oldest versions went to the trash.
+    }
+files-versions-keep =
+    { $count ->
+        [one] Only the newest version is kept; older ones go to the trash.
+       *[other] The { $count } newest versions are kept; older ones go to the trash.
+    }
+files-same-name-title = A file of this name is attached
+files-same-name =
+    { $count ->
+        [one] “{ $name }” is attached here already. Upload it as a new version of that file, or attach it as a separate file?
+       *[other] { $count } of these files have names attached here already. Upload them as new versions, or attach them as separate files?
+    }
+files-same-name-version = New version
+files-same-name-separate = Separate file
+files-same-name-remember = Do the same for the rest of this session
 
 activity-tabs = Comments and history
 comments-title = Comments
@@ -945,6 +989,8 @@ history-comment-edited = Comment edited
 history-comment-trashed = Comment moved to the trash
 history-comment-restored = Comment restored
 history-file-attached = File attached: { $name }
+history-file-version = The current version of a file changed
+history-file-version-named = The current version of { $name } changed
 history-file-trashed = File removed
 history-file-restored = File restored
 history-link-added = Link added: { $kind } { $key }

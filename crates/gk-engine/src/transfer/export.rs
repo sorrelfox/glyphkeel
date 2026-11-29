@@ -16,10 +16,11 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::model::{
-    Activity, AgentSession, Attachment, AutomationLine, BaselineLine, BaselineTaskLine, Claim,
-    Comment, CommentRevision, Counts, DashboardLine, FolderLine, Label, Layout, Manifest,
-    ManifestProject, Modules, Project, ProjectFile, Relation, Revision, SavedView, SeriesLine,
-    Sprint, Status, Task, TaskType, TemplateLine, TimeEntry, Version, WikiPage,
+    Activity, AgentSession, Attachment, AttachmentVersion, AutomationLine, BaselineLine,
+    BaselineTaskLine, Claim, Comment, CommentRevision, Counts, DashboardLine, FolderLine, Label,
+    Layout, Manifest, ManifestProject, Modules, Project, ProjectFile, Relation, Revision,
+    SavedView, SeriesLine, Sprint, Status, Task, TaskType, TemplateLine, TimeEntry, Version,
+    WikiPage,
 };
 use super::sink::{Seal, Sink};
 use super::{FORMAT_NAME, FORMAT_VERSION, Progress, project_dir, report};
@@ -681,9 +682,11 @@ fn read_project(tx: &Transaction<'_>, id: Id, tasks_in: &HashSet<String>) -> Res
             created_at: r.get(11)?,
             deleted_at: r.get(12)?,
             deleted_group: opt_id(r, 13)?,
+            version: None,
+            versions: Vec::new(),
         })
     };
-    let files = all(
+    let mut files = all(
         tx,
         "SELECT a.id, a.owner_kind, a.owner_id, a.file_name, a.mime, a.size, a.sha256, a.width,
                 a.height, a.actor_kind, a.actor_name, a.created_at, a.deleted_at, a.deleted_group
@@ -700,6 +703,43 @@ fn read_project(tx: &Transaction<'_>, id: Id, tasks_in: &HashSet<String>) -> Res
         &pid,
         attachment,
     )?;
+    // A file's versions, when it has more than its first.
+    for f in &mut files {
+        let fid: Id = f.id.parse().unwrap_or_else(|_| Id::generate());
+        let versions = all(
+            tx,
+            "SELECT v.number, v.mime, v.size, v.sha256, v.width, v.height, v.actor_kind,
+                    v.actor_name, v.created_at, v.deleted_at, v.deleted_group,
+                    v.id IS a.version_id
+               FROM attachment_versions v JOIN attachments a ON a.id = v.attachment_id
+              WHERE v.attachment_id = ?1 ORDER BY v.number",
+            fid.as_bytes(),
+            |r| {
+                Ok((
+                    AttachmentVersion {
+                        number: u32::try_from(r.get::<_, i64>(0)?).unwrap_or(1),
+                        mime: r.get(1)?,
+                        size: u64::try_from(r.get::<_, i64>(2)?).unwrap_or(0),
+                        sha256: r.get(3)?,
+                        width: r.get(4)?,
+                        height: r.get(5)?,
+                        actor_kind: r.get(6)?,
+                        actor_name: r.get(7)?,
+                        created_at: r.get(8)?,
+                        deleted_at: r.get(9)?,
+                        deleted_group: opt_id(r, 10)?,
+                    },
+                    r.get::<_, bool>(11)?,
+                ))
+            },
+        )?;
+        let only_first = versions.len() == 1 && versions[0].0.number == 1 && versions[0].1;
+        if versions.is_empty() || only_first {
+            continue;
+        }
+        f.version = versions.iter().find(|(_, c)| *c).map(|(v, _)| v.number);
+        f.versions = versions.into_iter().map(|(v, _)| v).collect();
+    }
     let activity = all(
         tx,
         "SELECT seq, group_id, at, op, actor_kind, actor_name, via, session_id, project_id,
@@ -1113,6 +1153,11 @@ fn write_all(
         counts.attachments += p.files.len() as u64;
         counts.activity += p.activity.len() as u64;
         blobs.extend(p.files.iter().map(|a| a.sha256.clone()));
+        blobs.extend(
+            p.files
+                .iter()
+                .flat_map(|a| a.versions.iter().map(|v| v.sha256.clone())),
+        );
         manifest_projects.push(ManifestProject {
             id: p.file.project.id.clone(),
             key: key.clone(),

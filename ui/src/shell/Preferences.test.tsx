@@ -74,6 +74,8 @@ describe("the workspace in the window", () => {
     expect(await screen.findByText("Personal", { selector: "[data-testid=status-workspace] *, [data-testid=status-workspace]" })).toBeDefined();
     const trash = await screen.findByRole("spinbutton", { name: "Keep items in the trash for" });
     expect((trash as HTMLInputElement).value).toBe("30");
+    const versions = screen.getByRole("spinbutton", { name: "Versions kept of each file" });
+    expect((versions as HTMLInputElement).value).toBe("10");
     // Outside the desktop app the page can't know the folder.
     expect(screen.getByText("Shown in the desktop app")).toBeDefined();
     // The stand-in data reports the product's own version.
@@ -83,6 +85,21 @@ describe("the workspace in the window", () => {
     await waitFor(() => {
       expect(selectedDay()).toBe("Monday");
     });
+  });
+
+  it("changes how many versions of a file are kept, within 1 to 100", async () => {
+    const { engine } = setUp({ page: "workspace" });
+    const versions = await screen.findByRole("spinbutton", { name: "Versions kept of each file" });
+    fireEvent.change(versions, { target: { value: "3" } });
+    fireEvent.blur(versions);
+    await waitFor(() => {
+      expect(engine.calls.at(-1)).toEqual({ op: "settings.update", input: { file_versions_max: 3 } });
+    });
+    // Out of range: nothing is sent.
+    const sent = engine.calls.length;
+    fireEvent.change(versions, { target: { value: "500" } });
+    fireEvent.keyDown(versions, { key: "Enter" });
+    expect(engine.calls.slice(sent).filter((call) => call.op === "settings.update")).toEqual([]);
   });
 
   it("changes the working day and the timer's reminder, and keeps what is out of range", async () => {

@@ -18,7 +18,7 @@ import { useMomentFormat } from "../task/Activity";
 import styles from "./Safety.module.css";
 
 /** The kinds the filter offers, in the order people think of them. */
-export const TRASH_KINDS: readonly TrashKind[] = ["task", "project", "wiki_page", "comment", "file", "time_entry"];
+export const TRASH_KINDS: readonly TrashKind[] = ["task", "project", "wiki_page", "comment", "file", "file_version", "time_entry"];
 
 const ALL = "*";
 
@@ -185,6 +185,7 @@ function TrashRow({ entry, selected, onSelect }: { entry: TrashEntry; selected: 
         {entry.key !== undefined && <span className="key">{entry.key}</span>}
         <span className={styles.title}>{entry.title === "" ? t("trash-untitled") : entry.title}</span>
         {entry.task !== undefined && entry.kind !== "task" && <span className={classes("faint", styles.small)}>{t("trash-on-task", { key: entry.task })}</span>}
+        {entry.version !== undefined && <span className={classes("faint num", styles.small)}>{t("trash-file-version", { number: entry.version })}</span>}
         {entry.minutes !== undefined && <span className={classes("faint num", styles.small)}>{durations.format(entry.minutes)}</span>}
         {entry.size !== undefined && <span className={classes("faint num", styles.small)}>{bytes(entry.size)}</span>}
         {entry.contains > 0 && <span className={classes("faint", styles.small)}>{t("trash-contains", { count: entry.contains })}</span>}

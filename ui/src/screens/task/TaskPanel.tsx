@@ -82,7 +82,11 @@ export function TaskPanel({ taskKey, onClose, onOpenTask, mode = "docked", onOpe
   const loaded = task.data?.items[0];
   const project = useProject(loaded?.project);
   const readOnly = project.data?.state === "archived";
-  const drop = useFileDrop(taskKey, loaded !== undefined && !readOnly);
+  const drop = useFileDrop(
+    taskKey,
+    loaded !== undefined && !readOnly,
+    (loaded?.files ?? []).map((file) => file.name),
+  );
   // The open task's own keys (E, S, P, L, D, Ctrl+Enter), set by its loaded view.
   const taskKeys = useRef<((event: ReactKeyboardEvent<HTMLElement>) => void) | null>(null);
   return (
@@ -121,6 +125,7 @@ export function TaskPanel({ taskKey, onClose, onOpenTask, mode = "docked", onOpe
           {t("files-drop-here", { key: taskKey })}
         </div>
       )}
+      {drop.prompt}
     </aside>
   );
 }

@@ -129,7 +129,8 @@ fn main() -> ExitCode {
             ipc::subscribe,
             spell::spell_check,
             spell::spell_suggest,
-            files::attach_files,
+            files::choose_files,
+            files::upload_version,
             files::watch_drops,
             files::attach_drop,
             files::open_file,
@@ -191,9 +192,12 @@ fn main() -> ExitCode {
             let app = ctx.app_handle().clone();
             let method = request.method().as_str().to_owned();
             let path = request.uri().path().to_owned();
+            let query = request.uri().query().map(str::to_owned);
             tauri::async_runtime::spawn_blocking(move || {
                 let response = match app.try_state::<Arc<Workspace>>() {
-                    Some(workspace) => files::respond(&workspace, &method, &path),
+                    Some(workspace) => {
+                        files::respond_to(&workspace, &method, &path, query.as_deref())
+                    }
                     None => tauri::http::Response::builder()
                         .status(tauri::http::StatusCode::SERVICE_UNAVAILABLE)
                         .body(Vec::new())

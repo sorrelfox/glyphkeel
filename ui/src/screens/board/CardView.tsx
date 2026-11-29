@@ -103,7 +103,7 @@ function Cover({ cover }: { cover: CardCover }) {
     return null;
   }
   const data = content.data?.data_base64;
-  const source = app ? thumbnailUrl(cover.attachment) : data === undefined ? undefined : `data:${cover.mime};base64,${data}`;
+  const source = app ? thumbnailUrl(cover.attachment, cover.version ?? 1) : data === undefined ? undefined : `data:${cover.mime};base64,${data}`;
   return (
     <div ref={ref} className={styles.cover} data-cover={cover.name}>
       {source !== undefined && (seen || app) && (

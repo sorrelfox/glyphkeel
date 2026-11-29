@@ -25,12 +25,16 @@
 //! An image's thumbnail is made right after it is attached, outside the
 //! transaction; a failure there only leaves it to be made when first asked
 //! for (`file.thumbnail`).
+//!
+//! A file's versions are in [`super::file_version`]; the attachment row
+//! always holds its current version's content.
 
 use std::sync::Arc;
 
 use gk_api::ops::file::{
     Attachment, FileAttach, FileAttachInput, FileChange, FileContent, FileCover, FileCoverChange,
-    FileCoverInput, FileDelete, FileGet, FileKind, FileRead, FileRef, FileThumbnail, Thumbnail,
+    FileCoverInput, FileDelete, FileGet, FileKind, FileRead, FileReadInput, FileRef, FileThumbnail,
+    Thumbnail,
 };
 use gk_api::{ErrorCode, OpError, Operation, descriptor};
 use gk_core::Id;
@@ -61,9 +65,18 @@ pub(super) fn register(r: &mut Registry) {
         let id = find(q.tx, &input.attachment)?;
         load(q.tx, id)
     });
-    r.query::<FileRead, _>(desc::<FileRead>(), |q, input: FileRef| {
+    r.query::<FileRead, _>(desc::<FileRead>(), |q, input: FileReadInput| {
         let id = find(q.tx, &input.attachment)?;
-        read(&q.env.layout, load(q.tx, id)?)
+        let mut file = load(q.tx, id)?;
+        if let Some(number) = input.version {
+            let v = super::file_version::by_number(q.tx, id, number)?;
+            super::file_version::as_version(&mut file, &v);
+        }
+        let mut out = read(&q.env.layout, file)?;
+        if out.file.versions > 1 {
+            out.versions = super::file_version::list(q.tx, id)?;
+        }
+        Ok(out)
     });
     r.query::<FileThumbnail, _>(desc::<FileThumbnail>(), |q, input: FileRef| {
         let id = find(q.tx, &input.attachment)?;
@@ -109,6 +122,7 @@ pub(super) fn register(r: &mut Registry) {
         serde_json::from_value(output)
             .map_err(|e| messages::storage("storage-json", &[("error", e.to_string())]))
     });
+    super::file_version::register(r);
     r.command::<FileDelete, _>(desc::<FileDelete>(), |w, input: FileRef| {
         let id = find(w.tx(), &input.attachment)?;
         let owner = owner_of(w.tx(), id)?;
@@ -182,7 +196,8 @@ pub(crate) fn card_cover(
     const IMAGES: &str = "a.mime IN ('image/png', 'image/jpeg', 'image/gif', 'image/webp')";
     let chosen = tx
         .prepare_cached(&format!(
-            "SELECT a.id, a.file_name, a.mime, a.width, a.height
+            "SELECT a.id, a.file_name, a.mime, a.width, a.height,
+                    (SELECT v.number FROM attachment_versions v WHERE v.id = a.version_id)
                FROM tasks t JOIN attachments a ON a.id = t.cover_id
               WHERE t.id = ?1 AND a.owner_kind = 'task' AND a.owner_id = t.id
                 AND a.deleted_at IS NULL AND {IMAGES}"
@@ -194,7 +209,9 @@ pub(crate) fn card_cover(
     }
     Ok(tx
         .prepare_cached(&format!(
-            "SELECT a.id, a.file_name, a.mime, a.width, a.height FROM attachments a
+            "SELECT a.id, a.file_name, a.mime, a.width, a.height,
+                    (SELECT v.number FROM attachment_versions v WHERE v.id = a.version_id)
+               FROM attachments a
               WHERE a.owner_kind = 'task' AND a.owner_id = ?1 AND a.deleted_at IS NULL
                 AND {IMAGES}
               ORDER BY a.created_at, a.id LIMIT 1"
@@ -214,10 +231,11 @@ fn cover_row(r: &Row<'_>) -> gk_store::rusqlite::Result<gk_api::ops::board::Card
         mime: r.get(2)?,
         width: size(3)?,
         height: size(4)?,
+        version: size(5)?.filter(|n| *n > 1),
     })
 }
 
-fn kind(mime: &str, name: &str) -> FileKind {
+pub(crate) fn kind(mime: &str, name: &str) -> FileKind {
     match gk_core::kind_of(mime, name) {
         gk_core::FileKind::Image => FileKind::Image,
         gk_core::FileKind::Text => FileKind::Text,
@@ -227,12 +245,22 @@ fn kind(mime: &str, name: &str) -> FileKind {
 }
 
 const COLUMNS: &str = "a.id, a.file_name, a.mime, a.size, a.sha256, a.width, a.height,
-    a.owner_kind, a.owner_id, a.actor_kind, a.actor_name, a.created_at";
+    a.owner_kind, a.owner_id, a.actor_kind, a.actor_name, a.created_at,
+    (SELECT v.number FROM attachment_versions v WHERE v.id = a.version_id),
+    (SELECT count(*) FROM attachment_versions v
+      WHERE v.attachment_id = a.id AND v.deleted_at IS NULL),
+    (SELECT v.created_at FROM attachment_versions v WHERE v.id = a.version_id)";
 
 fn row(r: &Row<'_>) -> gk_store::rusqlite::Result<(Attachment, String, Id)> {
     let name: String = r.get(1)?;
     let mime: String = r.get(2)?;
     let actor_kind: String = r.get(9)?;
+    let number = r
+        .get::<_, Option<i64>>(12)?
+        .and_then(|v| u32::try_from(v).ok())
+        .unwrap_or(1);
+    let versions = u32::try_from(r.get::<_, i64>(13)?).unwrap_or(1).max(1);
+    let version_at = r.get::<_, Option<i64>>(14)?.filter(|_| number > 1);
     Ok((
         Attachment {
             id: id_at(r, 0)?.to_string(),
@@ -257,6 +285,9 @@ fn row(r: &Row<'_>) -> gk_store::rusqlite::Result<(Attachment, String, Id)> {
             },
             created_at: rfc3339(r.get(11)?),
             cover: false,
+            version: number,
+            versions,
+            version_at: version_at.map(rfc3339),
         },
         r.get(7)?,
         id_at(r, 8)?,
@@ -308,7 +339,7 @@ fn owned(
 }
 
 /// One attachment as outputs carry it, trashed or not.
-fn load(tx: &Transaction<'_>, id: Id) -> Result<Attachment, Failure> {
+pub(crate) fn load(tx: &Transaction<'_>, id: Id) -> Result<Attachment, Failure> {
     let r = tx.query_row(
         &format!("SELECT {COLUMNS} FROM attachments a WHERE a.id = ?1"),
         [b(id)],
@@ -345,7 +376,7 @@ pub(crate) fn of_page(tx: &Transaction<'_>, page: Id) -> Result<Vec<Attachment>,
 }
 
 /// The live attachment `text` names (its ID), on a live task or page.
-fn find(tx: &Transaction<'_>, text: &str) -> Result<Id, Failure> {
+pub(crate) fn find(tx: &Transaction<'_>, text: &str) -> Result<Id, Failure> {
     let missing = || {
         Failure::Op(messages::hint(
             messages::not_found("file-not-found", &[("file", text.to_owned())])
@@ -450,7 +481,7 @@ fn ensure_active(tx: &Transaction<'_>, task: Id) -> Result<(), Failure> {
 
 /// Refuses changes to the files of what `owner` names while its project
 /// is archived, or for a page, while the project's wiki is off.
-fn ensure_writable(tx: &Transaction<'_>, owner: &Owned) -> Result<(), Failure> {
+pub(crate) fn ensure_writable(tx: &Transaction<'_>, owner: &Owned) -> Result<(), Failure> {
     if let Some(task) = owner.task {
         return ensure_active(tx, task);
     }
@@ -476,6 +507,7 @@ fn read(layout: &gk_store::WorkspaceLayout, file: Attachment) -> Result<FileCont
         ))
     };
     let mut out = FileContent {
+        versions: Vec::new(),
         text: None,
         data_base64: None,
         truncated: false,
@@ -507,12 +539,12 @@ fn read(layout: &gk_store::WorkspaceLayout, file: Attachment) -> Result<FileCont
 }
 
 /// A file read, checked and stored, ready for its rows.
-struct Prepared {
-    bytes: Vec<u8>,
-    name: String,
-    mime: &'static str,
-    size: Option<(u32, u32)>,
-    sha256: String,
+pub(crate) struct Prepared {
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) name: String,
+    pub(crate) mime: &'static str,
+    pub(crate) size: Option<(u32, u32)>,
+    pub(crate) sha256: String,
 }
 
 fn limit_error(size: u64, max_mb: u32) -> OpError {
@@ -551,13 +583,32 @@ fn prepare(
             &[],
         ));
     }
+    prepare_content(
+        engine,
+        ctx,
+        input.path.as_ref(),
+        input.data_base64.as_ref(),
+        input.name.clone(),
+    )
+}
+
+/// Reads, checks and stores the content of a file to attach or to upload
+/// as a version: from `path` or from Base64 `data`, named `name` (default:
+/// the path's last part).
+pub(crate) fn prepare_content(
+    engine: &crate::engine::Engine,
+    ctx: &crate::Context,
+    path: Option<&String>,
+    data: Option<&String>,
+    name: Option<String>,
+) -> Result<Prepared, OpError> {
     let max_mb = engine
         .store()
         .read(|tx| super::settings::load(tx).map_err(Failure::from))
         .map_err(OpError::from)?
         .file_max_mb;
     let max = u64::from(max_mb) * MB;
-    let (bytes, default_name) = match (&input.path, &input.data_base64) {
+    let (bytes, default_name) = match (path, data) {
         (Some(given), None) => {
             // An agent's path was checked by the engine already; checked
             // again for callers that come here directly.
@@ -610,9 +661,7 @@ fn prepare(
     if bytes.len() as u64 > max {
         return Err(limit_error(bytes.len() as u64, max_mb));
     }
-    let raw_name = input
-        .name
-        .clone()
+    let raw_name = name
         .or(default_name)
         .ok_or_else(|| messages::invalid_at("name", "file-data-needs-name", &[]))?;
     let name = gk_core::clean_file_name(&raw_name)
@@ -637,7 +686,7 @@ fn prepare(
 /// Caches the thumbnail of a newly attached image, unless the cache has it
 /// already. A failure is only logged: the thumbnail is made again when
 /// asked for.
-fn make_thumbnail(engine: &crate::engine::Engine, prepared: &Prepared) {
+pub(crate) fn make_thumbnail(engine: &crate::engine::Engine, prepared: &Prepared) {
     cache_thumbnail(engine, &prepared.sha256, prepared.mime, &prepared.bytes);
 }
 
@@ -818,6 +867,18 @@ fn attach(
             return Err(messages::with("file-task-or-comment", &[], OpError::invalid).into());
         }
     };
+    if input.as_version
+        && let Some(existing) = same_name(w.tx(), owner_kind, owner, &p.name)?
+    {
+        let change = super::file_version::upload(w, existing, p)?;
+        return Ok(FileChange {
+            file: change.file,
+            deleted: false,
+            new_version: true,
+            unchanged: change.unchanged,
+            group: change.group,
+        });
+    }
     ensure_stored(w, &p.sha256, &p.bytes)?;
     let id = insert(
         w,
@@ -837,6 +898,26 @@ fn attach(
     changed(w, id)
 }
 
+/// The live file named `name` attached to `owner` (of kind `owner_kind`),
+/// the newest when there are several.
+fn same_name(
+    tx: &Transaction<'_>,
+    owner_kind: &str,
+    owner: Id,
+    name: &str,
+) -> Result<Option<Id>, Failure> {
+    Ok(tx
+        .query_row(
+            "SELECT id FROM attachments
+              WHERE owner_kind = ?1 AND owner_id = ?2 AND file_name = ?3
+                AND deleted_at IS NULL
+              ORDER BY created_at DESC, id DESC LIMIT 1",
+            params![owner_kind, b(owner), name],
+            |r| id_at(r, 0),
+        )
+        .optional()?)
+}
+
 fn changed(w: &WriteCtx<'_>, id: Id) -> Result<FileChange, Failure> {
     let deleted: bool = w.tx().query_row(
         "SELECT deleted_at IS NOT NULL FROM attachments WHERE id = ?1",
@@ -846,6 +927,8 @@ fn changed(w: &WriteCtx<'_>, id: Id) -> Result<FileChange, Failure> {
     Ok(FileChange {
         file: load(w.tx(), id)?,
         deleted,
+        new_version: false,
+        unchanged: false,
         group: w.group_if_changed(),
     })
 }
@@ -853,7 +936,7 @@ fn changed(w: &WriteCtx<'_>, id: Id) -> Result<FileChange, Failure> {
 /// Keeps the file's search entry in step: its name and the text read from
 /// it (once the background extraction has read it), indexed while live,
 /// removed while trashed.
-fn reindex(w: &WriteCtx<'_>, id: Id) -> Result<(), Failure> {
+pub(crate) fn reindex(w: &WriteCtx<'_>, id: Id) -> Result<(), Failure> {
     let row: Option<(String, bool)> = w
         .tx()
         .query_row(
@@ -948,6 +1031,17 @@ pub(crate) fn set_live(
     Ok(())
 }
 
+/// The stored files of the attachments `filter` picks (a condition on
+/// `attachments` without a table name, with its parameters), current and
+/// earlier versions alike.
+pub(crate) fn blobs_sql(filter: &str) -> String {
+    format!(
+        "SELECT sha256 FROM attachments WHERE {filter}
+         UNION SELECT sha256 FROM attachment_versions
+          WHERE attachment_id IN (SELECT id FROM attachments WHERE {filter})"
+    )
+}
+
 /// Removes the blob rows of `sha256s` that no attachment uses any more and
 /// returns their hashes; the stored files go after the commit
 /// ([`remove_unused_files`]), so a rolled-back transaction keeps them.
@@ -960,7 +1054,8 @@ pub(crate) fn drop_unused_rows(
         let used: Option<i64> = w
             .tx()
             .query_row(
-                "SELECT 1 FROM attachments WHERE sha256 = ?1 LIMIT 1",
+                "SELECT 1 FROM attachments WHERE sha256 = ?1
+                 UNION ALL SELECT 1 FROM attachment_versions WHERE sha256 = ?1 LIMIT 1",
                 [sha],
                 |r| r.get(0),
             )

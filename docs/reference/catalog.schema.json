@@ -617,6 +617,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "file_versions_max": {
+                "description": "The most versions kept of each attached file; older ones go to the\ntrash.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "hours_per_day": {
                 "description": "Working hours in a day, for durations written in days (`2d`).",
                 "format": "uint32",
@@ -651,6 +657,7 @@
               "days_per_week",
               "week_start",
               "file_max_mb",
+              "file_versions_max",
               "agent_max_profile",
               "agent_confirmations",
               "agent_limits",
@@ -1215,6 +1222,12 @@
             "minimum": 0,
             "type": "integer"
           },
+          "file_versions_max": {
+            "description": "The most versions kept of each attached file; older ones go to the\ntrash.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
           "hours_per_day": {
             "description": "Working hours in a day, for durations written in days (`2d`).",
             "format": "uint32",
@@ -1249,6 +1262,7 @@
           "days_per_week",
           "week_start",
           "file_max_mb",
+          "file_versions_max",
           "agent_max_profile",
           "agent_confirmations",
           "agent_limits",
@@ -1302,6 +1316,11 @@
                 "type": "string"
               },
               {
+                "const": "file_versions_max",
+                "description": "The most versions kept of each attached file (default 10).",
+                "type": "string"
+              },
+              {
                 "const": "timer_reminder_hours",
                 "description": "Hours before a running timer reminds (default 8).",
                 "type": "string"
@@ -1351,6 +1370,15 @@
           },
           "file_max_mb": {
             "description": "The largest file that can be attached, in megabytes, 1 to 1024.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "file_versions_max": {
+            "description": "The most versions kept of each attached file, 1 to 100; older ones\ngo to the trash. Only the person changes it.",
             "format": "uint32",
             "minimum": 0,
             "type": [
@@ -1676,6 +1704,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "file_versions_max": {
+                "description": "The most versions kept of each attached file; older ones go to the\ntrash.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "hours_per_day": {
                 "description": "Working hours in a day, for durations written in days (`2d`).",
                 "format": "uint32",
@@ -1710,6 +1744,7 @@
               "days_per_week",
               "week_start",
               "file_max_mb",
+              "file_versions_max",
               "agent_max_profile",
               "agent_confirmations",
               "agent_limits",
@@ -23053,6 +23088,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -24995,6 +25046,22 @@
               "task": {
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               },
               "width": {
                 "description": "An image's width in pixels.",
@@ -27483,6 +27550,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -29669,6 +29752,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -31807,6 +31906,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -33870,7 +33985,7 @@
                 "type": "string"
               },
               "size": {
-                "description": "For a file: its size in bytes.",
+                "description": "For a file or a file's version: its size in bytes.",
                 "format": "uint64",
                 "minimum": 0,
                 "type": "integer"
@@ -33882,6 +33997,12 @@
               "title": {
                 "description": "Its title: a task's or page's title, a project's name, a file's\nname, the beginning of a comment, a time entry's note.",
                 "type": "string"
+              },
+              "version": {
+                "description": "For a file's version: its number; the title is the file's name.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               }
             },
             "required": [
@@ -33926,6 +34047,11 @@
               {
                 "const": "wiki_page",
                 "description": "A wiki page, with the pages inside it.",
+                "type": "string"
+              },
+              {
+                "const": "file_version",
+                "description": "An earlier version of an attached file.",
                 "type": "string"
               }
             ]
@@ -34555,6 +34681,22 @@
               "task": {
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               },
               "width": {
                 "description": "An image's width in pixels.",
@@ -36477,6 +36619,22 @@
               "task": {
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               },
               "width": {
                 "description": "An image's width in pixels.",
@@ -38637,6 +38795,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -40539,6 +40713,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -42433,6 +42623,22 @@
               "task": {
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               },
               "width": {
                 "description": "An image's width in pixels.",
@@ -44342,6 +44548,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -46220,6 +46442,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -48071,6 +48309,22 @@
               "task": {
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               },
               "width": {
                 "description": "An image's width in pixels.",
@@ -50017,6 +50271,22 @@
               "task": {
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               },
               "width": {
                 "description": "An image's width in pixels.",
@@ -56171,6 +56441,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -58937,6 +59223,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -59277,6 +59579,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -59611,6 +59929,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -59931,6 +60265,22 @@
               "task": {
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               },
               "width": {
                 "description": "An image's width in pixels.",
@@ -68681,6 +69031,12 @@
                 "description": "Its file name, for the image's text.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of its current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "Its width in pixels, when known.",
                 "format": "uint32",
@@ -69731,6 +70087,12 @@
               "name": {
                 "description": "Its file name, for the image's text.",
                 "type": "string"
+              },
+              "version": {
+                "description": "The number of its current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               },
               "width": {
                 "description": "Its width in pixels, when known.",
@@ -86523,6 +86885,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -87276,6 +87654,22 @@
               "task": {
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               },
               "width": {
                 "description": "An image's width in pixels.",
@@ -88223,6 +88617,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -89024,6 +89434,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -89757,7 +90183,7 @@
                 "type": "string"
               },
               "size": {
-                "description": "For a file: its size in bytes.",
+                "description": "For a file or a file's version: its size in bytes.",
                 "format": "uint64",
                 "minimum": 0,
                 "type": "integer"
@@ -89769,6 +90195,12 @@
               "title": {
                 "description": "Its title: a task's or page's title, a project's name, a file's\nname, the beginning of a comment, a time entry's note.",
                 "type": "string"
+              },
+              "version": {
+                "description": "For a file's version: its number; the title is the file's name.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               }
             },
             "required": [
@@ -89813,6 +90245,11 @@
               {
                 "const": "wiki_page",
                 "description": "A wiki page, with the pages inside it.",
+                "type": "string"
+              },
+              {
+                "const": "file_version",
+                "description": "An earlier version of an attached file.",
                 "type": "string"
               }
             ]
@@ -91924,6 +92361,22 @@
             "description": "The task's key; empty for a file on a wiki page.",
             "type": "string"
           },
+          "version": {
+            "description": "The number of the current version; left out for the first.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version_at": {
+            "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+            "type": "string"
+          },
+          "versions": {
+            "description": "How many versions it has outside the trash; left out when it has\none.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
           "width": {
             "description": "An image's width in pixels.",
             "format": "uint32",
@@ -91956,20 +92409,29 @@
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
-        "description": "Names one attached file.",
+        "description": "Names an attached file, and one of its versions.",
         "properties": {
           "attachment": {
             "description": "The attachment's ID.",
             "type": "string"
+          },
+          "version": {
+            "description": "The number of the version to read; left out: the current one.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
           "attachment"
         ],
-        "title": "FileRef",
+        "title": "FileReadInput",
         "type": "object"
       },
-      "input_name": "FileRef",
+      "input_name": "FileReadInput",
       "kind": "query",
       "mcp_tool": "read_attachment",
       "output": {
@@ -92077,6 +92539,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -92121,6 +92599,75 @@
                 "type": "string"
               }
             ]
+          },
+          "FileVersion": {
+            "additionalProperties": false,
+            "description": "One version of an attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who uploaded it."
+              },
+              "created_at": {
+                "description": "When it was uploaded (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "current": {
+                "description": "Whether it is the current version.",
+                "type": "boolean"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The version's ID; it names the version in the trash.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "number": {
+                "description": "Its number, from 1.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -92133,7 +92680,7 @@
           },
           "file": {
             "$ref": "#/$defs/Attachment",
-            "description": "The file."
+            "description": "The file, as the version read: its `version`, size, type and hash\nare that version's."
           },
           "note": {
             "description": "Why no content is given, for other files and large images.",
@@ -92147,6 +92694,13 @@
             "default": false,
             "description": "Whether the text was cut at the limit.",
             "type": "boolean"
+          },
+          "versions": {
+            "description": "The file's versions outside the trash, newest first; left out when\nit has only one.",
+            "items": {
+              "$ref": "#/$defs/FileVersion"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -92235,6 +92789,10 @@
         "additionalProperties": false,
         "description": "A file to attach: from a local path, or as Base64 data with a name.",
         "properties": {
+          "as_version": {
+            "description": "When a file of the same name is attached to the same task, comment\nor page already, upload this as its new version instead of\nattaching a second file. Content the same as its current version\nchanges nothing.",
+            "type": "boolean"
+          },
           "client_request_id": {
             "description": "Your own ID for this request; repeating it within 24 hours returns\nthe first answer instead of attaching the file again.",
             "type": [
@@ -92403,6 +92961,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -92465,6 +93039,14 @@
           "group": {
             "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
             "type": "string"
+          },
+          "new_version": {
+            "description": "Whether it was uploaded as a new version of a file attached already\n(`as_version`).",
+            "type": "boolean"
+          },
+          "unchanged": {
+            "description": "Whether, as a new version, its content was the same as the current\nversion's, so nothing changed.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -92606,6 +93188,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -92668,6 +93266,14 @@
           "group": {
             "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
             "type": "string"
+          },
+          "new_version": {
+            "description": "Whether it was uploaded as a new version of a file attached already\n(`as_version`).",
+            "type": "boolean"
+          },
+          "unchanged": {
+            "description": "Whether, as a new version, its content was the same as the current\nversion's, so nothing changed.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -92816,6 +93422,22 @@
                 "description": "The task's key; empty for a file on a wiki page.",
                 "type": "string"
               },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "width": {
                 "description": "An image's width in pixels.",
                 "format": "uint32",
@@ -92888,6 +93510,1225 @@
       "output_name": "FileCoverChange",
       "safety": "write",
       "summary": "Choose the PNG, JPEG, GIF or WebP image attached to a task that its board card shows as its cover, or choose none; boards show covers when their layout's covers setting is on."
+    },
+    {
+      "cli": "file versions <attachment>",
+      "exposure": "data",
+      "id": "file.versions",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Names one attached file.",
+        "properties": {
+          "attachment": {
+            "description": "The attachment's ID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attachment"
+        ],
+        "title": "FileRef",
+        "type": "object"
+      },
+      "input_name": "FileRef",
+      "kind": "query",
+      "mcp_tool": "read_attachment",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Attachment": {
+            "additionalProperties": false,
+            "description": "One attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who attached it."
+              },
+              "comment": {
+                "description": "The comment's ID, for a file attached to a comment.",
+                "type": "string"
+              },
+              "cover": {
+                "description": "Whether it is chosen as its task's cover on the board.",
+                "type": "boolean"
+              },
+              "created_at": {
+                "description": "When it was attached (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The attachment's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "name": {
+                "description": "The file name.",
+                "type": "string"
+              },
+              "page": {
+                "description": "The wiki page's ID, for a file attached to a page.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key, for a file attached to a wiki page.",
+                "type": "string"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "task": {
+                "description": "The task's key; empty for a file on a wiki page.",
+                "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "task",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "FileKind": {
+            "description": "What a file holds, which decides how it is shown.",
+            "oneOf": [
+              {
+                "const": "image",
+                "description": "A picture shown inline.",
+                "type": "string"
+              },
+              {
+                "const": "text",
+                "description": "Text in UTF-8.",
+                "type": "string"
+              },
+              {
+                "const": "executable",
+                "description": "A program or script: only ever saved, never opened or shown.",
+                "type": "string"
+              },
+              {
+                "const": "other",
+                "description": "Anything else.",
+                "type": "string"
+              }
+            ]
+          },
+          "FileVersion": {
+            "additionalProperties": false,
+            "description": "One version of an attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who uploaded it."
+              },
+              "created_at": {
+                "description": "When it was uploaded (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "current": {
+                "description": "Whether it is the current version.",
+                "type": "boolean"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The version's ID; it names the version in the trash.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "number": {
+                "description": "Its number, from 1.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "An attached file's versions.",
+        "properties": {
+          "file": {
+            "$ref": "#/$defs/Attachment",
+            "description": "The file, as its current version."
+          },
+          "keep": {
+            "description": "The most versions the workspace keeps of a file.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "versions": {
+            "description": "Its versions outside the trash, newest first.",
+            "items": {
+              "$ref": "#/$defs/FileVersion"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "file",
+          "versions",
+          "keep"
+        ],
+        "title": "FileVersions",
+        "type": "object"
+      },
+      "output_name": "FileVersions",
+      "safety": "read",
+      "summary": "An attached file's versions outside the trash, newest first: number, size, type, who uploaded each and when."
+    },
+    {
+      "cli": "file upload-version <attachment>",
+      "exposure": "data",
+      "id": "file.upload_version",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A new version of an attached file: from a local path, or as Base64\ndata.",
+        "properties": {
+          "attachment": {
+            "description": "The attachment's ID.",
+            "type": "string"
+          },
+          "client_request_id": {
+            "description": "Your own ID for this request; repeating it within 24 hours returns\nthe first answer instead of uploading again.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data_base64": {
+            "description": "The content as Base64, instead of `path`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "The path of a local file to read. For agents, a plain name is a file\nin the workspace's `exports` folder; other paths must be inside a\nfolder agents may use.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "attachment"
+        ],
+        "title": "FileUploadVersionInput",
+        "type": "object"
+      },
+      "input_name": "FileUploadVersionInput",
+      "kind": "command",
+      "mcp_tool": "attach_file",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Attachment": {
+            "additionalProperties": false,
+            "description": "One attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who attached it."
+              },
+              "comment": {
+                "description": "The comment's ID, for a file attached to a comment.",
+                "type": "string"
+              },
+              "cover": {
+                "description": "Whether it is chosen as its task's cover on the board.",
+                "type": "boolean"
+              },
+              "created_at": {
+                "description": "When it was attached (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The attachment's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "name": {
+                "description": "The file name.",
+                "type": "string"
+              },
+              "page": {
+                "description": "The wiki page's ID, for a file attached to a page.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key, for a file attached to a wiki page.",
+                "type": "string"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "task": {
+                "description": "The task's key; empty for a file on a wiki page.",
+                "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "task",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "FileKind": {
+            "description": "What a file holds, which decides how it is shown.",
+            "oneOf": [
+              {
+                "const": "image",
+                "description": "A picture shown inline.",
+                "type": "string"
+              },
+              {
+                "const": "text",
+                "description": "Text in UTF-8.",
+                "type": "string"
+              },
+              {
+                "const": "executable",
+                "description": "A program or script: only ever saved, never opened or shown.",
+                "type": "string"
+              },
+              {
+                "const": "other",
+                "description": "Anything else.",
+                "type": "string"
+              }
+            ]
+          },
+          "FileVersion": {
+            "additionalProperties": false,
+            "description": "One version of an attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who uploaded it."
+              },
+              "created_at": {
+                "description": "When it was uploaded (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "current": {
+                "description": "Whether it is the current version.",
+                "type": "boolean"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The version's ID; it names the version in the trash.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "number": {
+                "description": "Its number, from 1.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "What a change to a file's versions did, with the history group.",
+        "properties": {
+          "file": {
+            "$ref": "#/$defs/Attachment",
+            "description": "The file, as its current version now."
+          },
+          "group": {
+            "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
+            "type": "string"
+          },
+          "pruned": {
+            "description": "The oldest versions moved to the trash to keep at most\n`file_versions_max` of them.",
+            "items": {
+              "$ref": "#/$defs/FileVersion"
+            },
+            "type": "array"
+          },
+          "unchanged": {
+            "description": "Whether the content was the same as the current version's, so no\nversion was made.",
+            "type": "boolean"
+          },
+          "version": {
+            "$ref": "#/$defs/FileVersion",
+            "description": "The version made, or the one deleted; left out when nothing\nchanged."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "FileVersionChange",
+        "type": "object"
+      },
+      "output_name": "FileVersionChange",
+      "safety": "write",
+      "summary": "Upload a new version of an attached file, from a local file or Base64 data; the earlier versions are kept, the oldest beyond the workspace's file_versions_max go to the trash, and content the same as the current version changes nothing."
+    },
+    {
+      "cli": "file restore-version <attachment> <version>",
+      "exposure": "data",
+      "id": "file.restore_version",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Names one version of an attached file.",
+        "properties": {
+          "attachment": {
+            "description": "The attachment's ID.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version's number.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attachment",
+          "version"
+        ],
+        "title": "FileVersionRef",
+        "type": "object"
+      },
+      "input_name": "FileVersionRef",
+      "kind": "command",
+      "mcp_tool": "restore_file_version",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Attachment": {
+            "additionalProperties": false,
+            "description": "One attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who attached it."
+              },
+              "comment": {
+                "description": "The comment's ID, for a file attached to a comment.",
+                "type": "string"
+              },
+              "cover": {
+                "description": "Whether it is chosen as its task's cover on the board.",
+                "type": "boolean"
+              },
+              "created_at": {
+                "description": "When it was attached (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The attachment's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "name": {
+                "description": "The file name.",
+                "type": "string"
+              },
+              "page": {
+                "description": "The wiki page's ID, for a file attached to a page.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key, for a file attached to a wiki page.",
+                "type": "string"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "task": {
+                "description": "The task's key; empty for a file on a wiki page.",
+                "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "task",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "FileKind": {
+            "description": "What a file holds, which decides how it is shown.",
+            "oneOf": [
+              {
+                "const": "image",
+                "description": "A picture shown inline.",
+                "type": "string"
+              },
+              {
+                "const": "text",
+                "description": "Text in UTF-8.",
+                "type": "string"
+              },
+              {
+                "const": "executable",
+                "description": "A program or script: only ever saved, never opened or shown.",
+                "type": "string"
+              },
+              {
+                "const": "other",
+                "description": "Anything else.",
+                "type": "string"
+              }
+            ]
+          },
+          "FileVersion": {
+            "additionalProperties": false,
+            "description": "One version of an attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who uploaded it."
+              },
+              "created_at": {
+                "description": "When it was uploaded (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "current": {
+                "description": "Whether it is the current version.",
+                "type": "boolean"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The version's ID; it names the version in the trash.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "number": {
+                "description": "Its number, from 1.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "What a change to a file's versions did, with the history group.",
+        "properties": {
+          "file": {
+            "$ref": "#/$defs/Attachment",
+            "description": "The file, as its current version now."
+          },
+          "group": {
+            "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
+            "type": "string"
+          },
+          "pruned": {
+            "description": "The oldest versions moved to the trash to keep at most\n`file_versions_max` of them.",
+            "items": {
+              "$ref": "#/$defs/FileVersion"
+            },
+            "type": "array"
+          },
+          "unchanged": {
+            "description": "Whether the content was the same as the current version's, so no\nversion was made.",
+            "type": "boolean"
+          },
+          "version": {
+            "$ref": "#/$defs/FileVersion",
+            "description": "The version made, or the one deleted; left out when nothing\nchanged."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "FileVersionChange",
+        "type": "object"
+      },
+      "output_name": "FileVersionChange",
+      "safety": "write",
+      "summary": "Make an earlier version of an attached file current again, as a new version: no version is lost."
+    },
+    {
+      "cli": "file delete-version <attachment> <version>",
+      "exposure": "data",
+      "id": "file.delete_version",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Names one version of an attached file.",
+        "properties": {
+          "attachment": {
+            "description": "The attachment's ID.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version's number.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attachment",
+          "version"
+        ],
+        "title": "FileVersionRef",
+        "type": "object"
+      },
+      "input_name": "FileVersionRef",
+      "kind": "command",
+      "mcp_tool": "delete_file_version",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Attachment": {
+            "additionalProperties": false,
+            "description": "One attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who attached it."
+              },
+              "comment": {
+                "description": "The comment's ID, for a file attached to a comment.",
+                "type": "string"
+              },
+              "cover": {
+                "description": "Whether it is chosen as its task's cover on the board.",
+                "type": "boolean"
+              },
+              "created_at": {
+                "description": "When it was attached (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The attachment's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "name": {
+                "description": "The file name.",
+                "type": "string"
+              },
+              "page": {
+                "description": "The wiki page's ID, for a file attached to a page.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key, for a file attached to a wiki page.",
+                "type": "string"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "task": {
+                "description": "The task's key; empty for a file on a wiki page.",
+                "type": "string"
+              },
+              "version": {
+                "description": "The number of the current version; left out for the first.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "version_at": {
+                "description": "When the current version was uploaded (RFC 3339, UTC); left out for\nthe first version, which is `created_at`.",
+                "type": "string"
+              },
+              "versions": {
+                "description": "How many versions it has outside the trash; left out when it has\none.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "task",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "FileKind": {
+            "description": "What a file holds, which decides how it is shown.",
+            "oneOf": [
+              {
+                "const": "image",
+                "description": "A picture shown inline.",
+                "type": "string"
+              },
+              {
+                "const": "text",
+                "description": "Text in UTF-8.",
+                "type": "string"
+              },
+              {
+                "const": "executable",
+                "description": "A program or script: only ever saved, never opened or shown.",
+                "type": "string"
+              },
+              {
+                "const": "other",
+                "description": "Anything else.",
+                "type": "string"
+              }
+            ]
+          },
+          "FileVersion": {
+            "additionalProperties": false,
+            "description": "One version of an attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who uploaded it."
+              },
+              "created_at": {
+                "description": "When it was uploaded (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "current": {
+                "description": "Whether it is the current version.",
+                "type": "boolean"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The version's ID; it names the version in the trash.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "number": {
+                "description": "Its number, from 1.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "What a change to a file's versions did, with the history group.",
+        "properties": {
+          "file": {
+            "$ref": "#/$defs/Attachment",
+            "description": "The file, as its current version now."
+          },
+          "group": {
+            "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
+            "type": "string"
+          },
+          "pruned": {
+            "description": "The oldest versions moved to the trash to keep at most\n`file_versions_max` of them.",
+            "items": {
+              "$ref": "#/$defs/FileVersion"
+            },
+            "type": "array"
+          },
+          "unchanged": {
+            "description": "Whether the content was the same as the current version's, so no\nversion was made.",
+            "type": "boolean"
+          },
+          "version": {
+            "$ref": "#/$defs/FileVersion",
+            "description": "The version made, or the one deleted; left out when nothing\nchanged."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "FileVersionChange",
+        "type": "object"
+      },
+      "output_name": "FileVersionChange",
+      "safety": "permanent",
+      "summary": "Delete one earlier version of an attached file for good, with its content when nothing else uses it. The current version can't be deleted. Can't be undone."
     },
     {
       "app_reason": "Upkeep of the search index, shown in the app's preferences; agents search the text with search.query.",
@@ -93545,6 +95386,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "file_versions_max": {
+                "description": "The most versions kept of each attached file; older ones go to the\ntrash.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "hours_per_day": {
                 "description": "Working hours in a day, for durations written in days (`2d`).",
                 "format": "uint32",
@@ -93579,6 +95426,7 @@
               "days_per_week",
               "week_start",
               "file_max_mb",
+              "file_versions_max",
               "agent_max_profile",
               "agent_confirmations",
               "agent_limits",
@@ -94039,6 +95887,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "file_versions_max": {
+                "description": "The most versions kept of each attached file; older ones go to the\ntrash.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "hours_per_day": {
                 "description": "Working hours in a day, for durations written in days (`2d`).",
                 "format": "uint32",
@@ -94073,6 +95927,7 @@
               "days_per_week",
               "week_start",
               "file_max_mb",
+              "file_versions_max",
               "agent_max_profile",
               "agent_confirmations",
               "agent_limits",
@@ -101734,6 +103589,11 @@
                 "const": "wiki_page",
                 "description": "A wiki page, with the pages inside it.",
                 "type": "string"
+              },
+              {
+                "const": "file_version",
+                "description": "An earlier version of an attached file.",
+                "type": "string"
               }
             ]
           }
@@ -101869,7 +103729,7 @@
                 "type": "string"
               },
               "size": {
-                "description": "For a file: its size in bytes.",
+                "description": "For a file or a file's version: its size in bytes.",
                 "format": "uint64",
                 "minimum": 0,
                 "type": "integer"
@@ -101881,6 +103741,12 @@
               "title": {
                 "description": "Its title: a task's or page's title, a project's name, a file's\nname, the beginning of a comment, a time entry's note.",
                 "type": "string"
+              },
+              "version": {
+                "description": "For a file's version: its number; the title is the file's name.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               }
             },
             "required": [
@@ -101925,6 +103791,11 @@
               {
                 "const": "wiki_page",
                 "description": "A wiki page, with the pages inside it.",
+                "type": "string"
+              },
+              {
+                "const": "file_version",
+                "description": "An earlier version of an attached file.",
                 "type": "string"
               }
             ]
@@ -102086,7 +103957,7 @@
                 "type": "string"
               },
               "size": {
-                "description": "For a file: its size in bytes.",
+                "description": "For a file or a file's version: its size in bytes.",
                 "format": "uint64",
                 "minimum": 0,
                 "type": "integer"
@@ -102098,6 +103969,12 @@
               "title": {
                 "description": "Its title: a task's or page's title, a project's name, a file's\nname, the beginning of a comment, a time entry's note.",
                 "type": "string"
+              },
+              "version": {
+                "description": "For a file's version: its number; the title is the file's name.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               }
             },
             "required": [
@@ -102142,6 +104019,11 @@
               {
                 "const": "wiki_page",
                 "description": "A wiki page, with the pages inside it.",
+                "type": "string"
+              },
+              {
+                "const": "file_version",
+                "description": "An earlier version of an attached file.",
                 "type": "string"
               }
             ]
@@ -102298,7 +104180,7 @@
                 "type": "string"
               },
               "size": {
-                "description": "For a file: its size in bytes.",
+                "description": "For a file or a file's version: its size in bytes.",
                 "format": "uint64",
                 "minimum": 0,
                 "type": "integer"
@@ -102310,6 +104192,12 @@
               "title": {
                 "description": "Its title: a task's or page's title, a project's name, a file's\nname, the beginning of a comment, a time entry's note.",
                 "type": "string"
+              },
+              "version": {
+                "description": "For a file's version: its number; the title is the file's name.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
               }
             },
             "required": [
@@ -102354,6 +104242,11 @@
               {
                 "const": "wiki_page",
                 "description": "A wiki page, with the pages inside it.",
+                "type": "string"
+              },
+              {
+                "const": "file_version",
+                "description": "An earlier version of an attached file.",
                 "type": "string"
               }
             ]
@@ -103492,6 +105385,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "file_versions_max": {
+                "description": "The most versions kept of each attached file; older ones go to the\ntrash.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "hours_per_day": {
                 "description": "Working hours in a day, for durations written in days (`2d`).",
                 "format": "uint32",
@@ -103526,6 +105425,7 @@
               "days_per_week",
               "week_start",
               "file_max_mb",
+              "file_versions_max",
               "agent_max_profile",
               "agent_confirmations",
               "agent_limits",
@@ -103984,6 +105884,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "file_versions_max": {
+                "description": "The most versions kept of each attached file; older ones go to the\ntrash.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "hours_per_day": {
                 "description": "Working hours in a day, for durations written in days (`2d`).",
                 "format": "uint32",
@@ -104018,6 +105924,7 @@
               "days_per_week",
               "week_start",
               "file_max_mb",
+              "file_versions_max",
               "agent_max_profile",
               "agent_confirmations",
               "agent_limits",

@@ -5,6 +5,20 @@ Conventional Commits, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Features
+
+- **File versions:** a file attached again under the same name can become
+  a new version of it instead of a second file (the app asks, and can keep
+  the answer for the session); the file's menu uploads a new version. A
+  versions popover lists them, with Download, Restore (as a new version)
+  and Delete. The cover and search follow the current version; the oldest
+  versions beyond `file_versions_max` (10) go to the trash. Archives carry
+  every version, and encrypted workspaces encrypt each one. Agents use
+  `attach_file` with `as_version`, `read_attachment` with `version`,
+  `restore_file_version` and `delete_file_version`; the command line has
+  `file upload-version`, `file versions`, `file restore-version` and
+  `file delete-version`.
+
 ## [0.1.14] - 2026-11-29
 
 ### Features

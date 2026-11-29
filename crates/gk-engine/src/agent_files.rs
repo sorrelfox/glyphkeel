@@ -85,6 +85,7 @@ pub(crate) enum Access {
 /// test checks that the list misses none.
 pub(crate) const PATH_INPUTS: &[(&str, &str, Access)] = &[
     ("file.attach", "path", Access::Read),
+    ("file.upload_version", "path", Access::Read),
     ("transfer.import", "path", Access::Read),
     ("transfer.import_csv", "path", Access::Read),
     ("transfer.import_trello", "path", Access::Read),

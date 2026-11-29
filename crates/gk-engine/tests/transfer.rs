@@ -91,7 +91,9 @@ const TABLES: &[(&str, &str, &[&str])] = &[
     ("wiki_pages", "id", &[]),
     ("wiki_revisions", "id", &[]),
     ("wiki_redirects", "project_id, slug", &[]),
-    ("attachments", "id", &[]),
+    // A version's ID is made again by the import.
+    ("attachments", "id", &["version_id"]),
+    ("attachment_versions", "attachment_id, number", &["id"]),
     ("blobs", "sha256", &["created_at"]),
     ("saved_views", "id", &[]),
     ("agent_sessions", "id", &["scope_project"]),

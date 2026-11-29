@@ -35,6 +35,7 @@
     "test:digest": "playwright test --config playwright.digest.config.ts",
     "test:approvals": "playwright test --config playwright.approvals.config.ts",
     "test:devflow": "playwright test --config playwright.devflow.config.ts",
+    "test:fileversions": "playwright test --config playwright.fileversions.config.ts",
     "test:fields": "playwright test --config playwright.fields.config.ts",
     "test:csv": "playwright test --config playwright.csv.config.ts",
     "test:windows": "playwright test --config playwright.windows.config.ts",
