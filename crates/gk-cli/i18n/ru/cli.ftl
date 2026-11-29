@@ -154,6 +154,23 @@ cli-passphrase-mismatch = Парольные фразы не совпадают.
 cli-passphrase-empty = Парольная фраза пуста.
 cli-passphrase-empty-hint = Введите парольную фразу или передайте одну строку команде через конвейер.
 cli-passphrase-unreadable = Не удалось прочитать парольную фразу: { $error }
+cli-passphrase-export-wrong = Эта парольная фраза не открывает экспорт.
+
+# `glyphkeel decrypt-export`
+cli-decrypt-export-about = Записать открытое содержимое зашифрованного экспорта
+cli-decrypt-export-long = Открывает экспорт, сохранённый зашифрованным рабочим пространством (файл CSV или JSON, диаграмму или архив), с парольной фразой пространства, из которого он взят: из GLYPHKEEL_PASSPHRASE или по запросу в терминале. Открытое содержимое записывается в новый файл: указанный в --output, иначе с именем экспорта без «.encrypted». С --output - или для имени без этого окончания оно выводится в стандартный вывод. Содержимое открытой копии увидит любой, кто может её прочитать.
+cli-decrypt-export-file-value = ФАЙЛ
+cli-decrypt-export-file-help = Зашифрованный экспорт
+cli-decrypt-export-output-value = ПУТЬ
+cli-decrypt-export-output-help = Записать открытое содержимое в этот новый файл («-»: стандартный вывод)
+cli-decrypt-export-done = Расшифровано в { $path }.
+cli-decrypt-export-not-encrypted = { $path } – не зашифрованный экспорт.
+cli-decrypt-export-unreadable = Не удалось прочитать { $path }: { $error }
+cli-decrypt-export-exists = { $path } уже существует. Выберите новый файл.
+cli-decrypt-export-damaged = Зашифрованный экспорт { $path } повреждён или изменён.
+cli-decrypt-export-failed = Не удалось записать открытое содержимое: { $error }
+cli-decrypt-export-terminal = Открытое содержимое не выводится в терминал.
+cli-decrypt-export-terminal-hint = Добавьте --output с новым файлом или направьте вывод в файл или другую программу.
 cli-link-invalid = «{ $link }» – не ключ задачи и не ссылка glyphkeel://.
 cli-link-invalid-hint = Укажите ключ, например TM-41, или ссылку, например glyphkeel://open/TM-41.
 cli-app-missing = Приложения ({ $app }) нет ни рядом с этой программой, ни в PATH.

@@ -282,6 +282,12 @@ transfer-encrypt = Зашифровать экспорт
 transfer-encrypt-about = Зашифрованный экспорт – это один файл .zip. Он открывается только в Glyphkeel, с парольной фразой этого пространства.
 transfer-exported-encrypted = Экспорт зашифрован парольной фразой этого пространства.
 transfer-import-encrypted = { $name } – зашифрованный экспорт. Введите парольную фразу пространства, из которого он сделан.
+# Saving an export the window makes (a list or report as CSV or JSON, a chart as a picture) in an encrypted workspace.
+export-file-title = Сохранить экспорт
+export-file-encrypt-about = Зашифрованный файл открывается только в Glyphkeel, с парольной фразой этого пространства: в окне импорта или командой «glyphkeel decrypt-export».
+export-file-plain-about = Файл сохраняется без шифрования. Его содержимое увидит любой, кто может его прочитать.
+export-file-download = Скачать
+export-file-encrypt-browser = Зашифровать экспорт может только настольное приложение. Выключите «Зашифровать экспорт», чтобы скачать его без шифрования.
 transfer-import-passphrase = Парольная фраза
 transfer-import-passphrase-wrong = Эта парольная фраза не открывает экспорт.
 transfer-import-open = Открыть
