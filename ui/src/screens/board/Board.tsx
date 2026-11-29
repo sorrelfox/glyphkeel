@@ -25,6 +25,7 @@ import { motionReduced } from "../../appearance/appearance";
 import { isMenuKey, useContextMenu, type MenuEntry } from "../../components/ContextMenu";
 import { useTrashTasks } from "../../data/safety";
 import { useToasts } from "../../components/Toasts";
+import { classes } from "../../classes";
 import { useApplyTemplate, useTemplates } from "../../data/recurrence";
 import { cardsOf, columnsOf, useBoard, useCreateTask, useLayout, useMoveTask, useProject, useUpdateLayout, useUpdateTask, type Move } from "../../data/board";
 import { PRIORITIES, SORT_MODES, type Board as BoardData, type BoardLayout, type Card, type CardSize, type Place, type Project } from "../../data/catalog";
@@ -646,7 +647,7 @@ function LoadedBoard({ project, layout, board, openTask, now, showOlder, onShowO
 
   return (
     <ActionsProvider actions={boardActions}>
-      <div className={styles.board}>
+      <div className={classes(styles.board, drag !== null && styles.dragging)}>
         <Toolbar
           project={project}
           board={board}

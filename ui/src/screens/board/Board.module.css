@@ -138,6 +138,13 @@
   box-shadow: 0 0 0 2px var(--focus);
 }
 
+/* While a card is dragged, the cards keep their outline but not their soft
+   shadow: the cards that make way slide, and without a GPU every frame of
+   that slide paints the blurred shadow of each of them again. */
+.dragging .card:not(.ghost, .lifted, [class~="sel"], :focus-visible) {
+  box-shadow: 0 0 0 1px var(--border);
+}
+
 /* A coloured edge on the inline start, from the layout's colour rule. */
 .edged {
   position: relative;

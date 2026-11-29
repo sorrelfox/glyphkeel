@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use gk_api::{Changed, OpError};
 use serde_json::Value;
-use tauri::ipc::Channel;
+use tauri::ipc::{Channel, Response};
 use tauri::{Runtime, State, WebviewWindow};
 
 #[cfg(windows)]
@@ -29,28 +29,33 @@ pub(crate) use workspace::Workspace;
 /// Runs operation `op` with its JSON `input` for the person, through the
 /// app. A `permanent` operation first shows the native confirmation, here
 /// in Rust, so script in the page can't answer it. `request_id` only goes
-/// into the logs.
+/// into the logs. The answer goes to the page as the JSON text the engine
+/// wrote, so a large board is never also held as a tree of values.
 #[tauri::command(rename_all = "snake_case")]
 pub(crate) async fn op(
     workspace: State<'_, Arc<Workspace>>,
     op: String,
     input: Option<Value>,
     request_id: Option<String>,
-) -> Result<Value, OpError> {
+) -> Result<Response, OpError> {
     let input = input.unwrap_or(Value::Null);
     crate::transfer::page_may_run(&op, &input)?;
     let workspace = Arc::clone(&workspace);
     // The engine blocks (transactions, and the confirmation dialog), so it
     // runs on a blocking thread, never on the main thread.
-    tauri::async_runtime::spawn_blocking(move || workspace.call(&op, input, request_id))
-        .await
-        .map_err(|e| {
-            crate::messages::error(
-                "operation-stopped",
-                &[("error", e.to_string())],
-                OpError::storage,
-            )
-        })?
+    tauri::async_runtime::spawn_blocking(move || {
+        workspace
+            .call_json(&op, input, request_id)
+            .map(|text| Response::new(String::from(Box::<str>::from(text))))
+    })
+    .await
+    .map_err(|e| {
+        crate::messages::error(
+            "operation-stopped",
+            &[("error", e.to_string())],
+            OpError::storage,
+        )
+    })?
 }
 
 /// Hands over the channel for this window's change events. A reload of the
