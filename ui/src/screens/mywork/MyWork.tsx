@@ -633,77 +633,80 @@ function AcrossBoard({ across, input, openTask, onOpenTask, now, prefs, onShowOl
           </button>
         </div>
       )}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={pointerThenCenter}
-        autoScroll={!drag?.keyboard}
-        measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging } }}
-        accessibility={{ announcements, screenReaderInstructions: { draggable: t(swimOn ? "swimlane-drag-instructions" : "drag-instructions") } }}
-        onDragStart={onDragStart}
-        onDragOver={onDragOver}
-        onDragEnd={onDragEnd}
-        onDragCancel={() => {
-          setDrag(null);
-        }}
-      >
-        {swimOn ? (
-          <Swimlanes
-            label={t("my-work-board-label")}
-            columns={view.lanes}
-            lanes={swim}
-            keys={laneKeys}
-            cards={cards}
-            handlers={handlers}
-            active={drag?.key ?? null}
-            over={drag?.over ?? null}
-            closed={(cell) => !takes(cell, activeCard) && homeOf(drag?.key ?? "") !== cell}
-            reason={(cell) => (activeCard === undefined ? undefined : reasonAt(cell, activeCard) || undefined)}
-            nameOf={laneName}
-            onToggle={(lane) => {
-              const ids = closedLanes.includes(lane) ? closedLanes.filter((id) => id !== lane) : [...closedLanes, lane];
-              setCollapsed({ grouping, ids });
-              saveCollapsedLanes(prefs, grouping, ids);
-            }}
-            columnMenu={() => []}
-            onExpandColumn={() => undefined}
-            adding={null}
-            templates={[]}
-            onCreate={() => undefined}
-            onStopAdding={() => undefined}
-            onScroller={(cell, run) => {
-              if (run) {
-                scrollers.set(cell, run);
-              } else {
-                scrollers.delete(cell);
-              }
-            }}
-          />
-        ) : (
-          <div className={boardStyles.lanes} role="group" aria-label={t("my-work-board-label")}>
-            {view.lanes.map((lane) => (
-              <Lane
-                key={lane.column.id}
-                lane={lane}
-                keys={laneKeys[lane.column.id] ?? []}
-                cards={cards}
-                handlers={handlers}
-                active={drag?.key ?? null}
-                closed={drag !== null && !takes(lane.column.id, activeCard) && homeOf(drag.key) !== lane.column.id}
-                reason={drag === null || activeCard === undefined ? undefined : reasonAt(lane.column.id, activeCard) || undefined}
-                hot={drag?.over === lane.column.id}
-                adding={false}
-                menu={[]}
-                onCreate={() => undefined}
-                onStopAdding={() => undefined}
-                onShowOlder={onShowOlder}
-              />
-            ))}
-          </div>
-        )}
-        <DragOverlay dropAnimation={motionReduced() ? null : { duration: 160 }}>
-          {activeCard ? <CardView card={activeCard} fields={named.layout.card_fields} compact={false} today={today} lifted project={handlers.projectOf?.(activeCard)} /> : null}
-        </DragOverlay>
-      </DndContext>
+      {/* No box of its own: only marks the cards while one is dragged. */}
+      <div className={classes(styles.dragArea, drag !== null && boardStyles.dragging)}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={pointerThenCenter}
+          autoScroll={!drag?.keyboard}
+          measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging } }}
+          accessibility={{ announcements, screenReaderInstructions: { draggable: t(swimOn ? "swimlane-drag-instructions" : "drag-instructions") } }}
+          onDragStart={onDragStart}
+          onDragOver={onDragOver}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => {
+            setDrag(null);
+          }}
+        >
+          {swimOn ? (
+            <Swimlanes
+              label={t("my-work-board-label")}
+              columns={view.lanes}
+              lanes={swim}
+              keys={laneKeys}
+              cards={cards}
+              handlers={handlers}
+              active={drag?.key ?? null}
+              over={drag?.over ?? null}
+              closed={(cell) => !takes(cell, activeCard) && homeOf(drag?.key ?? "") !== cell}
+              reason={(cell) => (activeCard === undefined ? undefined : reasonAt(cell, activeCard) || undefined)}
+              nameOf={laneName}
+              onToggle={(lane) => {
+                const ids = closedLanes.includes(lane) ? closedLanes.filter((id) => id !== lane) : [...closedLanes, lane];
+                setCollapsed({ grouping, ids });
+                saveCollapsedLanes(prefs, grouping, ids);
+              }}
+              columnMenu={() => []}
+              onExpandColumn={() => undefined}
+              adding={null}
+              templates={[]}
+              onCreate={() => undefined}
+              onStopAdding={() => undefined}
+              onScroller={(cell, run) => {
+                if (run) {
+                  scrollers.set(cell, run);
+                } else {
+                  scrollers.delete(cell);
+                }
+              }}
+            />
+          ) : (
+            <div className={boardStyles.lanes} role="group" aria-label={t("my-work-board-label")}>
+              {view.lanes.map((lane) => (
+                <Lane
+                  key={lane.column.id}
+                  lane={lane}
+                  keys={laneKeys[lane.column.id] ?? []}
+                  cards={cards}
+                  handlers={handlers}
+                  active={drag?.key ?? null}
+                  closed={drag !== null && !takes(lane.column.id, activeCard) && homeOf(drag.key) !== lane.column.id}
+                  reason={drag === null || activeCard === undefined ? undefined : reasonAt(lane.column.id, activeCard) || undefined}
+                  hot={drag?.over === lane.column.id}
+                  adding={false}
+                  menu={[]}
+                  onCreate={() => undefined}
+                  onStopAdding={() => undefined}
+                  onShowOlder={onShowOlder}
+                />
+              ))}
+            </div>
+          )}
+          <DragOverlay dropAnimation={motionReduced() ? null : { duration: 160 }}>
+            {activeCard ? <CardView card={activeCard} fields={named.layout.card_fields} compact={false} today={today} lifted project={handlers.projectOf?.(activeCard)} /> : null}
+          </DragOverlay>
+        </DndContext>
+      </div>
       {menu.menu}
     </ActionsProvider>
   );

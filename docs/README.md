@@ -11,7 +11,8 @@ the same data:
 - the **command line**, `glyphkeel`;
 - the **MCP server**, `glyphkeel mcp`, for AI agents such as coding assistants.
 
-New here? Start with [Getting started](guide/getting-started.md).
+New here? Start with [Getting started](guide/getting-started.md)
+([по-русски](ru/guide/getting-started.md)).
 
 ## User guide
 
@@ -78,4 +79,5 @@ program itself, so they always match it.
 
 - [Contributing](../CONTRIBUTING.md): building, the layout of the repository, checks.
 - [Making a release](releasing.md): how releases are built and published.
+- [Translating Glyphkeel](translating.md): the rules for translations, their checks and the Russian glossary.
 - [Security](../SECURITY.md): how to report a security problem.

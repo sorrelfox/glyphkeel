@@ -11,6 +11,7 @@ use gk_store::rusqlite::Transaction;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use serde_json::value::RawValue;
 
 use crate::context::Context;
 use crate::engine::Engine;
@@ -54,11 +55,53 @@ pub struct QueryCtx<'a> {
     pub now: i64,
 }
 
-pub(crate) type QueryFn = Arc<dyn Fn(&QueryCtx<'_>, Value) -> Result<Value, Failure> + Send + Sync>;
+pub(crate) type QueryFn =
+    Arc<dyn Fn(&QueryCtx<'_>, Value, Form) -> Result<Answer, Failure> + Send + Sync>;
 pub(crate) type CommandFn =
     Arc<dyn Fn(&mut WriteCtx<'_>, Value) -> Result<Value, Failure> + Send + Sync>;
 pub(crate) type EngineFn =
     Arc<dyn Fn(&Engine, &Context, Value) -> Result<Value, OpError> + Send + Sync>;
+
+/// The form a caller wants an operation's answer in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Form {
+    /// A JSON value, for callers that read the answer.
+    Value,
+    /// JSON text, for callers that only pass it on.
+    Text,
+}
+
+/// An operation's answer, in the form asked for. A query asked for text
+/// writes its typed output straight to JSON text, without the tree of
+/// values in between: for a large board, that tree takes many times the
+/// memory of the text.
+#[derive(Debug)]
+pub(crate) enum Answer {
+    /// A JSON value.
+    Value(Value),
+    /// JSON text.
+    Text(Box<RawValue>),
+}
+
+impl Answer {
+    /// The answer as a JSON value.
+    pub(crate) fn into_value(self) -> Result<Value, Failure> {
+        match self {
+            Self::Value(value) => Ok(value),
+            Self::Text(text) => serde_json::from_str(text.get()).map_err(|e| unwritable(&e)),
+        }
+    }
+
+    /// The answer as JSON text.
+    pub(crate) fn into_text(self) -> Result<Box<RawValue>, Failure> {
+        match self {
+            Self::Value(value) => {
+                serde_json::value::to_raw_value(&value).map_err(|e| unwritable(&e))
+            }
+            Self::Text(text) => Ok(text),
+        }
+    }
+}
 
 /// How an operation runs.
 #[derive(Clone)]
@@ -121,7 +164,15 @@ impl Registry {
         F: Fn(&QueryCtx<'_>, O::Input) -> Result<O::Output, Failure> + Send + Sync + 'static,
     {
         assert_eq!(desc.kind, OpKind::Query, "{} is not a query", desc.id);
-        let handler: QueryFn = Arc::new(move |q, input| encode(&f(q, decode(input)?)?));
+        let handler: QueryFn = Arc::new(move |q, input, form| {
+            let output = f(q, decode(input)?)?;
+            match form {
+                Form::Value => encode(&output).map(Answer::Value),
+                Form::Text => serde_json::value::to_raw_value(&output)
+                    .map(Answer::Text)
+                    .map_err(|e| unwritable(&e)),
+            }
+        });
         self.insert::<O>(desc, Handler::Query(handler));
     }
 
@@ -223,10 +274,12 @@ fn validate<T: DeserializeOwned>(input: &Value) -> Result<(), OpError> {
 }
 
 fn encode<T: Serialize>(output: &T) -> Result<Value, Failure> {
-    serde_json::to_value(output).map_err(|e| {
-        Failure::Op(messages::storage(
-            "input-result-unwritable",
-            &[("error", e.to_string())],
-        ))
-    })
+    serde_json::to_value(output).map_err(|e| unwritable(&e))
+}
+
+fn unwritable(e: &serde_json::Error) -> Failure {
+    Failure::Op(messages::storage(
+        "input-result-unwritable",
+        &[("error", e.to_string())],
+    ))
 }

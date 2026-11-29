@@ -12,6 +12,9 @@ use crate::syntax::Span;
 /// The English messages, in Fluent's syntax.
 pub const MESSAGES_FTL: &str = include_str!("../i18n/en/query.ftl");
 
+/// The messages in Russian.
+pub const MESSAGES_FTL_RU: &str = include_str!("../i18n/ru/query.ftl");
+
 /// A mistake in a query.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryError {

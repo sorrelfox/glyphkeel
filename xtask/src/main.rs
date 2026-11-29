@@ -17,6 +17,7 @@ mod repos;
 mod samples;
 mod source;
 mod text;
+mod translations;
 mod windows;
 
 use std::path::{Path, PathBuf};
@@ -37,7 +38,10 @@ Commands:
                       header.
   check-text          Check that the Rust code writes no English for people:
                       errors, hints and the command line's output come from
-                      the Fluent message files.
+                      the Fluent message files; and that translations
+                      agree with English: no other IDs or placeables, valid
+                      Fluent. Untranslated messages are warnings, errors with
+                      --strict-translations.
   check-bundle [DIR]  Check that the release UI (default: ui/dist) names no
                       remote address it could load.
   check-deps          Check the dependency rules: the command line and the
@@ -107,8 +111,17 @@ fn run() -> Result<bool> {
             headers::run(&root)
         }
         "check-text" => {
-            no_args(cmd, rest)?;
-            text::run(&root)
+            let strict = match rest {
+                [] => false,
+                [flag] if flag == "--strict-translations" => true,
+                _ => bail!(
+                    "`{cmd}` takes only --strict-translations (got: {})",
+                    rest.join(" ")
+                ),
+            };
+            let code = text::run(&root)?;
+            let translations = translations::run(&root, strict)?;
+            Ok(code && translations)
         }
         "check-bundle" => bundle::run(&root, rest),
         "check-deps" => {

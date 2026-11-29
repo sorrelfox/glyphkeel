@@ -309,6 +309,55 @@ fn the_op_command_takes_an_operation_and_its_input() {
 }
 
 #[test]
+fn the_page_gets_a_board_as_json_text_that_reads_as_the_engine_value() {
+    let dir = TempDir::new().unwrap();
+    let app = mock_builder()
+        .invoke_handler(tauri::generate_handler![super::op, super::subscribe])
+        .build(mock_context(noop_assets()))
+        .unwrap();
+    app.manage(Arc::new(open(&dir, Confirmation::Refuse)));
+    let webview = WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
+        .build()
+        .unwrap();
+    let workspace = Arc::clone(&app.state::<Arc<Workspace>>());
+    workspace
+        .call(
+            "project.create",
+            json!({ "name": "Home", "key": "TM" }),
+            None,
+        )
+        .unwrap();
+    for title in ["Paint the fence", "Fix the gate"] {
+        workspace
+            .call(
+                "task.create",
+                json!({ "project": "TM", "title": title }),
+                None,
+            )
+            .unwrap();
+    }
+
+    let InvokeResponseBody::Json(text) = get_ipc_response(
+        &webview,
+        request(
+            "op",
+            json!({ "op": "board.get", "input": { "project": "TM" } }),
+        ),
+    )
+    .unwrap() else {
+        panic!("the answer travels as JSON text");
+    };
+    let page: Value = serde_json::from_str(&text).unwrap();
+    let engine = workspace
+        .call("board.get", json!({ "project": "TM" }), None)
+        .unwrap();
+    assert_eq!(page, engine);
+    assert_eq!(engine["columns"][0]["cards"].as_array().unwrap().len(), 2);
+
+    workspace.close();
+}
+
+#[test]
 fn a_restore_opens_the_workspace_again_on_the_restored_data() {
     let dir = TempDir::new().unwrap();
     let mut config = EngineConfig::new(Role::App);
