@@ -88,6 +88,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.15" date="2026-11-29">
+      <description>
+        <p>Encrypted exports from the window with decrypt-export, a workload and capacity report, Russian, a smoother board drag, versions of attached files, work calendars with holidays, automatic scheduling, timelines across projects with PDF printing, git recommended by the packages, and a cap on recently closed cards.</p>
+      </description>
+    </release>
     <release version="0.1.14" date="2026-11-29">
       <description>
         <p>Calendar feeds and automatic backups, importers for Trello, Todoist, GitHub issues and Markdown that keep original dates, related tasks, page templates and a Markdown folder mirror for the wiki, and a git workflow with a commit-message hook, start and done, commits shown on tasks and links to Forgejo, Gitea, GitLab and GitHub.</p>

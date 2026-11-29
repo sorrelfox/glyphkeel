@@ -5,8 +5,38 @@ Conventional Commits, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-11-29
+
 ### Features
 
+- **Encrypted window exports:** in an encrypted workspace, the exports
+  the window saves itself (task lists, time and planning reports as CSV
+  or JSON, the Gantt image and the wiki export) are encrypted like the
+  engine's, unless you untick "Encrypt this export". They are written to
+  a temporary file and renamed, so no plain copy reaches the disk, and
+  end in `.encrypted` so no other program mistakes them for the plain
+  file. `decrypt-export` reads one back with the workspace passphrase,
+  and CSV import asks for it. A saved copy of an attachment stays plain.
+- **Workload and capacity:** the Workload report spreads the remaining
+  work of open tasks (estimate less time logged) over working days and
+  compares each week with the capacity from the workspace's hours per
+  day and days per week, by project or label. Weeks over capacity are
+  marked in words and pattern as well as colour; unscheduled and overdue
+  work, and dated tasks without an estimate, are listed apart, and a
+  parent whose subtasks have their own estimates doesn't count twice.
+  It is a Reports tab, a strip under the Gantt, a dashboard widget,
+  `get_workload` for agents and `report workload` on the command line.
+- **Russian:** every message of the app, the engine, the command line
+  and the query language, with its plural forms, and the
+  getting-started guide. Preferences list each language by its own
+  name, and the command line follows `--lang`, `GLYPHKEEL_LANG`, the
+  app's choice or the system locale, with Russian dates and numbers.
+  docs/translating.md holds the rules and glossary for translators.
+- **Smoother board drag and leaner answers:** while a card is dragged,
+  the other cards drop their soft shadow, so drag frames are faster
+  with software rendering; query answers go to the window as JSON text
+  without an intermediate value tree, which takes about 30 MB off the
+  app process. The command line and agents get the same answers.
 - **File versions:** a file attached again under the same name can become
   a new version of it instead of a second file (the app asks, and can keep
   the answer for the session); the file's menu uploads a new version. A
@@ -18,6 +48,38 @@ Conventional Commits, and versions follow Semantic Versioning.
   `restore_file_version` and `delete_file_version`; the command line has
   `file upload-version`, `file versions`, `file restore-version` and
   `file delete-version`.
+- **Work calendars:** the working days of the week and holidays for the
+  workspace and each project, with holidays read from a local .ics file
+  (`holiday add`, `holiday delete`, `holiday import`, `workdays`). The
+  critical path, slack and the workload report count working days.
+- **Automatic scheduling:** when turned on, the tasks that depend on a
+  changed one move along their links, on working days, in the same
+  change, so one undo takes it all back; the activity shows them as
+  moved by scheduling, and a pinned task stops a change that would move
+  it. Reschedule all (`reschedule`, `reschedule_project`) previews
+  before it moves anything.
+- **Timelines across projects and PDF:** a timeline can show several
+  projects or a folder, grouped by project under folding headers, with
+  links between projects, and be saved as a view. It prints to PDF on
+  A4 or Letter, on one page or across pages; in an encrypted workspace
+  the saved PDF is encrypted like the other exports.
+- **Git as a recommended package:** the RPM and deb packages recommend
+  git and the Arch package lists it as optional; the Flatpak ships its
+  own git, since the sandbox can't see the system's.
+- **A cap on recently closed cards:** Done and Cancelled columns show the
+  cards closed in the layout's days (14 by default), at most the 50 most
+  recent, with Show older for the rest. Set it in Preferences >
+  Workspace > Boards (`done_cards_max`, 0 for no cap); My work uses it
+  across projects.
+
+### Fixes
+
+- Without git, a repository scan stops at the first failure and says
+  git is missing; the window says so once and stops scanning on focus
+  until the app restarts, while Scan now still works.
+- The My work timeline button keeps its name when its text is hidden in
+  a narrow window, and the report tabs wrap instead of scrolling
+  sideways.
 
 ## [0.1.14] - 2026-11-29
 
