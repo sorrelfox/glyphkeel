@@ -799,16 +799,21 @@ pub(crate) mod private_copies {
 /// The largest export the page may hand over to be saved.
 const EXPORT_MAX_BYTES: usize = 256 * 1024 * 1024;
 
-/// Saves an export the page made (the list's tasks as CSV or JSON, the
-/// Gantt chart as a PNG picture) where the person chooses, starting with
-/// `name`. A picture comes as base64 text (`base64: true`). Returns whether
-/// it was saved.
+/// Saves an export the page made (the list's tasks as CSV or JSON, a
+/// report as CSV, the Gantt chart as a PNG picture) where the person
+/// chooses, starting with `name`. A picture comes as base64 text
+/// (`base64: true`). As with archive exports, an encrypted workspace seals
+/// it unless `encrypt` is `false`, which the page sends only when the
+/// person turned "Encrypt this export" off; a plain workspace writes it as
+/// it is. Returns whether it was saved.
 #[tauri::command]
 pub(crate) async fn save_export(
     window: WebviewWindow,
+    workspace: State<'_, Arc<Workspace>>,
     name: String,
     contents: String,
     base64: Option<bool>,
+    encrypt: Option<bool>,
 ) -> Result<bool, OpError> {
     if contents.len() > EXPORT_MAX_BYTES {
         return Err(crate::messages::error(
@@ -823,20 +828,33 @@ pub(crate) async fn save_export(
     } else {
         contents.into_bytes()
     };
-    let chosen = dialog::choose(&window, dialog::Mode::Save(safe_name(&name))).await?;
+    let layout = workspace
+        .layout()
+        .ok_or_else(|| crate::messages::error("workspace-closed", &[], OpError::storage))?;
+    // An encrypted export's name says so (`list.csv.encrypted`).
+    let suggested = if gk_engine::transfer::single_file::seals(&layout, encrypt) {
+        gk_engine::transfer::single_file::encrypted_name(Path::new(&safe_name(&name)))
+            .to_string_lossy()
+            .into_owned()
+    } else {
+        safe_name(&name)
+    };
+    let chosen = dialog::choose(&window, dialog::Mode::Save(suggested)).await?;
     let Some(target) = chosen.into_iter().next() else {
         return Ok(false);
     };
-    blocking(move || {
-        std::fs::write(&target, &bytes).map(|()| true).map_err(|e| {
-            crate::messages::error(
-                "file-save-failed",
-                &[("name", name.clone()), ("error", e.to_string())],
-                OpError::storage,
-            )
-        })
-    })
-    .await
+    blocking(move || write_export(&layout, &target, &bytes, encrypt).map(|_| true)).await
+}
+
+/// Writes a page's export to `target` by the rule of engine exports: an
+/// encrypted one gets `.encrypted` added to its name.
+fn write_export(
+    layout: &gk_store::WorkspaceLayout,
+    target: &Path,
+    bytes: &[u8],
+    encrypt: Option<bool>,
+) -> Result<gk_engine::transfer::single_file::Written, OpError> {
+    gk_engine::transfer::single_file::write(layout, target, bytes, encrypt)
 }
 
 /// Standard base64 with padding, as the page's `btoa` writes it; `None`
@@ -1405,6 +1423,85 @@ mod tests {
                 }
             }
         }
+        ws.close();
+    }
+
+    #[test]
+    fn a_page_export_follows_the_rule_of_engine_exports() {
+        use std::io::Read as _;
+        let secret: &[u8] = b"key,title\nTM-1,Quarterly salary review\n";
+        let has_secret = |path: &Path| {
+            std::fs::read(path)
+                .unwrap()
+                .windows(6)
+                .any(|w| w == b"salary")
+        };
+        let out = TempDir::new().unwrap();
+        // A plain workspace: as before, a plain file, and no way to seal.
+        let dir = TempDir::new().unwrap();
+        let layout = WorkspaceLayout::new(dir.path().join("Personal"));
+        let ws = workspace(&dir);
+        let plain = out.path().join("plain.csv");
+        assert!(
+            !write_export(&layout, &plain, secret, None)
+                .unwrap()
+                .encrypted
+        );
+        assert!(has_secret(&plain));
+        assert!(write_export(&layout, &plain, secret, Some(true)).is_err());
+        ws.close();
+        if !gk_store::encryption_available() {
+            return;
+        }
+        let _turn = crate::PASSPHRASE_TESTS
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        gk_engine::encryption::change(
+            &layout,
+            None,
+            &gk_engine::encryption::Change::Encrypt(
+                gk_store::Passphrase::new("page export test passphrase").unwrap(),
+            ),
+            1,
+            "test",
+        )
+        .unwrap();
+        let ws = Workspace::open(&layout, EngineConfig::new(Role::App), Confirmation::Refuse);
+        // Sealed by default, with the passphrase, so it opens elsewhere.
+        let sealed = out.path().join("tasks.csv");
+        let picture = out.path().join("gantt.png");
+        let written = write_export(&layout, &sealed, secret, None).unwrap();
+        assert!(written.encrypted);
+        // Its name says it is encrypted; nothing has the chosen name.
+        assert_eq!(written.path, out.path().join("tasks.csv.encrypted"));
+        assert!(!sealed.exists());
+        let sealed = written.path;
+        let png = decode_base64(PNG).unwrap();
+        let written = write_export(&layout, &picture, &png, None).unwrap();
+        assert_eq!(written.path, out.path().join("gantt.png.encrypted"));
+        let mut file = std::fs::File::open(&sealed).unwrap();
+        let header = gk_store::SealHeader::read(&mut file).unwrap().unwrap();
+        assert_eq!(header.kind(), gk_store::SealKind::Passphrase);
+        let mut back = Vec::new();
+        gk_engine::transfer::single_file::open(&sealed)
+            .unwrap()
+            .read_to_end(&mut back)
+            .unwrap();
+        assert_eq!(back, secret);
+        // Nothing in the folder is readable: no title, no picture.
+        for item in std::fs::read_dir(out.path()).unwrap().flatten() {
+            let path = item.path();
+            if path != plain {
+                assert!(!has_secret(&path), "plain text in {}", path.display());
+                assert!(!std::fs::read(&path).unwrap().starts_with(b"\x89PNG"));
+            }
+        }
+        // Turned off for this export: a plain file.
+        let chosen = out.path().join("chosen-plain.csv");
+        let written = write_export(&layout, &chosen, secret, Some(false)).unwrap();
+        assert!(!written.encrypted);
+        assert_eq!(written.path, chosen);
+        assert!(has_secret(&chosen));
         ws.close();
     }
 

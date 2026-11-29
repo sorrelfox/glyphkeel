@@ -50,16 +50,16 @@ export function exportArchive(call: Call, request: ExportRequest): Promise<Expor
  * when `subpages`), or a project's whole wiki; the name the chooser
  * suggests; and whether as web pages instead of Markdown files.
  */
-export type PageExportRequest = ({ page: string; subpages: boolean } | { project: string }) & { name: string; html?: boolean };
+export type PageExportRequest = ({ page: string; subpages: boolean } | { project: string }) & { name: string; html?: boolean; encrypt?: boolean };
 
 /** Exports a wiki page, or a whole wiki, as Markdown files or web pages in a `.zip` file where the person chooses; null when they cancelled the chooser. */
 export function exportWikiPage(call: Call, request: PageExportRequest): Promise<WikiExportResult | null> {
   const input = "page" in request ? { page: request.page, subpages: request.subpages } : { project: request.project };
   const html = request.html === true;
   if (choosesFiles()) {
-    return command<WikiExportResult | null>("export_wiki_page", { page: null, project: null, subpages: false, ...input, name: request.name, html });
+    return command<WikiExportResult | null>("export_wiki_page", { page: null, project: null, subpages: false, ...input, name: request.name, html, encrypt: request.encrypt ?? null });
   }
-  return call("wiki.export", { ...input, text_format: html ? "html" : "markdown" });
+  return call("wiki.export", { ...input, text_format: html ? "html" : "markdown", ...(request.encrypt === undefined ? {} : { encrypt: request.encrypt }) });
 }
 
 /** Lets the person choose a folder of Markdown files to import into a wiki; null when they cancelled. Only in the app. */
@@ -114,10 +114,10 @@ export function chooseCsv(): Promise<ImportSource | null> {
 /** What a CSV import takes, without the file: that comes from the chosen source. */
 export type CsvImportRequest = Omit<CsvImportInput, "path">;
 
-/** Checks (`dry_run`) or runs a CSV import of a chosen file. */
-export function importCsv(call: Call, source: ImportSource, request: CsvImportRequest): Promise<CsvImportResult> {
+/** Checks (`dry_run`) or runs a CSV import of a chosen file. `passphrase` opens an encrypted export; the app keeps it in memory until it quits. Only the app takes one. */
+export function importCsv(call: Call, source: ImportSource, request: CsvImportRequest, passphrase?: string): Promise<CsvImportResult> {
   if ("token" in source) {
-    return command<CsvImportResult>("import_csv", { token: source.token, input: request });
+    return command<CsvImportResult>("import_csv", { token: source.token, input: request, passphrase: passphrase ?? null });
   }
   return call("transfer.import_csv", { ...request, path: source.path });
 }

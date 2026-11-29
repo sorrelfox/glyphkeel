@@ -7,7 +7,8 @@ import { flowPort } from "./tests/ports";
 
 // The app lock on sample data: Preferences, Security, locking by hand, by
 // the shortcut and after idle time, the lock screen (with axe), and the
-// encryption settings. A `--mode fake` build, on a port of its own
+// encryption settings, and the "Encrypt this export" choice of the exports
+// the window saves. A `--mode fake` build, on a port of its own
 // (GK_UI_PORT moves it).
 const PORT = flowPort("lock", "ui");
 const DIST = "node_modules/.cache/lock-fake-dist";

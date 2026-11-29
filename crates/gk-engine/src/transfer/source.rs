@@ -252,7 +252,7 @@ impl Source {
 
 /// The file at `path` for reading: a sealed one opened with a key this
 /// program knows, anything else as it is.
-fn open_sealed(path: &Path) -> Result<gk_store::Content, Rejected> {
+pub(crate) fn open_sealed(path: &Path) -> Result<gk_store::Content, Rejected> {
     let passphrases = gk_store::known_passphrases();
     let opened = match gk_store::open_with_passphrases(path, &passphrases) {
         Err(e) if gk_store::seal_problem(&e) == Some(gk_store::SealProblem::NoKey) => {

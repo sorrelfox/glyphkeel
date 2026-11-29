@@ -20,14 +20,31 @@ function base64(bytes: Uint8Array): string {
   return btoa(text);
 }
 
-/** Saves `contents` (text, or the bytes of a picture) as a file starting with the name `name`; whether it was saved. */
-export async function saveExport(name: string, contents: string | Uint8Array, type: string): Promise<boolean> {
+/** Thrown when an encrypted export is asked for outside the app, which alone can seal one. */
+export class SealNeedsApp extends Error {
+  constructor() {
+    super("seal-needs-app");
+  }
+}
+
+/**
+ * Saves `contents` (text, or the bytes of a picture) as a file starting
+ * with the name `name`; whether it was saved. `encrypt` is the person's
+ * choice in an encrypted workspace (absent: the app's default, encrypted
+ * when the workspace is). Only the app can encrypt: a browser refuses an
+ * encrypted export rather than download it in plain text.
+ */
+export async function saveExport(name: string, contents: string | Uint8Array, type: string, encrypt?: boolean): Promise<boolean> {
   if (inApp()) {
+    const sealed = encrypt === undefined ? {} : { encrypt };
     try {
-      return await invoke<boolean>("save_export", typeof contents === "string" ? { name, contents } : { name, contents: base64(contents), base64: true });
+      return await invoke<boolean>("save_export", typeof contents === "string" ? { name, contents, ...sealed } : { name, contents: base64(contents), base64: true, ...sealed });
     } catch (error: unknown) {
       throw new OpFailure("save_export", toCallError(error));
     }
+  }
+  if (encrypt === true) {
+    throw new SealNeedsApp();
   }
   const url = URL.createObjectURL(new Blob([typeof contents === "string" ? contents : new Uint8Array(contents)], { type }));
   try {
