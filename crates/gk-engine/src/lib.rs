@@ -43,4 +43,5 @@ pub use registry::{Env, QueryCtx, Registry};
 pub use time::{
     Clock, ZoneChoice, check_time_zone, personal_time_zone, rfc3339, system_clock, time_zones,
 };
+pub use transfer::wiki_mirror::MirrorSettings;
 pub use write::WriteCtx;

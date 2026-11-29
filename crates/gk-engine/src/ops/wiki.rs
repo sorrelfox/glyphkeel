@@ -20,8 +20,11 @@
 //!   on. A page in the trash keeps the mark (only live pages show it), so
 //!   it is the home page again when it comes back.
 //! - Any number of pages are templates (`template`, recorded for Undo). A
-//!   new page can start from any page's text (`wiki.create` with
-//!   `template`); the app offers the pages marked as templates.
+//!   new page can start from any page's text, or from a template that comes
+//!   with the program (`wiki.create` with `template`), with its placeholders
+//!   filled in (see `wiki_templates.rs`); the app offers the pages marked as
+//!   templates. Lists and searches leave templates, and the pages inside
+//!   them, out unless asked for them.
 
 use std::collections::HashMap;
 
@@ -32,6 +35,7 @@ use gk_api::ops::wiki::{
     WikiMove, WikiMoveInput, WikiPage, WikiPageRef, WikiPageSummary, WikiPart, WikiSearch,
     WikiSearchHit, WikiSearchInput, WikiSearchResult, WikiTree, WikiUpdate, WikiUpdateInput,
 };
+use gk_api::ops::wiki_mirror::{WikiMirrorGet, WikiMirrorRemove, WikiMirrorUpdate, WikiSync};
 use gk_core::{Id, PageTitleError, TextError, fold};
 use gk_store::rusqlite::{OptionalExtension, Row, Transaction, params};
 use serde_json::Value;
@@ -68,6 +72,18 @@ pub(super) fn register(r: &mut Registry) {
     });
     r.engine_op::<WikiImport, _>(desc::<WikiImport>(), |engine, ctx, input| {
         engine.import_wiki_folder(ctx, &input)
+    });
+    r.engine_op::<WikiMirrorGet, _>(desc::<WikiMirrorGet>(), |engine, ctx, input| {
+        engine.wiki_mirror_get(ctx, &input)
+    });
+    r.engine_op::<WikiMirrorUpdate, _>(desc::<WikiMirrorUpdate>(), |engine, ctx, input| {
+        engine.wiki_mirror_update(ctx, &input)
+    });
+    r.engine_op::<WikiMirrorRemove, _>(desc::<WikiMirrorRemove>(), |engine, ctx, input| {
+        engine.wiki_mirror_remove(ctx, &input)
+    });
+    r.engine_op::<WikiSync, _>(desc::<WikiSync>(), |engine, ctx, input| {
+        engine.wiki_sync(ctx, &input)
     });
     r.query::<WikiHistory, _>(desc::<WikiHistory>(), |q, input: WikiHistoryInput| {
         let page = find(q.tx, input.project.as_deref(), "page", &input.page)?;
@@ -455,6 +471,14 @@ fn list(q: &QueryCtx<'_>, input: WikiListInput) -> Result<WikiTree, Failure> {
     let rows = stmt
         .query_map([b(project.id)], page_row)?
         .collect::<Result<Vec<_>, _>>()?;
+    let rows = if input.templates {
+        rows
+    } else {
+        let hidden = in_templates(&rows);
+        rows.into_iter()
+            .filter(|p| !hidden.contains(&p.id))
+            .collect()
+    };
     let live: std::collections::HashSet<Id> = rows.iter().map(|p| p.id).collect();
     let mut by_parent: HashMap<Option<Id>, Vec<&PageRow>> = HashMap::new();
     for p in &rows {
@@ -492,6 +516,7 @@ fn page_out(
     p: &PageRow,
     revision: Option<&str>,
     include: &[WikiPart],
+    related: Option<(&crate::time::Zone, i64)>,
 ) -> Result<WikiPage, Failure> {
     let owner = Owner::Wiki(p.id);
     let (current_body, current_rev) = description::current_text(tx, owner)?;
@@ -550,6 +575,10 @@ fn page_out(
         } else {
             None
         },
+        related_tasks: match related {
+            Some((zone, now)) => Some(super::wiki_related::related(tx, zone, now, p, true)?),
+            None => None,
+        },
         created_at: rfc3339(p.created_at),
         updated_at: rfc3339(p.updated_at),
         id: p.id.to_string(),
@@ -558,7 +587,53 @@ fn page_out(
 
 fn get(q: &QueryCtx<'_>, input: WikiGetInput) -> Result<WikiPage, Failure> {
     let page = find(q.tx, input.project.as_deref(), "page", &input.page)?;
-    page_out(q.tx, &page, input.revision.as_deref(), &input.include)
+    let related = input
+        .include
+        .contains(&WikiPart::RelatedTasks)
+        .then_some((&q.env.zone, q.now));
+    page_out(
+        q.tx,
+        &page,
+        input.revision.as_deref(),
+        &input.include,
+        related,
+    )
+}
+
+/// The pages of `rows` (live pages, every page's parent among them when
+/// it is live) that are templates or lie inside one.
+pub(crate) fn in_templates(rows: &[PageRow]) -> std::collections::HashSet<Id> {
+    let by_id: HashMap<Id, &PageRow> = rows.iter().map(|p| (p.id, p)).collect();
+    let mut known: HashMap<Id, bool> = HashMap::new();
+    let mut out = std::collections::HashSet::new();
+    for p in rows {
+        let mut chain = Vec::new();
+        let mut at = Some(p);
+        let mut answer = false;
+        while let Some(page) = at {
+            if let Some(k) = known.get(&page.id) {
+                answer = *k;
+                break;
+            }
+            chain.push(page.id);
+            if page.template {
+                answer = true;
+                break;
+            }
+            // Depth is bounded, but a damaged tree must not loop.
+            if chain.len() > MAX_DEPTH as usize + 2 {
+                break;
+            }
+            at = page.parent.and_then(|id| by_id.get(&id).copied());
+        }
+        for id in chain {
+            known.insert(id, answer);
+            if answer {
+                out.insert(id);
+            }
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------------
@@ -622,6 +697,10 @@ fn search(q: &QueryCtx<'_>, input: WikiSearchInput) -> Result<WikiSearchResult, 
     let mut pages = pages_in(tx, project.as_ref())?;
     // A caller limited to a project searches it and its sub-projects.
     pages.retain(|p| crate::scope::sees(p.project));
+    if !input.templates {
+        let hidden = in_templates(&pages);
+        pages.retain(|p| !hidden.contains(&p.id));
+    }
     let text = input.text.trim();
     let words_of = |s: &str| -> Vec<String> {
         s.split_whitespace()
@@ -968,17 +1047,32 @@ pub(crate) fn create_page(
             return Err(messages::invalid("template", "wiki-template-and-body", &[]));
         }
         (Some(template), None) => {
-            let source =
-                super::links::resolve_page(w.tx(), project.id, template)?.ok_or_else(|| {
-                    Failure::Op(
-                        messages::not_found(
-                            "wiki-template-not-found",
-                            &[("page", template.trim().to_owned())],
+            let text = match super::links::resolve_page(w.tx(), project.id, template)? {
+                Some(source) => description::current_text(w.tx(), Owner::Wiki(source.id))?.0,
+                None => super::wiki_templates::built_in(template)
+                    .map(|(_, body)| body)
+                    .ok_or_else(|| {
+                        Failure::Op(
+                            messages::not_found(
+                                "wiki-template-not-found",
+                                &[("page", template.trim().to_owned())],
+                            )
+                            .with_detail("field", "template"),
                         )
-                        .with_detail("field", "template"),
-                    )
-                })?;
-            description::current_text(w.tx(), Owner::Wiki(source.id))?.0
+                    })?,
+            };
+            let name: String = w.tx().query_row(
+                "SELECT name FROM projects WHERE id = ?1",
+                [b(project.id)],
+                |r| r.get(0),
+            )?;
+            let fill = super::wiki_templates::Fill {
+                date: w.zone().day_of(w.now()).to_string(),
+                title: &title,
+                project: &name,
+                version: super::wiki_templates::next_version(w.tx(), project.id)?,
+            };
+            super::wiki_templates::fill(&text, &fill)
         }
         (None, body) => body.unwrap_or_default(),
     };
@@ -1357,7 +1451,7 @@ fn changed(
     let page = by_id(w.tx(), id)?
         .ok_or_else(|| Failure::Op(messages::not_found("wiki-page-gone", &[])))?;
     Ok(WikiChange {
-        page: page_out(w.tx(), &page, None, &[])?,
+        page: page_out(w.tx(), &page, None, &[], None)?,
         group: w.group_if_changed(),
         save,
     })

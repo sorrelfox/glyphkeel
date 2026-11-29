@@ -52,12 +52,16 @@ pub(super) struct Page {
     /// Its path in the export, `a/b.md`.
     pub(super) path: String,
     pub(super) body: String,
+    /// The page; `None` for the index of web pages.
+    pub(super) id: Option<Id>,
 }
 
 /// One attached file to copy.
-struct File {
-    path: String,
-    sha256: String,
+pub(super) struct File {
+    pub(super) path: String,
+    pub(super) sha256: String,
+    /// The attachment.
+    pub(super) id: Id,
 }
 
 impl Engine {
@@ -160,7 +164,7 @@ fn write(
 
 /// The pages to write with their texts rewritten, the files to copy, and
 /// a name for the export: the page's slug, or the project's key.
-fn read(
+pub(super) fn read(
     tx: &Transaction<'_>,
     input: &WikiExportInput,
     zone: &crate::time::Zone,
@@ -311,7 +315,11 @@ fn read(
                 &resolve_page,
                 &resolve_file,
             );
-            pages.push(Page { path, body: text });
+            pages.push(Page {
+                path,
+                body: text,
+                id: Some(id),
+            });
         }
         if several {
             let entries: Vec<(usize, String, String)> = rows
@@ -333,12 +341,17 @@ fn read(
             pages.push(Page {
                 path: super::wiki_html::INDEX.to_owned(),
                 body: super::wiki_html::index(&heading, &entries),
+                id: None,
             });
         }
     } else {
         for (id, path, body) in texts {
             let text = rewrite(tx, &project.key, id, &path, &body, &by_id, &file_paths)?;
-            pages.push(Page { path, body: text });
+            pages.push(Page {
+                path,
+                body: text,
+                id: Some(id),
+            });
         }
     }
     Ok((pages, files, name))
@@ -362,7 +375,7 @@ fn add_file(
     let name = if name.is_empty() { "file" } else { name };
     let path = free_path(used, &format!("{FILES_DIR}/"), name, "");
     paths.insert(id, path.clone());
-    files.push(File { path, sha256 });
+    files.push(File { path, sha256, id });
 }
 
 /// The page's text with links to exported pages and to the copied files

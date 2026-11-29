@@ -563,3 +563,102 @@ fn the_time_report_groups_by_person_and_month_as_csv() {
         "{entries}"
     );
 }
+
+#[test]
+fn a_wiki_is_kept_in_a_folder_from_the_command_line() {
+    let ws = Workspace::new();
+    ws.ok(&["project", "create", "--name", "Glyphkeel", "--key", "GK"]);
+    ws.ok(&[
+        "-q",
+        "wiki",
+        "new",
+        "--project",
+        "GK",
+        "--title",
+        "Guide",
+        "--body",
+        "Read [[Setup]].\n",
+    ]);
+    ws.ok(&[
+        "-q",
+        "wiki",
+        "new",
+        "--project",
+        "GK",
+        "--title",
+        "Setup",
+        "--parent",
+        "Guide",
+        "--body",
+        "Install it.\n",
+    ]);
+    let folder = ws.home().join("repo").join("docs");
+    let to = folder.to_string_lossy().into_owned();
+    let done = ws.json(&["wiki", "mirror", "GK", "--to", &to, "--two-way"]);
+    assert_eq!(done["written"], 2, "{done}");
+    let guide = std::fs::read_to_string(folder.join("guide.md")).unwrap();
+    assert!(
+        guide.ends_with("Read [Setup](guide/setup.md).\n"),
+        "{guide}"
+    );
+
+    // A change made by another command writes the folder too.
+    ws.ok(&[
+        "-q",
+        "wiki",
+        "put",
+        "Setup",
+        "--project",
+        "GK",
+        "--title",
+        "Installing",
+    ]);
+    assert!(folder.join("guide/installing.md").is_file());
+    assert!(!folder.join("guide/setup.md").exists());
+
+    // An edit in the folder comes back with `wiki sync`, for hooks.
+    let file = folder.join("guide/installing.md");
+    let text = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, text.replace("Install it.", "Install it with care.")).unwrap();
+    let synced = ws.json(&["wiki", "sync", "GK"]);
+    assert_eq!(synced["imported"][0]["title"], "Installing", "{synced}");
+    let page = ws.json(&["wiki", "get", "Installing", "--project", "GK"]);
+    assert_eq!(page["body"], "Install it with care.\n");
+
+    // A deleted file waits for the person's word.
+    std::fs::remove_file(&file).unwrap();
+    let synced = ws.json(&["wiki", "sync", "GK"]);
+    assert_eq!(
+        synced["mirror"]["missing"][0]["title"], "Installing",
+        "{synced}"
+    );
+    let synced = ws.json(&["wiki", "sync", "GK", "--delete-missing"]);
+    assert_eq!(synced["trashed"][0]["title"], "Installing", "{synced}");
+
+    let status = ws.json(&["wiki", "mirror-status", "GK"]);
+    assert_eq!(status["two_way"], true, "{status}");
+    ws.ok(&["-q", "wiki", "unmirror", "GK"]);
+    let status = ws.json(&["wiki", "mirror-status", "GK"]);
+    assert!(status.get("folder").is_none(), "{status}");
+    assert!(folder.join("guide.md").is_file(), "the files stay");
+
+    // Templates and related tasks.
+    let templates = ws.json(&["wiki", "templates", "GK"]);
+    assert_eq!(
+        templates["items"][0]["name"], "meeting-notes",
+        "{templates}"
+    );
+    ws.ok(&[
+        "-q",
+        "task",
+        "create",
+        "--project",
+        "GK",
+        "--title",
+        "Docs",
+        "--description",
+        "See [[Guide]].",
+    ]);
+    let related = ws.json(&["wiki", "related", "Guide", "--project", "GK"]);
+    assert_eq!(related["link_here"]["items"][0]["key"], "GK-1", "{related}");
+}

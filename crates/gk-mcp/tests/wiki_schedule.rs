@@ -655,3 +655,80 @@ async fn a_limited_agent_sees_only_its_project_in_schedules_and_backlinks() {
     assert_eq!(secret["items"][0]["start_date"], "2027-01-11");
     engine.close();
 }
+
+#[tokio::test]
+async fn an_agent_reads_a_pages_related_tasks_and_starts_pages_from_templates() {
+    let (_dir, mut options) = workspace();
+    options.toolsets = Some(gk_api::Toolset::ALL.to_vec());
+    let (_, mode, version, _) = lifecycles().remove(0);
+    let c = connect(&options, mode, version, "Scribe").await;
+    output(
+        &c.call("create_project", json!({ "name": "Docs", "key": "DO" }))
+            .await,
+    );
+    output(
+        &c.call(
+            "create_wiki_page",
+            json!({ "project": "DO", "title": "Plan", "body": "Work on DO-2.\n" }),
+        )
+        .await,
+    );
+    output(
+        &c.call(
+            "create_task",
+            json!({ "project": "DO", "title": "Links the plan", "description": "See [[Plan]]." }),
+        )
+        .await,
+    );
+    output(
+        &c.call(
+            "create_task",
+            json!({ "project": "DO", "title": "Named by the plan" }),
+        )
+        .await,
+    );
+    let page = output(
+        &c.call(
+            "get_wiki_page",
+            json!({ "project": "DO", "page": "Plan", "include": ["related_tasks"] }),
+        )
+        .await,
+    );
+    let related = &page["related_tasks"];
+    assert_eq!(related["link_here"]["items"][0]["key"], "DO-1", "{page}");
+    assert_eq!(related["mentioned"]["items"][0]["key"], "DO-2");
+    assert_eq!(
+        related["mentioned"]["items"][0]["status"]["category"],
+        "todo"
+    );
+    assert_eq!(related["from_macros"]["total"], 0);
+
+    // The templates, and a page made from a built-in one.
+    let templates = output(
+        &c.call("list_wiki_templates", json!({ "project": "DO" }))
+            .await,
+    );
+    assert_eq!(
+        templates["items"][0]["name"], "meeting-notes",
+        "{templates}"
+    );
+    let made = output(
+        &c.call(
+            "create_wiki_page",
+            json!({ "project": "DO", "title": "Kick-off", "template": "meeting-notes" }),
+        )
+        .await,
+    );
+    let body = made["page"]["body"].as_str().unwrap();
+    assert!(body.contains("· Docs\n\n## "), "{body}");
+    assert!(!body.contains("{{date}}"), "{body}");
+
+    // The mirror is the person's: no tool reaches it.
+    let tools = c.tool_names().await;
+    assert!(
+        tools
+            .iter()
+            .all(|t| !t.contains("mirror") && !t.contains("sync")),
+        "{tools:?}"
+    );
+}

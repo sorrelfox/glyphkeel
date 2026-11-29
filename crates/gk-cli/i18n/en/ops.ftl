@@ -1386,12 +1386,15 @@ op-baseline-delete--project = The project (key or ID).
 
 op-wiki-list = A project's wiki pages as a tree: titles, slugs, nesting and when each changed.
 op-wiki-list--project = The project: its key or ID.
+op-wiki-list--templates = Also list the pages marked as templates, and the pages inside them;
+    left out, the list holds only ordinary pages.
 
 ## glyphkeel wiki search <text>
 
 op-wiki-search = Find wiki pages by title, heading or text, for example to link one; `Page#Heading` lists a page's headings.
 op-wiki-search--limit = At most this many results, 1 to 200; default 20.
 op-wiki-search--project = Only this project (key or ID); default: every active project.
+op-wiki-search--templates = Also find the pages marked as templates, and the pages inside them.
 op-wiki-search--text = Words to find in titles, headings and text. Written `Page#Heading`,
     it finds the headings of the pages whose titles match `Page`. Empty
     lists the most recently changed pages.
@@ -1399,7 +1402,8 @@ op-wiki-search--text = Words to find in titles, headings and text. Written `Page
 ## glyphkeel wiki get <page>
 
 op-wiki-get = One wiki page with its text, revision, headings, place in the tree and, on request, what links to it; or an older revision of it.
-op-wiki-get--include = What to add: `backlinks`, `references`, `checklist`, `files`.
+op-wiki-get--include = What to add: `backlinks`, `references`, `checklist`, `files`,
+    `related_tasks`.
 op-wiki-get--page = The page: its title (any case), slug or ID.
 op-wiki-get--project = The project (key or ID); needed unless `page` is an ID.
 op-wiki-get--revision = An older revision to read instead of the current text.
@@ -1416,8 +1420,12 @@ op-wiki-create--client-request-id = Your own ID for this request; repeating it w
 op-wiki-create--message = A note saved with the first revision.
 op-wiki-create--parent = The page to put it in (title, slug or ID); default: at the top.
 op-wiki-create--project = The project: its key or ID.
-op-wiki-create--template = Start from this page's text: a template (or any page) by title,
-    slug, ID or `KEY:Page` for another project's; not with `body`.
+op-wiki-create--template = Start from a template: a page (a template or any other) by title,
+    slug, ID or `KEY:Page` for another project's, or a template that
+    comes with the program by its name (`meeting-notes`, `decision`,
+    `runbook`, `retro`; a page of that name wins). `{"{"}{"{"}date{"}"}{"}"}`,
+    `{"{"}{"{"}title{"}"}{"}"}`, `{"{"}{"{"}project{"}"}{"}"}` and `{"{"}{"{"}version{"}"}{"}"}` in its text are filled
+    in; other `{"{"}{"{"}…{"}"}{"}"}` stay as written. Not with `body`.
 op-wiki-create--title = The title, 1 to 200 characters, unique in the project ignoring case,
     without `[`, `]`, `#` or `|`.
 
@@ -1504,6 +1512,48 @@ op-wiki-import--path = The folder (or a `.zip` file of one). For agents, a plain
     one in the workspace's `exports` folder; other paths must be inside
     a folder agents may use.
 op-wiki-import--project = The project whose wiki the pages go to (key or ID).
+
+## glyphkeel wiki related <page>
+
+op-wiki-related-tasks = The tasks connected to a wiki page, in three groups: those whose description or comments link to it, those its text names by key, and those its {"{"}{"{"}tasks{"}"}{"}"} macros list; closed tasks are counted, and listed on request.
+op-wiki-related-tasks--closed = Also list the closed tasks (done or cancelled); left out, they are
+    only counted.
+op-wiki-related-tasks--page = The page: its title (any case), slug or ID.
+op-wiki-related-tasks--project = The project (key or ID); needed unless `page` is an ID.
+
+## glyphkeel wiki templates <project>
+
+op-wiki-templates = The templates a new wiki page of a project can start from, with their text: the project's pages marked as templates, then the templates that come with the program (meeting notes, decision, runbook, retro).
+op-wiki-templates--project = The project: its key or ID.
+
+## glyphkeel wiki mirror-status <project>
+
+op-wiki-mirror-get = Where a project's wiki is mirrored as Markdown files and how it stands: two-way or not, the last time it was in step, conflicts and files deleted outside.
+op-wiki-mirror-get--project = The project: its key or ID.
+
+## glyphkeel wiki mirror <project>
+
+op-wiki-mirror-update = Mirror a project's wiki to a folder of Markdown files, one per page with front matter, the tree as sub-folders and links as relative links; two-way, edits to the files come back as page revisions. Writes the folder at once.
+op-wiki-mirror-update--plain-files = The workspace is encrypted and the files will not be: confirms that
+    the pages may be written as plain text. Needed for an encrypted
+    workspace.
+op-wiki-mirror-update--project = The project: its key or ID.
+op-wiki-mirror-update--to = The folder: a path outside the workspace's own folder, created if it
+    doesn't exist. Left out: the folder the mirror has already.
+op-wiki-mirror-update--two-way = Also read edits to the files back into the wiki; left out, the
+    folder is a copy that every page change writes again.
+
+## glyphkeel wiki unmirror <project>
+
+op-wiki-mirror-remove = Stop mirroring a project's wiki; the files written so far stay in the folder.
+op-wiki-mirror-remove--project = The project: its key or ID.
+
+## glyphkeel wiki sync <project>
+
+op-wiki-sync = Bring a project's mirrored folder in step now: two-way, read the edited, new and deleted files first; then write the pages that changed. For scripts and hooks; the app does it on its own.
+op-wiki-sync--delete-missing = Move the pages whose file was deleted outside to the trash.
+op-wiki-sync--project = The project: its key or ID.
+op-wiki-sync--restore-missing = Write the files deleted outside again, keeping their pages.
 
 ## glyphkeel wiki backlinks <page>
 

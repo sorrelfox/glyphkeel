@@ -196,7 +196,10 @@ fn every_sample_opens_in_the_app_with_its_data() {
                 json!({ "project": "TM", "page": "Garden notes" }),
             );
             assert_eq!(page["home"], true, "{name}");
-            let pages = ws.call("wiki.list", json!({ "project": "TM" }))["items"].clone();
+            // Templates are listed only when asked for.
+            let pages =
+                ws.call("wiki.list", json!({ "project": "TM", "templates": true }))["items"]
+                    .clone();
             let template = pages
                 .as_array()
                 .unwrap()

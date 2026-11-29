@@ -68,6 +68,8 @@ struct Node {
     pieces: Vec<Piece>,
     /// The files it links to, by their place in the import's files.
     files: Vec<usize>,
+    /// The title its file's front matter gives.
+    front_title: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -176,9 +178,17 @@ impl Engine {
                 let text = String::from_utf8(bytes).map_err(|_| {
                     messages::invalid_at("path", "wiki-import-not-text", &[("path", file.clone())])
                 })?;
-                node.text = text.strip_prefix('\u{feff}').unwrap_or(&text).to_owned();
+                let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+                // Front matter, as a mirrored folder's files have: its title
+                // is the page's when it is free.
+                let (front, body) = super::wiki_mirror::split_front_matter(text);
+                node.text = body.to_owned();
+                node.front_title = front
+                    .and_then(|f| f.title)
+                    .filter(|t| gk_core::check_page_title(t).is_ok());
             }
         }
+        retitle(&mut plan, &target);
         let wanted = link(&mut plan, &entries);
         let mut files = Vec::with_capacity(wanted.len());
         for file_path in &wanted {
@@ -371,17 +381,17 @@ struct Plan {
     renamed: Vec<WikiImportRename>,
 }
 
-fn is_markdown(path: &str) -> bool {
+pub(super) fn is_markdown(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     lower.ends_with(".md") || lower.ends_with(".markdown")
 }
 
-fn hidden(path: &str) -> bool {
+pub(super) fn hidden(path: &str) -> bool {
     path.split('/').any(|p| p.starts_with('.'))
 }
 
 /// `path` without its Markdown extension.
-fn stem(path: &str) -> &str {
+pub(super) fn stem(path: &str) -> &str {
     let cut = path.rfind('.').unwrap_or(path.len());
     &path[..cut]
 }
@@ -414,7 +424,7 @@ fn unmarked(name: &str) -> &str {
 
 /// A page title made from a file name (see [`unmarked`]): the characters
 /// links can't hold become `-`, at most the length titles may have.
-fn title_of(name: &str) -> String {
+pub(super) fn title_of(name: &str) -> String {
     let cleaned: String = unmarked(name)
         .chars()
         .map(|c| {
@@ -521,14 +531,39 @@ fn plan(entries: &BTreeMap<String, u64>, target: &Target) -> Result<Plan, OpErro
             text: String::new(),
             pieces: Vec::new(),
             files: Vec::new(),
+            front_title: None,
         });
     }
     Ok(Plan { nodes, renamed })
 }
 
+/// Gives the pages whose files name a title in their front matter that
+/// title, when no other page has it.
+fn retitle(plan: &mut Plan, target: &Target) {
+    let mut taken: BTreeSet<String> = target.taken.clone();
+    taken.extend(plan.nodes.iter().map(|n| fold(&n.title)));
+    for i in 0..plan.nodes.len() {
+        let Some(wanted) = plan.nodes[i].front_title.clone() else {
+            continue;
+        };
+        let same = fold(&wanted) == fold(&plan.nodes[i].title);
+        if wanted == plan.nodes[i].title || (!same && taken.contains(&fold(&wanted))) {
+            continue;
+        }
+        taken.remove(&fold(&plan.nodes[i].title));
+        taken.insert(fold(&wanted));
+        plan.nodes[i].title.clone_from(&wanted);
+        let path = plan.nodes[i]
+            .source
+            .clone()
+            .unwrap_or_else(|| plan.nodes[i].key.clone());
+        plan.renamed.retain(|r| r.path != path);
+    }
+}
+
 /// `rel` (a link's path, percent-decoded) from folder `base`, inside the
 /// import; `None` when it leaves it.
-fn join(base: &str, rel: &str) -> Option<String> {
+pub(super) fn join(base: &str, rel: &str) -> Option<String> {
     let mut parts: Vec<&str> = if base.is_empty() {
         Vec::new()
     } else {
@@ -547,7 +582,7 @@ fn join(base: &str, rel: &str) -> Option<String> {
 }
 
 /// `%xx` escapes read, as in link destinations.
-fn decode(text: &str) -> String {
+pub(super) fn decode(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
@@ -568,7 +603,7 @@ fn decode(text: &str) -> String {
 
 /// Whether a link's destination points somewhere else than a file of the
 /// import: a web address, `mailto:`, an absolute path, or this page.
-fn external(url: &str) -> bool {
+pub(super) fn external(url: &str) -> bool {
     let scheme = url.find(':').is_some_and(|c| {
         url[..c]
             .chars()
@@ -579,7 +614,7 @@ fn external(url: &str) -> bool {
 }
 
 /// The heading of `text` whose anchor is `fragment`, as wiki links name it.
-fn heading_for(text: &str, fragment: &str) -> Option<String> {
+pub(super) fn heading_for(text: &str, fragment: &str) -> Option<String> {
     let wanted = decode(fragment).to_lowercase();
     gk_markdown::headings(text).into_iter().find_map(|h| {
         let a = decode(&anchor(&h.text));
@@ -588,7 +623,7 @@ fn heading_for(text: &str, fragment: &str) -> Option<String> {
 }
 
 /// Text for a wiki link's label, or `None` when it can't be one.
-fn label_of(text: &str, title: &str) -> Option<String> {
+pub(super) fn label_of(text: &str, title: &str) -> Option<String> {
     let t = text.trim();
     if t.is_empty()
         || t == title
@@ -601,7 +636,7 @@ fn label_of(text: &str, title: &str) -> Option<String> {
     Some(t.to_owned())
 }
 
-fn wiki_link(title: &str, heading: Option<&str>, label: Option<&str>) -> String {
+pub(super) fn wiki_link(title: &str, heading: Option<&str>, label: Option<&str>) -> String {
     let mut out = format!("[[{title}");
     if let Some(h) = heading.filter(|h| !h.contains(['|', ']', '['])) {
         out.push('#');
@@ -661,6 +696,20 @@ fn link(plan: &mut Plan, entries: &BTreeMap<String, u64>) -> Vec<String> {
         }
         for span in gk_markdown::link_spans(&text) {
             let url = span.url.trim();
+            // A link to a heading of the same page, as exports write
+            // `[[#Heading]]`.
+            if let Some(fragment) = url
+                .strip_prefix('#')
+                .filter(|f| !f.is_empty() && !span.image)
+            {
+                if let Some(h) = heading_for(&text, fragment)
+                    && super::wiki_mirror::label_for(&text[span.text.clone()], "", Some(&h))
+                        .is_none()
+                {
+                    edits.push((span.range.clone(), Ok(wiki_link("", Some(&h), None))));
+                }
+                continue;
+            }
             if external(url) {
                 continue;
             }
@@ -677,7 +726,11 @@ fn link(plan: &mut Plan, entries: &BTreeMap<String, u64>) -> Vec<String> {
                 .copied();
             if let (Some(i), false) = (page, span.image) {
                 let heading = fragment.and_then(|f| heading_for(&texts[i], f));
-                let label = label_of(&text[span.text.clone()], &titles[i]);
+                let label = super::wiki_mirror::label_for(
+                    &text[span.text.clone()],
+                    &titles[i],
+                    heading.as_deref(),
+                );
                 edits.push((
                     span.range.clone(),
                     Ok(wiki_link(&titles[i], heading.as_deref(), label.as_deref())),

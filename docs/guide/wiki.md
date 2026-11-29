@@ -76,11 +76,51 @@ Includes go at most three levels deep, and a page includes at most 20 pages. A
 task list shows up to 50 tasks. A query without `project:` looks in the page's
 project and its sub-projects.
 
-## Page templates
+## Related tasks
 
-**Use as a template**, in a page's menu, offers the page as a starting point.
-When you make a new page, **Start from** lists the project's templates, or
-**A blank page**. The new page is a copy; changing it leaves the template alone.
+**Related tasks**, beside the page (under it in a narrow window), lists the
+tasks connected to the page in three groups:
+
+- **Link here**: tasks whose description or comments link to the page, with
+  `[[Page]]` or `[[Page#Heading]]`;
+- **Mentioned on this page**: tasks the page names by key, such as `TM-41`;
+- **From task lists**: the tasks the page's `{{tasks}}` macros find now.
+
+Each row shows the task's key, title, status, priority and due date; click it
+to open the task beside the page. Each group shows how many tasks it has and
+can be folded; Glyphkeel remembers which groups you folded. Closed tasks are
+counted but hidden until you choose **Show closed tasks**.
+
+From the command line: `glyphkeel wiki related <page>`. Agents ask
+`get_wiki_page` with `include: ["related_tasks"]`.
+
+## Templates
+
+**Use as a template**, in a page's menu, turns a page into a template. Templates
+leave the page tree for a **Templates** section of their own, under the tree,
+and stay out of the page search, link completion and search across the
+workspace. They are still ordinary pages: edit them, see their history and
+export them as usual.
+
+When you make a new page, **Start from** lists the project's templates, then
+the ones that come with Glyphkeel: **Meeting notes**, **Decision**,
+**Runbook** and **Retrospective**. A preview shows the template's text. The new
+page is a copy; changing it leaves the template alone.
+
+A template's text can hold placeholders, filled in when the page is made:
+
+| Placeholder | Becomes |
+|---|---|
+| `{{date}}` | Today, as `2026-11-28` |
+| `{{title}}` | The new page's title |
+| `{{project}}` | The project's name |
+| `{{version}}` | The project's next version that isn't closed |
+
+Anything else in `{{…}}`, such as `{{toc}}`, stays as written; so does
+`{{version}}` when the project has no open version.
+
+From the command line: `glyphkeel wiki templates <project>`, and
+`glyphkeel wiki new --project TM --title "Kick-off" --template meeting-notes`.
 
 ## Export
 
@@ -108,6 +148,65 @@ this page…** (in a page's menu), makes a page of each Markdown file:
 Glyphkeel checks the folder first and shows **What the import makes**, including
 pages it had to rename. The import is one change, so a single Undo takes it
 back.
+
+## Docs as code: keep the wiki in a folder
+
+A project's wiki can be kept in step with a folder of Markdown files, for
+example the `docs` folder of a repository, so that its pages can be reviewed in
+pull requests and still be edited and linked in Glyphkeel. Open **Keep the wiki
+in a folder…** above the page tree, or from the command line:
+
+```sh
+glyphkeel wiki mirror TM --to ~/code/app/docs            # one way
+glyphkeel wiki mirror TM --to ~/code/app/docs --two-way  # both ways
+glyphkeel wiki sync TM                                   # now, for scripts and hooks
+glyphkeel wiki mirror-status TM
+glyphkeel wiki unmirror TM                               # the files stay
+```
+
+The folder looks like a Markdown export of the whole wiki:
+
+- each page is `<slug>.md`, starting with front matter: its `title`, `id`,
+  `parent` (for a page inside another) and when it was last `updated`;
+- the pages inside a page go into a folder of the same name;
+- links between pages become relative links (`[Setup](guide/setup.md#install)`);
+- the files attached to the pages are copied to a `files` folder, and links to
+  them point there.
+
+**One way**, every change to a page writes its file again, and a renamed or
+moved page moves its file and the links to it. Edits made to the files are
+replaced the next time their page changes.
+
+**Both ways**, Glyphkeel also reads the folder: when the app is open it looks
+for changes every few seconds, and `glyphkeel wiki sync` reads it at once.
+
+- An edited file becomes a new revision of its page, noted as edited outside
+  Glyphkeel. If the page changed in the app meanwhile, the two are merged; when
+  both changed the same lines, the file's text is kept as a conflict copy of the
+  page, which you resolve on the page. The file is left alone until then.
+- A new Markdown file becomes a new page, inside the page of its folder. It is
+  renamed after the page's slug once it has been read.
+- A deleted file never deletes its page on its own. Glyphkeel asks first:
+  **Move the page to the trash**, or **Keep the pages and write their files
+  again** (`glyphkeel wiki sync TM --delete-missing` or `--restore-missing`).
+- Changing a file's `title` renames its page. Pages are moved in Glyphkeel, not
+  by moving files.
+
+Safety:
+
+- Glyphkeel never runs git or any other tool: committing the files is up to you.
+- It only replaces or removes files it wrote itself. A file in the way that it
+  didn't write is left alone and reported, and its page isn't written.
+- Everything stays inside the folder: links inside it are not followed. If the
+  folder is gone, for example on a drive that isn't connected, nothing in the
+  wiki changes.
+- Only you choose the folder. Agents can't set up, change or start a mirror.
+- The folder is a setting of your computer, kept with your personal settings,
+  not in the workspace. Another computer that opens the same workspace, a
+  backup or an archive copy writes nowhere until someone chooses a folder
+  there. `glyphkeel wiki sync` on the same computer uses the same setting.
+- An **encrypted workspace** writes its pages as plain files only after you
+  confirm it (`--plain-files`): anyone who can open the folder can read them.
 
 ## The agent brief
 

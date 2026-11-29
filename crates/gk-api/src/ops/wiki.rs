@@ -63,6 +63,10 @@ pub struct WikiPageSummary {
 pub struct WikiListInput {
     /// The project: its key or ID.
     pub project: String,
+    /// Also list the pages marked as templates, and the pages inside them;
+    /// left out, the list holds only ordinary pages.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub templates: bool,
 }
 
 /// A project's pages as a tree: each page followed by the pages it holds,
@@ -103,6 +107,9 @@ pub struct WikiSearchInput {
     /// At most this many results, 1 to 200; default 20.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<u32>,
+    /// Also find the pages marked as templates, and the pages inside them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub templates: bool,
 }
 
 /// Where a page matched.
@@ -167,6 +174,9 @@ pub enum WikiPart {
     Checklist,
     /// The files attached to it.
     Files,
+    /// The tasks connected to it: those that link to it, those its text
+    /// names by key and those its `{{tasks}}` macros list.
+    RelatedTasks,
 }
 
 /// A page to read.
@@ -181,7 +191,8 @@ pub struct WikiGetInput {
     /// An older revision to read instead of the current text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revision: Option<String>,
-    /// What to add: `backlinks`, `references`, `checklist`, `files`.
+    /// What to add: `backlinks`, `references`, `checklist`, `files`,
+    /// `related_tasks`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub include: Vec<WikiPart>,
 }
@@ -254,6 +265,10 @@ pub struct WikiPage {
     /// `include`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub files: Option<Vec<crate::ops::file::Attachment>>,
+    /// The tasks connected to it, closed ones too, when asked for with
+    /// `include`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub related_tasks: Option<WikiRelatedTasks>,
     /// When it was created (RFC 3339, UTC).
     pub created_at: String,
     /// When it last changed.
@@ -274,8 +289,12 @@ pub struct WikiCreateInput {
     /// The text (Markdown).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
-    /// Start from this page's text: a template (or any page) by title,
-    /// slug, ID or `KEY:Page` for another project's; not with `body`.
+    /// Start from a template: a page (a template or any other) by title,
+    /// slug, ID or `KEY:Page` for another project's, or a template that
+    /// comes with the program by its name (`meeting-notes`, `decision`,
+    /// `runbook`, `retro`; a page of that name wins). `{{date}}`,
+    /// `{{title}}`, `{{project}}` and `{{version}}` in its text are filled
+    /// in; other `{{…}}` stay as written. Not with `body`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<String>,
     /// The page to put it in (title, slug or ID); default: at the top.
@@ -734,3 +753,141 @@ pub(crate) const WIKI_IMPORT: OpDescriptor = OpDescriptor::of::<WikiImport>(Meta
     input_name: "WikiImportInput",
     output_name: "WikiImportResult",
 });
+
+/// A page whose related tasks to read.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WikiRelatedInput {
+    /// The page: its title (any case), slug or ID.
+    pub page: String,
+    /// The project (key or ID); needed unless `page` is an ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    /// Also list the closed tasks (done or cancelled); left out, they are
+    /// only counted.
+    #[serde(default)]
+    pub closed: bool,
+}
+
+/// A task connected to a page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RelatedTask {
+    /// The task's key.
+    pub key: String,
+    /// Its title.
+    pub title: String,
+    /// Its project's key.
+    pub project: String,
+    /// Its status.
+    pub status: crate::ops::task::StatusRef,
+    /// Its priority.
+    pub priority: crate::ops::common::Priority,
+    /// Its due date (`YYYY-MM-DD`), if it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub due_date: Option<String>,
+    /// Whether it is closed: its status is done or cancelled.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub closed: bool,
+    /// For a task that links to the page: the heading its first link names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heading: Option<String>,
+}
+
+/// One group of a page's related tasks.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RelatedGroup {
+    /// The tasks listed: open ones, and closed ones when asked for.
+    pub items: Vec<RelatedTask>,
+    /// How many tasks the group has, closed ones included.
+    pub total: u64,
+    /// How many of them are closed.
+    pub closed: u64,
+}
+
+/// The tasks connected to a page, in three groups. A task can be in more
+/// than one.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WikiRelatedTasks {
+    /// Tasks whose description or comments link to the page (`[[Page]]`,
+    /// `[[Page#Heading]]`), by key.
+    pub link_here: RelatedGroup,
+    /// Tasks the page's text names by key (`TM-41`), in the order they
+    /// first appear.
+    pub mentioned: RelatedGroup,
+    /// Tasks the page's `{{tasks}}` macros list now, in the macros' order,
+    /// each once.
+    pub from_macros: RelatedGroup,
+}
+
+op!(
+    /// The tasks connected to a page.
+    WikiRelated,
+    "wiki.related_tasks",
+    WikiRelatedInput,
+    WikiRelatedTasks
+);
+
+pub(crate) const WIKI_RELATED: OpDescriptor = OpDescriptor::of::<WikiRelated>(read(
+    "The tasks connected to a wiki page, in three groups: those whose description or comments link to it, those its text names by key, and those its {{tasks}} macros list; closed tasks are counted, and listed on request.",
+    "wiki related <page>",
+    "WikiRelatedInput",
+    "WikiRelatedTasks",
+));
+
+/// A project whose templates for new pages to list.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WikiTemplatesInput {
+    /// The project: its key or ID.
+    pub project: String,
+}
+
+/// A template a new page can start from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WikiTemplate {
+    /// What to pass as `template` to `wiki.create`: the page's ID, or the
+    /// name of a template that comes with the program.
+    pub name: String,
+    /// Its title: the page's, or the built-in template's in the program's
+    /// language.
+    pub title: String,
+    /// Whether it comes with the program; such templates can't be changed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub built_in: bool,
+    /// The page, for a template that is a page of the wiki.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<WikiPageRef>,
+    /// Its text as written, placeholders such as `{{date}}` not filled in
+    /// yet.
+    pub body: String,
+}
+
+/// The templates for a new page: the project's pages marked as templates
+/// (by title), then the ones that come with the program.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WikiTemplateList {
+    /// The templates.
+    pub items: Vec<WikiTemplate>,
+    /// How many.
+    pub total: u64,
+}
+
+op!(
+    /// The templates a new page can start from.
+    WikiTemplates,
+    "wiki.templates",
+    WikiTemplatesInput,
+    WikiTemplateList
+);
+
+pub(crate) const WIKI_TEMPLATES: OpDescriptor = OpDescriptor::of::<WikiTemplates>(read(
+    "The templates a new wiki page of a project can start from, with their text: the project's pages marked as templates, then the templates that come with the program (meeting notes, decision, runbook, retro).",
+    "wiki templates <project>",
+    "WikiTemplatesInput",
+    "WikiTemplateList",
+));

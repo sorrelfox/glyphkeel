@@ -106,8 +106,8 @@ pub use snapshot::{
 };
 pub use store::{Store, StoreConfig, open_raw};
 pub use user_settings::{
-    AgentHttp, CONFIG_DIR_ENV, SYSTEM_TIME_ZONE, USER_SETTINGS_FILE, UserSettings, config_dir,
-    user_settings_file,
+    AgentHttp, CONFIG_DIR_ENV, SYSTEM_TIME_ZONE, USER_SETTINGS_FILE, UserSettings,
+    WikiMirrorSetting, config_dir, user_settings_file,
 };
 pub use writer::{SlowWrite, WriterStats};
 

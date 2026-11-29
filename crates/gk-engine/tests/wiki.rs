@@ -1799,7 +1799,10 @@ fn pages_are_marked_as_templates_and_new_pages_start_from_them() {
         json!({ "project": "TM", "page": "Meeting notes", "template": true }),
     );
     assert_eq!(marked["page"]["template"], true, "{marked}");
+    // Templates are listed only when asked for.
     let list = ws.call("wiki.list", json!({ "project": "TM" }));
+    assert_eq!(list["total"], 0, "{list}");
+    let list = ws.call("wiki.list", json!({ "project": "TM", "templates": true }));
     assert_eq!(list["items"][0]["template"], true, "{list}");
 
     // Undo takes the mark back; redo by marking again.

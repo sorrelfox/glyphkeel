@@ -230,6 +230,11 @@ pub fn open_engine(options: &Options) -> Result<Engine, OpError> {
         (None, Some(file)) => gk_engine::AgentFolders::File(file.clone()),
         (None, None) => gk_engine::AgentFolders::Personal,
     };
+    // Pages agents change are written to the person's mirrors on this computer too.
+    config.wiki_mirrors = match &options.settings_file {
+        Some(file) => gk_engine::MirrorSettings::File(file.clone()),
+        None => gk_engine::MirrorSettings::Personal,
+    };
     let engine = Engine::open(&layout, config)?;
     tracing::info!(
         workspace = %layout.root().display(),

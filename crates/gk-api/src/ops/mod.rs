@@ -63,4 +63,5 @@ pub mod trash;
 pub mod version;
 pub mod view;
 pub mod wiki;
+pub mod wiki_mirror;
 pub mod workspace;

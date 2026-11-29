@@ -29,6 +29,7 @@ fn main() {
         "choose_backup_folder",
         "save_calendar_feed_in_folder",
         "open_calendar_folder",
+        "choose_wiki_mirror_folder",
         "add_agent_folder",
         "remove_agent_folder",
         "open_link",

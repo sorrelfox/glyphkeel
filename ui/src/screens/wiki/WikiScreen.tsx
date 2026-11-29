@@ -9,13 +9,14 @@ import { Button } from "react-aria-components";
 import { classes } from "../../classes";
 import { useToasts } from "../../components/Toasts";
 import { useProject } from "../../data/board";
-import { errorToast, useCommand } from "../../data/hooks";
-import { useWikiTree } from "../../data/wiki";
+import { errorToast, useCommand, useOp } from "../../data/hooks";
+import { splitTemplates, useWikiTree } from "../../data/wiki";
 import { type WikiPage, type WikiPageSummary } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
 import { openWikiWindow } from "../../ipc/wikiWindow";
 import { useStatus } from "../../shell/context";
 import { TaskPanel } from "../task/TaskPanel";
+import { MirrorDialog, mirrorWaits } from "./MirrorDialog";
 import { NewPageDialog, RenamePageDialog, type NewPageRequest } from "./PageDialogs";
 import { PageTree } from "./PageTree";
 import { PageView } from "./PageView";
@@ -56,7 +57,9 @@ export function WikiScreen() {
   const navigate = useNavigate();
   const project = useProject(key);
   const tree = useWikiTree(key);
-  const pages = tree.data?.items ?? [];
+  const { pages, templates } = splitTemplates(tree.data?.items ?? []);
+  const mirror = useOp("wiki.mirror.get", { project: key });
+  const [mirroring, setMirroring] = useState(false);
   // The wiki opens on its home page, or else on its first page.
   const current = page ?? pages.find((candidate) => candidate.home === true)?.id ?? pages[0]?.id;
   const writable = project.data !== undefined && project.data.state === "active" && project.data.modules.wiki;
@@ -70,7 +73,7 @@ export function WikiScreen() {
   // A folder import: inside a page, or at the top (null); undefined while none is asked for.
   const [importing, setImporting] = useState<{ id: string; title: string } | null | undefined>(undefined);
 
-  useStatus({ summary: tree.data ? t("wiki-page-count", { count: tree.data.total }) : "" });
+  useStatus({ summary: tree.data ? t("wiki-page-count", { count: pages.length }) : "" });
 
   const show = (next: WikiSearch, replace = false) => {
     void navigate({ to: "/projects/$key/wiki", params: { key }, search: next, replace });
@@ -122,6 +125,15 @@ export function WikiScreen() {
         onImport={(parent) => {
           setImporting(parent === null ? null : { id: parent.id, title: parent.title });
         }}
+        templates={templates}
+        onMirror={
+          writable || mirror.data?.folder !== undefined
+            ? () => {
+                setMirroring(true);
+              }
+            : undefined
+        }
+        mirrorWaits={mirrorWaits(mirror.data)}
       />
       {current !== undefined ? (
         <PageView
@@ -212,6 +224,15 @@ export function WikiScreen() {
             if (first !== undefined) {
               openPage(first);
             }
+          }}
+        />
+      )}
+      {mirroring && (
+        <MirrorDialog
+          project={key}
+          onOpenPage={openPage}
+          onClose={() => {
+            setMirroring(false);
           }}
         />
       )}

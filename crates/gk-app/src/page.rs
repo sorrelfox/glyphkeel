@@ -139,6 +139,7 @@ mod tests {
             "allow-choose-backup-folder",
             "allow-save-calendar-feed-in-folder",
             "allow-open-calendar-folder",
+            "allow-choose-wiki-mirror-folder",
             "allow-choose-import",
             "allow-import-archive",
             "allow-export-archive",

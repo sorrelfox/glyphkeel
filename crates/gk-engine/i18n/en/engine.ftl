@@ -750,7 +750,89 @@ wiki-import-not-text = { $path } is not text in UTF-8.
 wiki-import-too-many = The folder makes { $count } pages; one import makes at most { $max }.
 wiki-import-too-deep = { $path } is nested too deep: pages nest at most { $max } levels.
 wiki-template-and-body = Give either a text or a template to start from, not both.
-wiki-template-not-found = There is no page “{ $page }” to start from.
+wiki-template-not-found = There is no page or template “{ $page }” to start from.
+
+## The templates for new wiki pages that come with the program. Their text
+## is Markdown, one block per line; a line holding only { "" } is a blank
+## line. $date, $title, $project and $version are placeholders the new page
+## fills in: keep them, anywhere in the text.
+
+wiki-template-meeting-notes = Meeting notes
+wiki-template-meeting-notes-body = { $date } · { $project }
+    { "" }
+    ## Attendees
+    { "" }
+    - Name
+    { "" }
+    ## Agenda
+    { "" }
+    1. Topic
+    { "" }
+    ## Notes
+    { "" }
+    ## Decisions
+    { "" }
+    ## Action items
+    { "" }
+    - [ ] What, who, by when
+wiki-template-decision = Decision
+wiki-template-decision-body = - Date: { $date }
+    - Status: proposed
+    - Version: { $version }
+    { "" }
+    ## Context
+    { "" }
+    What is the question, and why does it need an answer now?
+    { "" }
+    ## Options
+    { "" }
+    1. First option: what speaks for it and against it.
+    { "" }
+    ## Decision
+    { "" }
+    What was decided, and why.
+    { "" }
+    ## Consequences
+    { "" }
+    What becomes easier or harder because of it.
+wiki-template-runbook = Runbook
+wiki-template-runbook-body = Last checked: { $date }
+    { "" }
+    ## Purpose
+    { "" }
+    What this runbook is for, and when to use it.
+    { "" }
+    ## Before you start
+    { "" }
+    - [ ] Access and tools you need
+    { "" }
+    ## Steps
+    { "" }
+    1. First step
+    { "" }
+    ## Check that it worked
+    { "" }
+    ## If something goes wrong
+    { "" }
+    ## Who to ask
+wiki-template-retro = Retrospective
+wiki-template-retro-body = { $date } · { $project } · { $version }
+    { "" }
+    ## What went well
+    { "" }
+    - 
+    { "" }
+    ## What could go better
+    { "" }
+    - 
+    { "" }
+    ## What we learned
+    { "" }
+    - 
+    { "" }
+    ## Actions
+    { "" }
+    - [ ] What, who, by when
 wiki-brief-agents = Agents can't choose or change the page that briefs them.
 wiki-brief-agents-hint = Ask the person to mark the page in the app or with `glyphkeel wiki put`.
 checklist-one-owner = Name one of a task (key), a comment or a wiki page.
@@ -1314,3 +1396,21 @@ planning-field-not-number = Field "{ $field }" doesn't hold numbers; choose a wh
 planning-last = Show 1 to { $max } sprints.
 burnup-version-or-sprint = Name a version or a sprint, one of the two.
 burnup-sprint-not-started = Sprint "{ $sprint }" hasn't started yet, so it has no burn-up.
+
+## Mirroring a wiki into a folder of Markdown files
+
+# A revision's note, when the text came from the mirrored file.
+wiki-mirror-edited-outside = Edited outside Glyphkeel, in the mirrored folder
+wiki-mirror-none = Project { $project }'s wiki isn't mirrored to a folder.
+wiki-mirror-none-hint = Choose a folder in the wiki's menu, or run `glyphkeel wiki mirror { $project } --to <folder>`.
+wiki-mirror-folder-needed = Name the folder to mirror the wiki to.
+wiki-mirror-folder-bad = "{ $path }" can't be used as a folder for the wiki.
+wiki-mirror-folder-unwritable = The folder "{ $path }" can't be made: { $error }
+wiki-mirror-folder-workspace = The wiki can't be mirrored into the workspace's own folder or a folder that holds it: { $path }
+wiki-mirror-folder-gone = The mirrored folder "{ $path }" isn't there.
+wiki-mirror-folder-gone-hint = Connect the drive it is on, or choose the folder again. Nothing in the wiki was changed.
+wiki-mirror-encrypted = This workspace is encrypted, and the mirrored files are not: anyone who can open the folder can read the pages.
+wiki-mirror-encrypted-hint = Confirm that the pages may be written as plain files (`--plain-files`).
+wiki-mirror-unreadable = The mirrored folder "{ $path }" can't be read: { $error }
+wiki-mirror-setting-unsaved = The folder for the wiki couldn't be kept in your personal settings: { $error }
+wiki-mirror-write-failed = { $path } can't be written in the mirrored folder: { $error }

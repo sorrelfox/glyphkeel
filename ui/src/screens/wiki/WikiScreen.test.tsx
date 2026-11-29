@@ -90,7 +90,14 @@ describe("the wiki screen", () => {
     expect(within(outline).getAllByRole("button", { name: /^Copy a link to/ })).toHaveLength(4);
     const linked = within(view).getByRole("region", { name: "Linked from" });
     expect(await within(linked).findByRole("button", { name: "Architecture" })).toBeDefined();
-    const tasks = within(view).getByRole("region", { name: "Tasks that link here" });
+    const related = within(view).getByRole("region", { name: "Related tasks" });
+    const tasks = await waitFor(() => {
+      const group = related.querySelector<HTMLElement>('[data-related-group="link_here"]');
+      if (group === null) {
+        throw new Error("not yet");
+      }
+      return group;
+    });
     expect(await within(tasks).findByText("TM-3")).toBeDefined();
     // A task opens beside the page.
     fireEvent.click(within(tasks).getByText("TM-3"));

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Glyphkeel contributors
 
-import { ChevronDown, FolderInput, GripVertical, House, Plus } from "lucide-react";
+import { ChevronDown, FolderInput, FolderSync, GripVertical, House, Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button, Tree, TreeItem, TreeItemContent, useDragAndDrop, type Key } from "react-aria-components";
 
@@ -36,6 +36,12 @@ interface PageTreeProps {
   onExport: (page: WikiPageSummary) => void;
   /** Imports a folder of Markdown files, inside `parent` or at the top. */
   onImport: (parent: WikiPageSummary | null) => void;
+  /** The pages marked as templates and the pages inside them, in tree order, kept apart from the tree. */
+  templates?: readonly WikiPageSummary[];
+  /** Opens the settings of mirroring the wiki to a folder. */
+  onMirror?: (() => void) | undefined;
+  /** How many pages the mirror waits on the person for. */
+  mirrorWaits?: number;
 }
 
 /**
@@ -44,7 +50,7 @@ interface PageTreeProps {
  * keys (up and down among its siblings, right into the page above it, left
  * out of its parent). Right-click or the Menu key opens the page menu.
  */
-export function PageTree({ pages, current, writable, onOpen, onMove, onNew, onRename, onDelete, onOpenWindow, onExport, onImport }: PageTreeProps) {
+export function PageTree({ pages, current, writable, onOpen, onMove, onNew, onRename, onDelete, onOpenWindow, onExport, onImport, templates = [], onMirror, mirrorWaits = 0 }: PageTreeProps) {
   const t = useT();
   const menu = useContextMenu(t("wiki-page-menu"));
   const [collapsed, setCollapsed] = useState<readonly string[]>([]);
@@ -137,6 +143,13 @@ export function PageTree({ pages, current, writable, onOpen, onMove, onNew, onRe
     <aside className={styles.treePane} aria-label={t("wiki-pages")}>
       <div className={styles.treeHead}>
         <span className="grow">{t("wiki-pages")}</span>
+        {onMirror !== undefined && (
+          <Tooltip text={mirrorWaits > 0 ? t("wiki-mirror-waits", { count: mirrorWaits }) : t("wiki-mirror-open")}>
+            <Button className={classes("btn flat icon sm", mirrorWaits > 0 && "on")} aria-label={mirrorWaits > 0 ? t("wiki-mirror-waits", { count: mirrorWaits }) : t("wiki-mirror-open")} onPress={onMirror} data-mirror-open="">
+              <FolderSync className="ic s" />
+            </Button>
+          </Tooltip>
+        )}
         <Tooltip text={t("wiki-import")}>
           <Button className="btn flat icon sm" aria-label={t("wiki-import")} isDisabled={!writable} onPress={() => { onImport(null); }}>
             <FolderInput className="ic s" />
@@ -204,6 +217,27 @@ export function PageTree({ pages, current, writable, onOpen, onMove, onNew, onRe
             {tree.map(item)}
           </Tree>
         </div>
+      )}
+      {templates.length > 0 && (
+        <nav className={styles.templatesSection} aria-label={t("wiki-templates")} data-templates="">
+          <span className="caption">{t("wiki-templates-count", { count: templates.filter((page) => page.template === true).length })}</span>
+          {templates.map((page) => (
+            <button
+              key={page.id}
+              type="button"
+              className={classes("nav", styles.treeRow, page.id === current && "on")}
+              data-inside={page.template === true ? undefined : ""}
+              aria-current={page.id === current ? "page" : undefined}
+              data-template-page={page.id}
+              onClick={() => { onOpen(page.id); }}
+              onContextMenu={(event) => {
+                menu.open(event, entries(page));
+              }}
+            >
+              <span className="truncate grow">{page.title}</span>
+            </button>
+          ))}
+        </nav>
       )}
       {menu.menu}
     </aside>

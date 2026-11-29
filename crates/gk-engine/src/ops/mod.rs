@@ -60,6 +60,8 @@ pub(crate) mod trash;
 pub(crate) mod version;
 pub(crate) mod view;
 pub(crate) mod wiki;
+pub(crate) mod wiki_related;
+pub(crate) mod wiki_templates;
 pub(crate) mod work_kind;
 pub(crate) mod workspace;
 
@@ -114,6 +116,8 @@ pub(crate) fn register(r: &mut Registry) {
     search::register(r);
     today::register(r);
     wiki::register(r);
+    wiki_related::register(r);
+    wiki_templates::register(r);
     links::register(r);
     trash::register(r);
     backup::register(r);

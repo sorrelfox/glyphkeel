@@ -4309,6 +4309,36 @@ export type ReferenceList = {
   total: number;
 };
 
+/** One group of a page's related tasks. */
+export type RelatedGroup = {
+  /** How many of them are closed. */
+  closed: number;
+  /** The tasks listed: open ones, and closed ones when asked for. */
+  items: RelatedTask[];
+  /** How many tasks the group has, closed ones included. */
+  total: number;
+};
+
+/** A task connected to a page. */
+export type RelatedTask = {
+  /** Whether it is closed: its status is done or cancelled. */
+  closed?: boolean;
+  /** Its due date (`YYYY-MM-DD`), if it has one. */
+  due_date?: string;
+  /** For a task that links to the page: the heading its first link names. */
+  heading?: string;
+  /** The task's key. */
+  key: string;
+  /** Its priority. */
+  priority: Priority;
+  /** Its project's key. */
+  project: string;
+  /** Its status. */
+  status: StatusRef;
+  /** Its title. */
+  title: string;
+};
+
 /** A link to add or remove. */
 export type RelationInput = {
   /** The task: its key or ID. */
@@ -7237,7 +7267,7 @@ export type WikiCreateInput = {
   parent?: string | null;
   /** The project: its key or ID. */
   project: string;
-  /** Start from this page's text: a template (or any page) by title, slug, ID or `KEY:Page` for another project's; not with `body`. */
+  /** Start from a template: a page (a template or any other) by title, slug, ID or `KEY:Page` for another project's, or a template that comes with the program by its name (`meeting-notes`, `decision`, `runbook`, `retro`; a page of that name wins). `{{date}}`, `{{title}}`, `{{project}}` and `{{version}}` in its text are filled in; other `{{…}}` stay as written. Not with `body`. */
   template?: string | null;
   /** The title, 1 to 200 characters, unique in the project ignoring case, without `[`, `]`, `#` or `|`. */
   title: string;
@@ -7290,7 +7320,7 @@ export type WikiField = "parent";
 
 /** A page to read. */
 export type WikiGetInput = {
-  /** What to add: `backlinks`, `references`, `checklist`, `files`. */
+  /** What to add: `backlinks`, `references`, `checklist`, `files`, `related_tasks`. */
   include?: WikiPart[];
   /** The page: its title (any case), slug or ID. */
   page: string;
@@ -7368,10 +7398,50 @@ export type WikiLinksInput = {
 export type WikiListInput = {
   /** The project: its key or ID. */
   project: string;
+  /** Also list the pages marked as templates, and the pages inside them; left out, the list holds only ordinary pages. */
+  templates?: boolean;
 };
 
 /** Where a page matched. */
 export type WikiMatch = "title" | "heading" | "text" | "recent";
+
+/** A project's mirror: where it is and how it stands. */
+export type WikiMirror = {
+  /** Pages whose file was edited outside while the page changed too: they hold a conflict copy to resolve, and their file is left alone until it is resolved. */
+  conflicts?: WikiPageRef[];
+  /** Why the last attempt failed, if it did. */
+  error?: string;
+  /** How many files the mirror keeps. */
+  files: number;
+  /** The folder the wiki is mirrored to; left out when it isn't. */
+  folder?: string;
+  /** Pages whose file was deleted outside: confirm with `wiki.sync` and `delete_missing` to move them to the trash, or `restore_missing` to write the files again. */
+  missing?: WikiPageRef[];
+  /** The project's key. */
+  project: string;
+  /** When the folder was last brought in step (RFC 3339, UTC). */
+  synced_at?: string;
+  /** Whether edits to the files are read back into the wiki. */
+  two_way?: boolean;
+};
+
+/** Mirroring a project's wiki to a folder, or changing how. */
+export type WikiMirrorInput = {
+  /** The workspace is encrypted and the files will not be: confirms that the pages may be written as plain text. Needed for an encrypted workspace. */
+  plain_files?: boolean;
+  /** The project: its key or ID. */
+  project: string;
+  /** The folder: a path outside the workspace's own folder, created if it doesn't exist. Left out: the folder the mirror has already. */
+  to?: string | null;
+  /** Also read edits to the files back into the wiki; left out, the folder is a copy that every page change writes again. */
+  two_way?: boolean;
+};
+
+/** A project whose mirror to read or stop. */
+export type WikiMirrorRef = {
+  /** The project: its key or ID. */
+  project: string;
+};
 
 /** Where to move a page: into another parent, to the top, or to another place among its siblings. Its slug stays, so links to it keep working. */
 export type WikiMoveInput = {
@@ -7425,6 +7495,8 @@ export type WikiPage = {
   project: string;
   /** What its text links to, in order, when asked for with `include`. */
   references?: Reference[];
+  /** The tasks connected to it, closed ones too, when asked for with `include`. */
+  related_tasks?: WikiRelatedTasks;
   /** The revision of `body`; pass it as `base_revision` when you save a new text. Left out while the page has no text yet. */
   revision?: string;
   /** Its name in addresses, made from the title. */
@@ -7474,7 +7546,27 @@ export type WikiPageSummary = {
 };
 
 /** What `wiki.get` adds to a page. */
-export type WikiPart = "backlinks" | "references" | "checklist" | "files";
+export type WikiPart = "backlinks" | "references" | "checklist" | "files" | "related_tasks";
+
+/** A page whose related tasks to read. */
+export type WikiRelatedInput = {
+  /** Also list the closed tasks (done or cancelled); left out, they are only counted. */
+  closed?: boolean;
+  /** The page: its title (any case), slug or ID. */
+  page: string;
+  /** The project (key or ID); needed unless `page` is an ID. */
+  project?: string | null;
+};
+
+/** The tasks connected to a page, in three groups. A task can be in more than one. */
+export type WikiRelatedTasks = {
+  /** Tasks the page's `{{tasks}}` macros list now, in the macros' order, each once. */
+  from_macros: RelatedGroup;
+  /** Tasks whose description or comments link to the page (`[[Page]]`, `[[Page#Heading]]`), by key. */
+  link_here: RelatedGroup;
+  /** Tasks the page's text names by key (`TM-41`), in the order they first appear. */
+  mentioned: RelatedGroup;
+};
 
 /** One page found. */
 export type WikiSearchHit = {
@@ -7500,6 +7592,8 @@ export type WikiSearchInput = {
   limit?: number | null;
   /** Only this project (key or ID); default: every active project. */
   project?: string | null;
+  /** Also find the pages marked as templates, and the pages inside them. */
+  templates?: boolean;
   /** Words to find in titles, headings and text. Written `Page#Heading`, it finds the headings of the pages whose titles match `Page`. Empty lists the most recently changed pages. */
   text?: string;
 };
@@ -7510,6 +7604,62 @@ export type WikiSearchResult = {
   items: WikiSearchHit[];
   /** How many results there are, also beyond `limit`. */
   total: number;
+};
+
+/** Bringing a mirrored folder in step now. */
+export type WikiSyncInput = {
+  /** Move the pages whose file was deleted outside to the trash. */
+  delete_missing?: boolean;
+  /** The project: its key or ID. */
+  project: string;
+  /** Write the files deleted outside again, keeping their pages. */
+  restore_missing?: boolean;
+};
+
+/** What bringing a folder in step did. */
+export type WikiSyncResult = {
+  /** Files in the folder the mirror didn't write that are where it would write: they are left alone, and their pages aren't written (paths in the folder). */
+  blocked?: string[];
+  /** Pages made from new Markdown files. */
+  created?: WikiPageRef[];
+  /** Pages that got a new revision from their edited file. */
+  imported?: WikiPageRef[];
+  /** The mirror afterwards. */
+  mirror: WikiMirror;
+  /** Files removed because their page or attachment went or moved. */
+  removed: number;
+  /** Pages moved to the trash because their file was deleted outside. */
+  trashed?: WikiPageRef[];
+  /** Files written: new or changed pages and attachments. */
+  written: number;
+};
+
+/** A template a new page can start from. */
+export type WikiTemplate = {
+  /** Its text as written, placeholders such as `{{date}}` not filled in yet. */
+  body: string;
+  /** Whether it comes with the program; such templates can't be changed. */
+  built_in?: boolean;
+  /** What to pass as `template` to `wiki.create`: the page's ID, or the name of a template that comes with the program. */
+  name: string;
+  /** The page, for a template that is a page of the wiki. */
+  page?: WikiPageRef;
+  /** Its title: the page's, or the built-in template's in the program's language. */
+  title: string;
+};
+
+/** The templates for a new page: the project's pages marked as templates (by title), then the ones that come with the program. */
+export type WikiTemplateList = {
+  /** The templates. */
+  items: WikiTemplate[];
+  /** How many. */
+  total: number;
+};
+
+/** A project whose templates for new pages to list. */
+export type WikiTemplatesInput = {
+  /** The project: its key or ID. */
+  project: string;
 };
 
 /** What a wiki export writes for each page. */
@@ -7813,6 +7963,12 @@ export interface OpMap {
   "wiki.history": { input: WikiHistoryInput; output: RevisionList; safety: "read"; kind: "query" };
   "wiki.export": { input: WikiExportInput; output: WikiExportResult; safety: "write"; kind: "command" };
   "wiki.import": { input: WikiImportInput; output: WikiImportResult; safety: "write"; kind: "command" };
+  "wiki.related_tasks": { input: WikiRelatedInput; output: WikiRelatedTasks; safety: "read"; kind: "query" };
+  "wiki.templates": { input: WikiTemplatesInput; output: WikiTemplateList; safety: "read"; kind: "query" };
+  "wiki.mirror.get": { input: WikiMirrorRef; output: WikiMirror; safety: "read"; kind: "query" };
+  "wiki.mirror.update": { input: WikiMirrorInput; output: WikiSyncResult; safety: "app"; kind: "command" };
+  "wiki.mirror.remove": { input: WikiMirrorRef; output: WikiMirror; safety: "app"; kind: "command" };
+  "wiki.sync": { input: WikiSyncInput; output: WikiSyncResult; safety: "app"; kind: "command" };
   "wiki.backlinks": { input: WikiLinksInput; output: BacklinkList; safety: "read"; kind: "query" };
   "wiki.references": { input: WikiLinksInput; output: ReferenceList; safety: "read"; kind: "query" };
   "task.backlinks": { input: TaskLinksInput; output: BacklinkList; safety: "read"; kind: "query" };
@@ -8029,6 +8185,12 @@ export const OP_SAFETY = {
   "wiki.history": "read",
   "wiki.export": "write",
   "wiki.import": "write",
+  "wiki.related_tasks": "read",
+  "wiki.templates": "read",
+  "wiki.mirror.get": "read",
+  "wiki.mirror.update": "app",
+  "wiki.mirror.remove": "app",
+  "wiki.sync": "app",
   "wiki.backlinks": "read",
   "wiki.references": "read",
   "task.backlinks": "read",
@@ -8591,6 +8753,18 @@ export function makeOps(call: Call) {
       export: (input: OpMap["wiki.export"]["input"] = {}) => call("wiki.export", input),
       /** Import a folder of Markdown files as wiki pages: sub-folders become pages inside pages, relative links between the files and `[[…]]` links become wiki links, and linked images and files are attached to their pages; one change that Undo takes back. (write) */
       import: (input: OpMap["wiki.import"]["input"]) => call("wiki.import", input),
+      /** The tasks connected to a wiki page, in three groups: those whose description or comments link to it, those its text names by key, and those its {{tasks}} macros list; closed tasks are counted, and listed on request. (read) */
+      relatedTasks: (input: OpMap["wiki.related_tasks"]["input"]) => call("wiki.related_tasks", input),
+      /** The templates a new wiki page of a project can start from, with their text: the project's pages marked as templates, then the templates that come with the program (meeting notes, decision, runbook, retro). (read) */
+      templates: (input: OpMap["wiki.templates"]["input"]) => call("wiki.templates", input),
+      /** Where a project's wiki is mirrored as Markdown files and how it stands: two-way or not, the last time it was in step, conflicts and files deleted outside. (read) */
+      mirrorGet: (input: OpMap["wiki.mirror.get"]["input"]) => call("wiki.mirror.get", input),
+      /** Mirror a project's wiki to a folder of Markdown files, one per page with front matter, the tree as sub-folders and links as relative links; two-way, edits to the files come back as page revisions. Writes the folder at once. (app) */
+      mirrorUpdate: (input: OpMap["wiki.mirror.update"]["input"]) => call("wiki.mirror.update", input),
+      /** Stop mirroring a project's wiki; the files written so far stay in the folder. (app) */
+      mirrorRemove: (input: OpMap["wiki.mirror.remove"]["input"]) => call("wiki.mirror.remove", input),
+      /** Bring a project's mirrored folder in step now: two-way, read the edited, new and deleted files first; then write the pages that changed. For scripts and hooks; the app does it on its own. (app) */
+      sync: (input: OpMap["wiki.sync"]["input"]) => call("wiki.sync", input),
       /** The wiki pages, task descriptions and comments that link to a wiki page, by its title, slug, an old slug or its ID. (read) */
       backlinks: (input: OpMap["wiki.backlinks"]["input"]) => call("wiki.backlinks", input),
       /** The pages and tasks a wiki page's text links to, in order, each resolved now; links that find nothing are marked. (read) */
