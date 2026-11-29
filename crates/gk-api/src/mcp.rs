@@ -1570,8 +1570,9 @@ Example: get_today {\"limit\": 20}",
         description: "Returns a project's board as the person sees it: columns in their order with \
 hidden ones flagged (and their cards left out), WIP limits and whether a column is over it, and \
 compact cards. `include_subprojects: true` adds the sub-projects' tasks, matching columns by \
-status name. Closed cards older than the layout's limit are counted, not listed, unless \
-`show_older: true`. Cards carry their coloured `edge` (colour and the rule that gave it) and \
+status name. Closed cards older than the layout's limit, and those beyond the workspace's \
+`done_cards_max` most recently closed in a column, are counted in the column's `older`, not \
+listed, unless `show_older: true`. Cards carry their coloured `edge` (colour and the rule that gave it) and \
 their `cover` image when the layout sets them. With swimlanes (the layout's, or `lanes`: parent, \
 priority, label, sprint, type, project, or field with `lane_field`), `lanes` lists each lane with its \
 `counts` per column ID and total, the lane without a value last, and each card names its `lane`. \
@@ -1586,7 +1587,8 @@ Example: get_board {\"project\": \"TM\", \"lanes\": \"priority\"}",
         title: "Get the board across projects",
         description: "Returns the open work of every active project on one board (the person's \
 \"My work\"), with a column for each status category: `todo`, `in_progress` and `done` (closed in \
-the last two weeks; older ones are counted in the column's `older` unless `show_older: true`). \
+the last two weeks, at most the workspace's `done_cards_max` most recent; the others are counted \
+in the column's `older` unless `show_older: true`). \
 Each card has its `project` and its real `status`; each column's `statuses` gives every \
 project's first status of that category, and `projects` lists the projects' statuses, so a \
 card can be moved with move_task to the right status of its own project. Narrow it with a \
@@ -2364,7 +2366,7 @@ Example: import_markdown {\"project\": \"TM\", \"text\": \"- [ ] Book the hall #
         title: "Update workspace settings",
         description: "Changes workspace settings: `trash_days` (1 to 3650), `reminder_time` (HH:MM), \
 `hours_per_day` (1 to 24), `days_per_week` (1 to 7), `week_start`, \
-`file_max_mb` (1 to 1024), `timer_reminder_hours` (0 to 24). Fields left out keep their value. \
+`file_max_mb` (1 to 1024), `timer_reminder_hours` (0 to 24), `done_cards_max` (0 to 1000, 0: no limit). Fields left out keep their value. \
 Only change settings the person asked you to. Settings about agents can't be changed here. \
 Example: update_settings {\"hours_per_day\": 6}",
         main: "settings.update",

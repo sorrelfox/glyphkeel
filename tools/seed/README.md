@@ -9,16 +9,25 @@ byte-identical files.
 cargo run -p gk-seed -- --set S --seed 1 --out /tmp/glyphkeel-s
 cargo run --release -p gk-seed -- --set L --seed 1 --out /tmp/glyphkeel-l
 cargo run -p gk-seed -- --set hostile --out /tmp/glyphkeel-hostile
+cargo run --release -p gk-seed -- --set L --today today --out /tmp/glyphkeel-l-now
 ```
 
 `--out` must not exist yet or be empty. `--seed` defaults to 1.
+
+`--today YYYY-MM-DD` (or `today`, the UTC date now) sees S or L from that day:
+every moment moves by the same time, so the set's last change comes just before
+the day begins. Without it the dates are fixed and lie partly after the real date
+now, so a board opened today would count tasks closed "in the future" as recent.
+The same set, seed and day always give byte-identical files. The performance
+suite writes L this way, so its Done column holds what a real project closed in
+the last two weeks.
 
 ## Data sets
 
 | Set | For | Contents |
 |---|---|---|
 | `S` | function tests | 3 projects, one of them with 2 sub-projects (5 in all, one archived); 200 tasks; 500 comments; 50 attached files; 10 wiki pages; about 45 tasks with dates; dependencies, other relations, subtasks, time entries, claims by agent sessions, a few tasks in the trash |
-| `L` | performance tests | 1 project; 20,000 tasks, exactly 1,000 of them open; 50,000 comments; 2,000 files; 500 tasks with start and due dates; 300 dependencies (`blocks`); 300 wiki pages; 5,000 time entries |
+| `L` | performance tests | 1 project; 20,000 tasks, exactly 1,000 of them open; 50,000 comments; 2,000 files; 500 tasks with start and due dates; 300 dependencies (`blocks`); 300 wiki pages; 5,000 time entries; 60 tasks closed in the two weeks before the set's day, the other closed ones long before |
 | `hostile` | renderer, sanitizer and web-view tests | 1 project (`HOST`), one task per hostile item, hostile file names and SVG, a wiki page with a hostile title; `fixtures.json` says what each item exercises and what must hold |
 
 Descriptions are Markdown with checklists, task keys, wiki links, callouts, formulas,
@@ -70,7 +79,8 @@ authority; the tool's checklist rule is a simplified form of the GFM rule.
 
 The tool draws from its own SplitMix64 generator, not from a crate, so a dependency
 update can never change the output. Time starts at Monday 2026-01-05 09:00 UTC; the
-system clock is never read. Maps are ordered and files are written in path order.
+system clock is never read, except for `--today today`. A set is seen from the
+day 70 days after its longest project span: later than any change in it. Maps are ordered and files are written in path order.
 
 ## Tests
 

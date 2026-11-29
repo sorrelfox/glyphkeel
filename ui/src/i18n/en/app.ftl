@@ -195,6 +195,14 @@ preferences-trash-days = Keep items in the trash for
 preferences-files = Attached files
 preferences-file-versions = Versions kept of each file
 preferences-file-versions-about = A new version moves the oldest beyond this number to the trash.
+preferences-boards = Boards
+preferences-done-cards = Recently closed cards in a Done column
+preferences-done-cards-about = A Done column shows at most this many of the most recently closed cards, within the days the board's options give; Show older brings the rest. 0 shows them all.
+preferences-unit-cards =
+    { $count ->
+        [one] card
+       *[other] cards
+    }
 preferences-unit-versions =
     { $count ->
         [one] version

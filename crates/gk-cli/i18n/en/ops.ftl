@@ -18,9 +18,11 @@ op-settings-get = Read the workspace settings.
 
 ## glyphkeel settings set
 
-op-settings-update = Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder.
+op-settings-update = Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder, the recently closed cards a Done column shows.
 op-settings-update--clear = Settings to set back to their default.
 op-settings-update--days-per-week = Working days in a week, 1 to 7.
+op-settings-update--done-cards-max = The most recently closed cards a board's Done column shows, 0 (no
+    limit) to 1000; the others wait behind "Show older".
 op-settings-update--file-max-mb = The largest file that can be attached, in megabytes, 1 to 1024.
 op-settings-update--file-versions-max = The most versions kept of each attached file, 1 to 100; older ones
     go to the trash. Only the person changes it.
@@ -1183,7 +1185,7 @@ op-board-get--lane-field = With `lanes: field`, the select custom field (name or
     name>`); default: the layout's.
 op-board-get--lanes = Group the cards into swimlanes by this; default: as the layout says.
 op-board-get--project = The project: its key (current or old) or ID.
-op-board-get--show-older = Show every closed card, however old.
+op-board-get--show-older = Show every closed card, however old or many.
 
 ## glyphkeel board all
 
@@ -1193,7 +1195,7 @@ op-board-get-across--folder = Only the projects of this folder (ID or name), wit
 op-board-get-across--lanes = Group the cards into swimlanes by this; default: `project`.
 op-board-get-across--query = Only the tasks this query matches, such as `label:bug due<+7d`;
     empty: every task.
-op-board-get-across--show-older = Show every closed card, however old.
+op-board-get-across--show-older = Show every closed card, however old or many.
 op-board-get-across--view = A saved view of the board across projects (ID or name): its query,
     folder and swimlanes, which the fields below override.
 
@@ -1220,7 +1222,8 @@ op-layout-update--covers = Which image the cards show as their cover: `off`, `ch
     `first_image`.
 op-layout-update--expand = Columns to expand again.
 op-layout-update--hide = Columns to hide, by status name or ID.
-op-layout-update--hide-done-after-days = Hide cards closed more than this many days ago; 0 shows all.
+op-layout-update--hide-done-after-days = Hide cards closed more than this many days ago; 0: no limit in
+    days (the workspace's `done_cards_max` still applies).
 op-layout-update--include-subprojects = Show the sub-projects' tasks too.
 op-layout-update--lane-field = The select custom field the lanes group by, by name or as
     `cf.<query name>`.

@@ -177,8 +177,28 @@ export interface BoardView {
   open: number;
 }
 
-/** Everything the board draws. */
-export function boardView(board: Board, layout: BoardLayout, filters: Filters, now: Date, showOlder: ReadonlySet<string>): BoardView {
+/** The `max` most recently closed of `cards` and every open one, in their order; 0 keeps them all. */
+export function newestClosed(cards: Card[], max: number): Card[] {
+  const closed = cards.filter((card) => card.closed_at !== undefined);
+  if (max <= 0 || closed.length <= max) {
+    return cards;
+  }
+  const kept = new Set(
+    closed
+      .map((card, index) => ({ card, index, at: Date.parse(card.closed_at ?? "") }))
+      .sort((a, b) => b.at - a.at || a.index - b.index)
+      .slice(0, max)
+      .map((each) => each.card),
+  );
+  return cards.filter((card) => card.closed_at === undefined || kept.has(card));
+}
+
+/**
+ * Everything the board draws. `closedMax` is the workspace's number of most recently closed cards a
+ * column shows: the engine keeps back the rest, except when a column's older cards were asked for,
+ * and then the other columns keep to it here.
+ */
+export function boardView(board: Board, layout: BoardLayout, filters: Filters, now: Date, showOlder: ReadonlySet<string>, closedMax = 0): BoardView {
   const cutoff = now.getTime() - layout.hide_done_after_days * 86_400_000;
   const lanes: Lane[] = [];
   const hidden: BoardView["hidden"] = [];
@@ -192,7 +212,8 @@ export function boardView(board: Board, layout: BoardLayout, filters: Filters, n
     const matching = all.filter((card) => matches(card, filters, now));
     const closedColumn = isClosedCategory(column.category);
     const hideOld = closedColumn && layout.hide_done_after_days > 0 && !showOlder.has(column.id);
-    const recent = hideOld ? matching.filter((card) => card.closed_at === undefined || Date.parse(card.closed_at) >= cutoff) : matching;
+    const withinDays = hideOld ? matching.filter((card) => card.closed_at === undefined || Date.parse(card.closed_at) >= cutoff) : matching;
+    const recent = closedColumn && !showOlder.has(column.id) ? newestClosed(withinDays, closedMax) : withinDays;
     const sort = layout.column_sort[column.id] ?? layout.sort_mode;
     lanes.push({
       column,

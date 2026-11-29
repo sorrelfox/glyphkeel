@@ -251,6 +251,7 @@ fn board(q: &QueryCtx<'_>, input: BoardGetInput) -> Result<Board, Failure> {
     columns.extend(arrange(extra, &layout.order));
     let cutoff = (layout.hide_done_after_days > 0 && !input.show_older)
         .then(|| q.now - i64::from(layout.hide_done_after_days) * DAY_MS);
+    let most_closed = closed_cap(q.tx, input.show_older)?;
     let (mut hidden_columns, mut hidden_tasks) = (0, 0);
     // The custom fields the cards show, by query name.
     let custom: Vec<String> = layout
@@ -302,6 +303,7 @@ fn board(q: &QueryCtx<'_>, input: BoardGetInput) -> Result<Board, Failure> {
             cards.extend(cards_of(q.tx, status, q.now, cutoff)?);
             older += older_of(q.tx, status, cutoff)?;
         }
+        older += cap_closed(&mut cards, most_closed);
         column.count = cards.len() as u64 + older;
         column.over_limit = column
             .wip_limit
@@ -482,6 +484,42 @@ impl Colours {
 
 /// How many live cards of `status` closed before `cutoff`, which the
 /// board leaves out.
+/// The most recently closed cards a column shows: the workspace's
+/// `done_cards_max`, none when it is 0 or every card is asked for.
+pub(crate) fn closed_cap(tx: &Transaction<'_>, show_older: bool) -> Result<Option<usize>, Failure> {
+    if show_older {
+        return Ok(None);
+    }
+    let max = super::settings::load(tx)?.done_cards_max;
+    Ok((max > 0).then(|| usize::try_from(max).unwrap_or(usize::MAX)))
+}
+
+/// Keeps the `max` most recently closed of `cards` (and every open one) in
+/// their order, and returns how many closed cards it took out.
+pub(crate) fn cap_closed<T>(cards: &mut Vec<(T, Option<i64>)>, max: Option<usize>) -> u64 {
+    let Some(max) = max else {
+        return 0;
+    };
+    let mut closed: Vec<(i64, usize)> = cards
+        .iter()
+        .enumerate()
+        .filter_map(|(i, (_, at))| at.map(|at| (at, i)))
+        .collect();
+    if closed.len() <= max {
+        return 0;
+    }
+    // Newest first; at the same moment, the earlier card in the column.
+    closed.sort_by_key(|&(at, i)| (std::cmp::Reverse(at), i));
+    let dropped: HashSet<usize> = closed[max..].iter().map(|&(_, i)| i).collect();
+    let mut i = 0;
+    cards.retain(|_| {
+        let keep = !dropped.contains(&i);
+        i += 1;
+        keep
+    });
+    dropped.len() as u64
+}
+
 fn older_of(tx: &Transaction<'_>, status: Id, cutoff: Option<i64>) -> Result<u64, Failure> {
     let Some(cutoff) = cutoff else {
         return Ok(0);

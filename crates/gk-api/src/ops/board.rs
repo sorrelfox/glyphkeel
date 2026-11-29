@@ -116,7 +116,8 @@ pub struct BoardLayout {
     /// Sort modes of single columns, by status ID.
     pub column_sort: BTreeMap<String, SortMode>,
     /// Cards closed more than this many days ago are hidden behind "Show
-    /// older"; 0 shows every card.
+    /// older"; 0: no limit in days. A column also shows at most the
+    /// workspace's `done_cards_max` most recently closed cards.
     pub hide_done_after_days: u32,
     /// The fields shown on cards; custom fields as `cf.<query name>`.
     pub card_fields: Vec<String>,
@@ -363,7 +364,9 @@ pub struct Column {
     pub under_minimum: bool,
     /// Tasks in the column, including hidden older ones.
     pub count: u64,
-    /// Closed cards hidden behind "Show older".
+    /// Closed cards hidden behind "Show older": closed before the day
+    /// limit, or beyond the workspace's `done_cards_max` most recently
+    /// closed.
     pub older: u64,
     /// Hidden by the layout; its cards are left out.
     pub hidden: bool,
@@ -384,7 +387,7 @@ pub struct BoardGetInput {
     /// Show the sub-projects' tasks too; default: as the layout says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub include_subprojects: Option<bool>,
-    /// Show every closed card, however old.
+    /// Show every closed card, however old or many.
     #[serde(default)]
     pub show_older: bool,
     /// Group the cards into swimlanes by this; default: as the layout says.
@@ -438,7 +441,7 @@ pub struct BoardAcrossInput {
     /// Group the cards into swimlanes by this; default: `project`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lanes: Option<LaneBy>,
-    /// Show every closed card, however old.
+    /// Show every closed card, however old or many.
     #[serde(default)]
     pub show_older: bool,
 }
@@ -498,8 +501,9 @@ pub struct BoardAcross {
     pub lanes: Vec<Swimlane>,
     /// The projects of the cards, with their statuses.
     pub projects: Vec<AcrossProject>,
-    /// Closed cards older than this many days are counted in `older`, not
-    /// listed, unless `show_older`.
+    /// Closed cards older than this many days, and those beyond the
+    /// workspace's `done_cards_max` most recently closed, are counted in
+    /// `older`, not listed, unless `show_older`.
     pub hide_done_after_days: u32,
 }
 
@@ -536,7 +540,8 @@ pub struct LayoutUpdateInput {
     /// can be reordered by hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub column_sort: Option<BTreeMap<String, SortMode>>,
-    /// Hide cards closed more than this many days ago; 0 shows all.
+    /// Hide cards closed more than this many days ago; 0: no limit in
+    /// days (the workspace's `done_cards_max` still applies).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hide_done_after_days: Option<u32>,
     /// The fields shown on cards: `type`, `priority`, `due`, `start`,

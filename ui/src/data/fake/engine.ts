@@ -567,7 +567,27 @@ export class FakeWorkspace {
     const settings = this.state.settings;
     const saved = (settings as Partial<Settings>).agent_limits;
     const approvals = (settings as Partial<Settings>).agent_approvals;
-    return { ...settings, agent_limits: { ...(saved ?? DEFAULT_AGENT_LIMITS) }, agent_approvals: { ...(approvals ?? DEFAULT_APPROVALS) } };
+    return { ...settings, done_cards_max: (settings as Partial<Settings>).done_cards_max ?? 50, agent_limits: { ...(saved ?? DEFAULT_AGENT_LIMITS) }, agent_approvals: { ...(approvals ?? DEFAULT_APPROVALS) } };
+  }
+
+  /**
+   * Keeps the workspace's number of most recently closed of `tasks` (and every open one), in their
+   * order, as the engine does for a column; none are taken out when every card is asked for.
+   */
+  private capClosed(tasks: FakeTask[], showOlder: boolean): FakeTask[] {
+    const max = this.settingsNow().done_cards_max;
+    const closed = tasks.filter((task) => task.closedAt !== null);
+    if (showOlder || max === 0 || closed.length <= max) {
+      return tasks;
+    }
+    const newest = new Set(
+      closed
+        .map((task, index) => ({ task, index, at: Date.parse(task.closedAt ?? "") }))
+        .sort((a, b) => b.at - a.at || a.index - b.index)
+        .slice(0, max)
+        .map((each) => each.task),
+    );
+    return tasks.filter((task) => task.closedAt === null || newest.has(task));
   }
 
   /** Adds one command's changes to the activity log. */
@@ -1385,7 +1405,8 @@ export class FakeWorkspace {
     for (const column of ordered) {
       const statusIds = new Set(Object.values(column.statuses));
       const all = tasks.filter((task) => statusIds.has(task.statusId));
-      const shown = layout.hide_done_after_days > 0 && !showOlder ? all.filter((task) => task.closedAt === null || Date.parse(task.closedAt) >= cutoff) : all;
+      const recent = layout.hide_done_after_days > 0 && !showOlder ? all.filter((task) => task.closedAt === null || Date.parse(task.closedAt) >= cutoff) : all;
+      const shown = this.capClosed(recent, showOlder);
       column.count = all.length;
       column.older = all.length - shown.length;
       column.over_limit = column.wip_limit !== undefined && all.length > column.wip_limit;
@@ -1475,6 +1496,7 @@ export class FakeWorkspace {
     }));
     const rank = (priority: string) => ["none", "low", "normal", "high", "urgent"].indexOf(priority);
     const shownProjects: FakeProject[] = [];
+    const shown: { task: FakeTask; project: FakeProject; status: FakeStatus; column: Column }[] = [];
     for (const project of active) {
       for (const task of this.state.tasks) {
         if (task.projectId !== project.id || !keys.has(this.keyOf(task))) {
@@ -1489,10 +1511,20 @@ export class FakeWorkspace {
           column.older += 1;
           continue;
         }
-        column.cards.push({ ...this.card(task), status: { id: status.id, name: status.name, hue: status.hue } });
-        if (!shownProjects.includes(project)) {
-          shownProjects.push(project);
-        }
+        shown.push({ task, project, status, column });
+      }
+    }
+    // The Done column shows at most the workspace's number of most recently closed cards.
+    const done = shown.filter((each) => each.status.category === "done");
+    const kept = new Set(this.capClosed(done.map((each) => each.task), input.show_older === true));
+    for (const { task, project, status, column } of shown) {
+      if (status.category === "done" && !kept.has(task)) {
+        column.older += 1;
+        continue;
+      }
+      column.cards.push({ ...this.card(task), status: { id: status.id, name: status.name, hue: status.hue } });
+      if (!shownProjects.includes(project)) {
+        shownProjects.push(project);
       }
     }
     shownProjects.sort((a, b) => (a.key < b.key ? -1 : 1));

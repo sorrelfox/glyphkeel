@@ -848,7 +848,7 @@ export type BoardAcross = {
   columns: Column[];
   /** The folder the board is limited to, by name. */
   folder?: string;
-  /** Closed cards older than this many days are counted in `older`, not listed, unless `show_older`. */
+  /** Closed cards older than this many days, and those beyond the workspace's `done_cards_max` most recently closed, are counted in `older`, not listed, unless `show_older`. */
   hide_done_after_days: number;
   /** The swimlanes in order, the lane without a value last; empty without swimlanes. Each card names its lane. */
   lanes?: Swimlane[];
@@ -870,7 +870,7 @@ export type BoardAcrossInput = {
   lanes?: LaneBy | null;
   /** Only the tasks this query matches, such as `label:bug due<+7d`; empty: every task. */
   query?: string | null;
-  /** Show every closed card, however old. */
+  /** Show every closed card, however old or many. */
   show_older?: boolean;
   /** A saved view of the board across projects (ID or name): its query, folder and swimlanes, which the fields below override. */
   view?: string | null;
@@ -886,7 +886,7 @@ export type BoardGetInput = {
   lanes?: LaneBy | null;
   /** The project: its key (current or old) or ID. */
   project: string;
-  /** Show every closed card, however old. */
+  /** Show every closed card, however old or many. */
   show_older?: boolean;
 };
 
@@ -906,7 +906,7 @@ export type BoardLayout = {
   covers: CoverMode;
   /** Hidden columns, as status IDs. */
   hidden: string[];
-  /** Cards closed more than this many days ago are hidden behind "Show older"; 0 shows every card. */
+  /** Cards closed more than this many days ago are hidden behind "Show older"; 0: no limit in days. A column also shows at most the workspace's `done_cards_max` most recently closed cards. */
   hide_done_after_days: number;
   /** Whether the sub-projects' tasks are on the board too. */
   include_subprojects: boolean;
@@ -1486,7 +1486,7 @@ export type Column = {
   id: string;
   /** The status name. */
   name: string;
-  /** Closed cards hidden behind "Show older". */
+  /** Closed cards hidden behind "Show older": closed before the day limit, or beyond the workspace's `done_cards_max` most recently closed. */
   older: number;
   /** Whether the column holds more tasks than its WIP limit. */
   over_limit: boolean;
@@ -3500,7 +3500,7 @@ export type LayoutUpdateInput = {
   expand?: string[];
   /** Columns to hide, by status name or ID. */
   hide?: string[];
-  /** Hide cards closed more than this many days ago; 0 shows all. */
+  /** Hide cards closed more than this many days ago; 0: no limit in days (the workspace's `done_cards_max` still applies). */
   hide_done_after_days?: number | null;
   /** Show the sub-projects' tasks too. */
   include_subprojects?: boolean | null;
@@ -5286,7 +5286,7 @@ export type SearchResult = {
 export type SectionsAs = "statuses" | "labels";
 
 /** A setting that can be set back to its default. */
-export type SettingKey = "trash_days" | "reminder_time" | "hours_per_day" | "days_per_week" | "week_start" | "work_days" | "file_max_mb" | "file_versions_max" | "timer_reminder_hours";
+export type SettingKey = "trash_days" | "reminder_time" | "hours_per_day" | "days_per_week" | "week_start" | "work_days" | "file_max_mb" | "file_versions_max" | "timer_reminder_hours" | "done_cards_max";
 
 /** The workspace's settings, with defaults filled in. */
 export type Settings = {
@@ -5304,6 +5304,8 @@ export type Settings = {
   backup_schedule?: BackupSchedule;
   /** Working days in a week, for durations written in weeks (`1w`). */
   days_per_week: number;
+  /** The most recently closed cards a board's Done column shows, newest first; the others wait behind "Show older" with the cards closed before the column's day limit. 0: no limit. */
+  done_cards_max: number;
   /** The largest file that can be attached, in megabytes. */
   file_max_mb: number;
   /** The most versions kept of each attached file; older ones go to the trash. */
@@ -5341,6 +5343,8 @@ export type SettingsPatch = {
   clear?: SettingKey[];
   /** Working days in a week, 1 to 7. */
   days_per_week?: number | null;
+  /** The most recently closed cards a board's Done column shows, 0 (no limit) to 1000; the others wait behind "Show older". */
+  done_cards_max?: number | null;
   /** The largest file that can be attached, in megabytes, 1 to 1024. */
   file_max_mb?: number | null;
   /** The most versions kept of each attached file, 1 to 100; older ones go to the trash. Only the person changes it. */
@@ -9322,7 +9326,7 @@ export function makeOps(call: Call) {
     settings: {
       /** Read the workspace settings. (read) */
       get: (input: OpMap["settings.get"]["input"] = {}) => call("settings.get", input),
-      /** Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder. (write) */
+      /** Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder, the recently closed cards a Done column shows. (write) */
       update: (input: OpMap["settings.update"]["input"] = {}) => call("settings.update", input),
     },
     sprint: {

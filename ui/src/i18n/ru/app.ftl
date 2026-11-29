@@ -204,6 +204,16 @@ preferences-trash-days = Хранить объекты в корзине
 preferences-files = Прикреплённые файлы
 preferences-file-versions = Сколько версий файла хранить
 preferences-file-versions-about = Новая версия перемещает в корзину самые старые сверх этого числа.
+preferences-boards = Доски
+preferences-done-cards = Недавно закрытые карточки в колонке «Готово»
+preferences-done-cards-about = Колонка «Готово» показывает не больше стольких последних закрытых карточек, в пределах дней из параметров доски; «Показать старые» добавляет остальные. 0 — показывать все.
+preferences-unit-cards =
+    { $count ->
+        [one] карточка
+        [few] карточки
+        [many] карточек
+       *[other] карточки
+    }
 preferences-unit-versions =
     { $count ->
         [one] версия

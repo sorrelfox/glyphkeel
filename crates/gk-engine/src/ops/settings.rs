@@ -59,6 +59,7 @@ fn update(w: &mut WriteCtx<'_>, patch: SettingsPatch) -> Result<SettingsChange, 
             SettingKey::FileMaxMb => patch.file_max_mb.is_some(),
             SettingKey::FileVersionsMax => patch.file_versions_max.is_some(),
             SettingKey::TimerReminderHours => patch.timer_reminder_hours.is_some(),
+            SettingKey::DoneCardsMax => patch.done_cards_max.is_some(),
         };
         if given {
             return Err(messages::invalid(
@@ -106,6 +107,10 @@ fn update(w: &mut WriteCtx<'_>, patch: SettingsPatch) -> Result<SettingsChange, 
     if let Some(hours) = patch.timer_reminder_hours {
         in_range("timer_reminder_hours", hours, 0, 24)?;
         wanted.push(("timer_reminder_hours", hours.into()));
+    }
+    if let Some(n) = patch.done_cards_max {
+        in_range("done_cards_max", n, 0, 1000)?;
+        wanted.push(("done_cards_max", n.into()));
     }
     if let Some(start) = patch.week_start {
         wanted.push(("week_start", to_value(start)?));
