@@ -106,3 +106,69 @@ fn planning_reports_and_their_widgets_agree() {
         "{text}"
     );
 }
+
+#[test]
+fn the_workload_report_and_its_widget_agree() {
+    let ws = Workspace::new();
+    ws.ok(&["project", "create", "--name", "Glyphkeel", "--key", "GK"]);
+    // Started and due today: its 3 h fall in this week whatever the day.
+    ws.ok(&[
+        "-q",
+        "task",
+        "create",
+        "--project",
+        "GK",
+        "--title",
+        "Engine",
+        "--estimate",
+        "3h",
+        "--start-date",
+        "today",
+        "--due-date",
+        "today",
+    ]);
+    ws.ok(&[
+        "-q",
+        "task",
+        "create",
+        "--project",
+        "GK",
+        "--title",
+        "Someday",
+        "--estimate",
+        "2h",
+    ]);
+    let report = ws.json(&["report", "workload", "--weeks", "1", "--project", "GK"]);
+    let week = &report["weeks"][0];
+    assert_eq!(week["planned_hours"], 3.0);
+    assert_eq!(week["task_count"], 1);
+    assert_eq!(week["tasks"][0]["key"], "GK-1");
+    assert_eq!(report["unscheduled"]["count"], 1);
+    assert_eq!(report["unscheduled"]["tasks"][0]["key"], "GK-2");
+
+    ws.ok(&[
+        "-q",
+        "dashboard",
+        "create",
+        "--name",
+        "Load",
+        "--project",
+        "GK",
+        "--widgets",
+        r#"[{"kind": "workload"}]"#,
+    ]);
+    let shown = ws.json(&["dashboard", "show", "Load", "--project", "GK"]);
+    assert_eq!(shown["widgets"][0]["workload"], report);
+
+    let text = ws.ok(&["dashboard", "show", "Load", "--project", "GK"]);
+    let line = format!(
+        "1. This week's load\n  {} to {}: 3 of {} hours planned, 1 task",
+        week["start"].as_str().unwrap(),
+        week["end"].as_str().unwrap(),
+        week["capacity_hours"].as_f64().unwrap()
+    );
+    assert!(text.contains(&line), "{text}");
+
+    let plain = ws.ok(&["report", "workload", "--weeks", "1", "--project", "GK"]);
+    assert!(plain.contains("GK-1"), "{plain}");
+}

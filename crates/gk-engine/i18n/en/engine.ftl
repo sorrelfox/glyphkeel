@@ -1413,6 +1413,7 @@ planning-field-unused = A field is named only with the measure "field".
 # $field is the custom field's name.
 planning-field-not-number = Field "{ $field }" doesn't hold numbers; choose a whole-number or decimal field.
 planning-last = Show 1 to { $max } sprints.
+workload-weeks = Show 1 to { $max } weeks.
 burnup-version-or-sprint = Name a version or a sprint, one of the two.
 burnup-sprint-not-started = Sprint "{ $sprint }" hasn't started yet, so it has no burn-up.
 

@@ -47,6 +47,7 @@ dashboard back, and the same goes for every change to its widgets.
 | Burn-up | A version's scope and completed work day by day, or the running sprint's when no version is set, with the forecast | project, version, measure |
 | Sprint velocity | Committed against completed work of the project's completed sprints, with the average of the last three | project, measure |
 | Estimate accuracy | Closed tasks' logged time against their estimates, by type, over the last days (90 unless set) | query, project, days |
+| This week's load | The work planned this week against its capacity, and the tasks it comes from (see [Workload](time.md#workload)) | query, project |
 | Recent activity | The latest changes, by everyone, people, agents or rules | project, who, days, rows |
 | Automation failures | Rules' runs that failed or were limited | project, rows |
 | Note | A note in Markdown | text |

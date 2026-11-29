@@ -853,3 +853,30 @@
   font-size: var(--fs-small);
   font-weight: 600;
 }
+
+/* The strip under the timeline (the workload), kept in view at the bottom. */
+.stripCorner,
+.strip {
+  position: sticky;
+  inset-block-end: 0;
+  block-size: 56px;
+  box-sizing: border-box;
+  background: var(--sunken);
+  border-block-start: 1px solid var(--border);
+}
+
+.stripCorner {
+  inset-inline-start: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding-inline: 8px;
+  border-inline-end: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.strip {
+  z-index: 3;
+}

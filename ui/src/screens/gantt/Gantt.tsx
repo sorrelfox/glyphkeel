@@ -24,6 +24,7 @@ import {
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 import { Button, Group, Input, Label, NumberField, useLocale } from "react-aria-components";
@@ -130,7 +131,15 @@ export interface GanttProps {
   critical?: boolean;
   /** A baseline is compared with: ghost bars and the slip column. */
   baseline?: boolean;
+  /** A strip drawn under the timeline on the chart's days, kept in view; it is drawing only, so its words must be given outside the chart too. */
+  strip?: GanttStrip | undefined;
   ref?: Ref<GanttHandle>;
+}
+
+/** A strip under the timeline: its name in the table's column, and what it draws from a day's logical position. */
+export interface GanttStrip {
+  label: string;
+  render: (scale: { x: (day: Day) => number; dayWidth: number }) => ReactNode;
 }
 
 interface Drag {
@@ -245,6 +254,7 @@ export const Gantt = memo(function Gantt({
   versions = NO_VERSIONS,
   critical = false,
   baseline = false,
+  strip,
   ref,
 }: GanttProps) {
   const t = useT();
@@ -1403,6 +1413,16 @@ export const Gantt = memo(function Gantt({
                 </span>
               )}
             </div>
+            {strip && (
+              <>
+                <div className={styles.stripCorner} aria-hidden="true">
+                  {strip.label}
+                </div>
+                <div className={styles.strip} aria-hidden="true" style={{ inlineSize: width }} data-gantt-strip="">
+                  {strip.render({ x: (day) => dayX(origin, day, ppd), dayWidth: ppd })}
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

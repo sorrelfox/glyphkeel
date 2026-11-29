@@ -15,7 +15,7 @@ use crate::ops::{
 };
 use crate::ops::{
     automation, baseline, calendar, digest, folder, git, proposal, recurrence, start, task_context,
-    template,
+    template, workload,
 };
 use crate::schema;
 
@@ -263,6 +263,7 @@ pub static CATALOG: &[OpDescriptor] = &[
     planning::REPORT_VELOCITY,
     planning::REPORT_BURNUP,
     planning::REPORT_ESTIMATES,
+    workload::REPORT_WORKLOAD,
     time::TIMER_GET,
     time::TIMER_START,
     time::TIMER_PAUSE,

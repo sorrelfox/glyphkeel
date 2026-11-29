@@ -12,6 +12,7 @@ import { useT, type Translate } from "../../i18n/I18n";
 import { MarkdownReader } from "../../markdown/Reader";
 import { CreatedClosed, CumulativeFlow, CycleTime } from "../reports/FlowReports";
 import { Burnup, Estimates, Velocity } from "../reports/PlanningReports";
+import { WeekLoad } from "../reports/Workload";
 import { describeChange } from "../safety/ActivityScreen";
 import { BurndownFigure } from "../sprints/Burndown";
 import { useMomentFormat } from "../task/Activity";
@@ -96,6 +97,8 @@ export function WidgetBody({ value, title, asTable, onOpenTask, onOpenQuery }: B
       return value.velocity ? <Velocity report={value.velocity} asTable={asTable} /> : null;
     case "estimate_accuracy":
       return value.estimates ? <Estimates report={value.estimates} asTable={asTable} compact /> : null;
+    case "workload":
+      return value.workload ? <WeekLoad report={value.workload} /> : null;
     case "time_report":
       return <Time value={value} />;
     case "version_progress":

@@ -233,6 +233,108 @@ plan-group-none-month = No month
 # $by is the grouping, such as "Type".
 plan-groups = Estimate accuracy by { $by }
 
+## Workload: the planned work per week against capacity
+## Hours ($hours, $planned, $capacity) come formatted with their unit, such as "12.5 hr".
+
+plan-tab-workload = Workload
+load-weeks = Weeks
+load-weeks-count = { $count ->
+    [one] 1 week
+   *[other] { $count } weeks
+}
+load-group-none = No grouping
+load-group-project = By project
+load-group-label = By label
+# The group of tasks without a label, and a group without a name.
+load-no-label = No label
+load-no-group = Other
+# Name of a saved file, without its extension.
+load-file = workload-{ $from }-{ $to }
+load-planned = Planned
+load-capacity = Capacity
+load-over-part = Over capacity
+load-over-weeks = Weeks over capacity
+load-unscheduled = Unscheduled
+load-overdue = Overdue
+# $hours is the hours per working day, $days the working days per week, from the workspace settings.
+load-basis = Capacity: { $hours ->
+    [one] 1 hour
+   *[other] { $hours } hours
+} a day, { $days ->
+    [one] 1 working day
+   *[other] { $days } working days
+} a week, from today on.
+load-week = Week
+load-working-days = Working days
+load-state = Load
+load-tasks = Tasks
+load-show-tasks = { $count ->
+    [0] No tasks
+    [one] Show 1 task
+   *[other] Show { $count } tasks
+}
+load-over = Over by { $hours }
+load-fits = { $hours } free
+load-no-capacity = No working time left
+# A week's label under the chart when it is over capacity; $week is its first day.
+load-axis-over = { $week } (over)
+load-chart = Planned work against capacity per week, from { $from } to { $to }
+load-summary = { $planned } planned against { $capacity } of capacity over { $weeks ->
+    [one] 1 week
+   *[other] { $weeks } weeks
+}; no week is over capacity.
+# $list names the weeks over capacity by their first days.
+load-summary-over = { $planned } planned against { $capacity } of capacity over { $weeks ->
+    [one] 1 week
+   *[other] { $weeks } weeks
+}; { $over ->
+    [one] 1 week is
+   *[other] { $over } weeks are
+} over capacity: { $list }.
+# $state is load-over, load-fits or load-no-capacity.
+load-point = { $week }: { $planned } planned of { $capacity }, { $state }, { $count ->
+    [0] no tasks
+    [one] 1 task
+   *[other] { $count } tasks
+}
+load-point-parts = { $point }: { $parts }
+load-point-part = { $name } { $hours }
+load-without-estimate = { $count ->
+    [one] 1 dated task has no estimate and is left out.
+   *[other] { $count } dated tasks have no estimate and are left out.
+}
+load-choose-week = Choose a week
+load-week-option = { $week } ({ $planned })
+load-week-tasks = Tasks of the week { $week }
+load-week-figures = { $planned } planned of { $capacity }: { $state }
+load-outside = Outside the weeks
+load-unscheduled-count = { $count ->
+    [one] Unscheduled: 1 task
+   *[other] Unscheduled: { $count } tasks
+}
+load-overdue-count = { $count ->
+    [one] Overdue: 1 task
+   *[other] Overdue: { $count } tasks
+}
+load-no-tasks = No tasks.
+load-in-week = This week
+load-remaining = Remaining
+load-start = Start
+load-due = Due
+load-no-date = None
+load-more-tasks = Showing { $shown } of { $count } tasks.
+# $date is the date now, or "None".
+load-move-start = Move the start date of { $key }, now { $date }
+load-move-due = Move the due date of { $key }, now { $date }
+load-move-start-title = Start date of { $key }
+load-move-due-title = Due date of { $key }
+load-of = { $planned } of { $capacity }
+load-meter = { $week }: { $planned } planned of { $capacity }, { $state }
+load-strip = Workload per week
+load-strip-week = { $planned } planned of { $capacity }: { $state }
+load-strip-over = Over: { $planned } of { $capacity }
+load-gantt-switch = Workload
+
 ## The hint in the task panel's estimate field, when switched on in the preferences.
 ## $type is a task type's name, $ratio a formatted ratio (such as 1.4×), $count the closed tasks it comes from.
 

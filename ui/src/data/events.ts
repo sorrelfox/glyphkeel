@@ -15,8 +15,8 @@ import { OP_ROOT, opPrefix } from "./queries";
 const LINKS: readonly OpId[] = ["wiki.backlinks", "wiki.references", "task.backlinks", "task.references"];
 /** The flow reports read tasks, statuses, types and labels, and the week's first day. */
 const FLOW: readonly OpId[] = ["report.created_closed", "report.cumulative_flow", "report.cycle_time"];
-/** The planning reports read tasks, their sprints, versions, estimates, number fields and logged time. */
-const PLAN: readonly OpId[] = ["report.velocity", "report.burnup", "report.estimates"];
+/** The planning reports read tasks, their sprints, versions, estimates, number fields and logged time; the workload also the working week. */
+const PLAN: readonly OpId[] = ["report.velocity", "report.burnup", "report.estimates", "report.workload"];
 
 export const ENTITY_QUERIES: Readonly<Record<string, readonly OpId[]>> = {
   // `workspace.get` carries the settings too.
@@ -50,7 +50,7 @@ export const ENTITY_QUERIES: Readonly<Record<string, readonly OpId[]>> = {
   // The Gantt chart draws blocks links as dependencies.
   relation: ["task.get", "board.get", "board.get_across", "task.search", "schedule.get", "schedule.preview_move"],
   // Cards and the task show the time spent; the report adds it up.
-  time_entry: ["trash.list", "task.get", "board.get", "board.get_across", "time.report", "task.search", "work_kind.list", "report.estimates"],
+  time_entry: ["trash.list", "task.get", "board.get", "board.get_across", "time.report", "task.search", "work_kind.list", "report.estimates", "report.workload"],
   // Kinds of work: their list, and the entries and reports that name them.
   work_kind: ["work_kind.list", "task.get", "time.report", "timer.get", "report.estimates"],
   // The one timer: its chip, the task's timer button, and `workspace.get`, which carries it.
