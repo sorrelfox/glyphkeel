@@ -82,6 +82,10 @@ pub struct EngineConfig {
     /// by default in memory only. The programs pass
     /// [`crate::MirrorSettings::Personal`].
     pub wiki_mirrors: crate::MirrorSettings,
+    /// Where this computer's folders of linked git repositories are kept;
+    /// by default nowhere. The programs pass
+    /// [`crate::DeviceSettings::Personal`].
+    pub device: crate::DeviceSettings,
 }
 
 impl EngineConfig {
@@ -100,6 +104,7 @@ impl EngineConfig {
             agent_folders: crate::AgentFolders::Fixed(Vec::new()),
             file_text_limits: gk_extract::Limits::default(),
             wiki_mirrors: crate::MirrorSettings::default(),
+            device: crate::DeviceSettings::None,
         }
     }
 }
@@ -321,6 +326,7 @@ impl Engine {
             layout: layout.clone(),
             zone: crate::time::Zone::new(config.time_zone.as_deref()),
             agent_folders: config.agent_folders,
+            device: config.device,
         };
         Ok(Self {
             store,

@@ -14,7 +14,8 @@ use crate::ops::{
     workspace,
 };
 use crate::ops::{
-    automation, baseline, calendar, digest, folder, proposal, recurrence, task_context, template,
+    automation, baseline, calendar, digest, folder, git, proposal, recurrence, start, task_context,
+    template,
 };
 use crate::schema;
 
@@ -222,6 +223,8 @@ pub static CATALOG: &[OpDescriptor] = &[
     task::TASK_DUPLICATE,
     task::TASK_CLAIM,
     task::TASK_RELEASE,
+    start::TASK_START,
+    start::TASK_FINISH,
     task::RELATION_ADD,
     task::RELATION_REMOVE,
     recurrence::RECURRENCE_SET,
@@ -300,6 +303,13 @@ pub static CATALOG: &[OpDescriptor] = &[
     baseline::BASELINE_CREATE,
     baseline::BASELINE_RENAME,
     baseline::BASELINE_DELETE,
+    git::GIT_GET,
+    git::REPOSITORY_ADD,
+    git::REPOSITORY_UPDATE,
+    git::REPOSITORY_REMOVE,
+    git::BRANCH_TEMPLATE,
+    git::GIT_SCAN,
+    git::GIT_COMMITS,
     wiki::WIKI_LIST,
     wiki::WIKI_SEARCH,
     wiki::WIKI_GET,

@@ -54,6 +54,8 @@ export interface QueryNames {
   slip?: (key: string, baseline: string | undefined) => number | undefined;
   /** Whether a task is in the baseline of its project with this name. */
   inBaseline?: (key: string, name: string) => boolean;
+  /** The hashes of the commits that mention a task, for `has:commits` and `commit:`. */
+  commits?: (key: string) => readonly string[];
 }
 
 /** What conditions on the critical path and baselines look at, worked out once per query. */
@@ -61,6 +63,7 @@ interface Facts {
   schedule: () => ReadonlyMap<string, { slack: number; critical: boolean }>;
   slip: (key: string) => number | undefined;
   inBaseline: (key: string, name: string) => boolean;
+  commits: (key: string) => readonly string[];
 }
 
 /** One recorded change of a task, its values as names (statuses, types, labels and versions by name). */
@@ -84,7 +87,7 @@ export interface CustomQueryField {
   options: readonly string[];
 }
 
-type FieldType = "custom" | "key" | "project" | "text" | "status" | "category" | "type" | "priority" | "label" | "version" | "sprint" | "parent" | "date" | "span" | "duration" | "number" | "days" | "baseline" | "is" | "was" | "changed" | "changed-by";
+type FieldType = "custom" | "key" | "project" | "text" | "status" | "category" | "type" | "priority" | "label" | "version" | "sprint" | "parent" | "date" | "span" | "duration" | "number" | "days" | "baseline" | "commit" | "has" | "is" | "was" | "changed" | "changed-by";
 
 interface FieldSpec {
   name: string;
@@ -147,7 +150,9 @@ export const FAKE_FIELDS: readonly FieldSpec[] = [
   { name: "slack", aliases: [], type: "days", operators: ORDERED_OPS, sortable: false, values: "working days of slack on the critical path, such as 2d; negative when late" },
   { name: "slip", aliases: [], type: "days", operators: ORDERED_OPS, sortable: false, values: "days later than in the newest baseline, or the one baseline: names, such as 3d or -1d" },
   { name: "baseline", aliases: ["baselines"], type: "baseline", operators: [":"], sortable: false, values: "a baseline name of the task's project" },
+  { name: "commit", aliases: ["commits"], type: "commit", operators: [":"], sortable: false, values: "a commit hash or its first characters (at least 4)" },
   { name: "is", aliases: [], type: "is", operators: [":"], sortable: false, values: "open, closed, blocked, unscheduled, critical", choices: ["open", "closed", "blocked", "unscheduled", "critical"] },
+  { name: "has", aliases: [], type: "has", operators: [":"], sortable: false, values: "a part of the task", choices: ["commits"] },
   { name: "was", aliases: [], type: "was", operators: [":"], sortable: false, values: "a field and a value the task had at any time: was:status:Review", choices: WAS_FIELDS },
   { name: "changed", aliases: [], type: "changed", operators: [":"], sortable: false, values: "a field that changed; with dates, when: changed:due>-7d", choices: CHANGED_FIELDS },
   { name: "changed-by", aliases: [], type: "changed-by", operators: NAME_OPS, sortable: false, values: "me, agent, or an agent's name: who changed the task's fields" },
@@ -514,8 +519,14 @@ function checkValue(field: FieldSpec, value: string, range: TextRange, names: Qu
         throw unknownName("project", value, range, names.projects);
       }
       return;
+    case "commit":
+      if (!/^[0-9a-f]{4,64}$/iu.test(value)) {
+        throw new QueryFailure("query-bad-commit", `"${value}" is not a commit hash: 4 to 64 hexadecimal digits, the start of the hash is enough.`, range, { value });
+      }
+      return;
     case "priority":
     case "category":
+    case "has":
     case "is": {
       const choices = field.choices ?? [];
       if (!choices.includes(value.toLowerCase())) {
@@ -901,6 +912,10 @@ function matchesValue(task: ListedTask, field: FieldSpec, op: string, value: str
     }
     case "baseline":
       return facts?.inBaseline(task.key, value) ?? false;
+    case "commit":
+      return (facts?.commits(task.key) ?? []).some((hash) => hash.startsWith(lower));
+    case "has":
+      return lower === "commits" && (facts?.commits(task.key) ?? []).length > 0;
     case "was":
     case "changed":
     case "changed-by":
@@ -1023,6 +1038,7 @@ function factsOf(root: Node | null, names: QueryNames): Facts {
     schedule: () => (schedule ??= names.schedule?.() ?? new Map()),
     slip: (key) => names.slip?.(key, baseline),
     inBaseline: (key, name) => names.inBaseline?.(key, name) ?? false,
+    commits: (key) => names.commits?.(key) ?? [],
   };
 }
 

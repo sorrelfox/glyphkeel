@@ -93,6 +93,8 @@ pub(crate) const CHOSEN_PATHS: &[(&str, &str)] = &[
     ("calendar.feed.save", "folder"),
     // Setting it back to the default, with no folder, is fine.
     ("backup.folder.update", "folder"),
+    ("git.repo_add", "path"),
+    ("git.repo_update", "path"),
 ];
 
 /// Whether the page may run `op` with `input` through the `op` command:

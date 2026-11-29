@@ -117,6 +117,7 @@ import { baselineDates, createBaseline, deleteBaseline, findBaseline, listBaseli
 import { criticalPath } from "./critical";
 import { moveDependents, scheduleOf } from "./schedule";
 import { type FakeHost, type NewTask } from "./host";
+import { addRepository, getGit, type GitHost, removeRepository, scanRepositories, setBranchTemplate, taskCommits, updateRepository } from "./git";
 import { afterClosing, recurrenceHandlers, taskRecurrence } from "./recurrence";
 import { templateHandlers } from "./templates";
 import { chosenProposals, conflictsOf, decided, expireDays, listProposals, ProposalRefusal, rejectProposals, shownProposal, statusAt, storedProposal } from "./proposals";
@@ -2801,6 +2802,7 @@ export class FakeWorkspace {
       schedule: () => this.slackByKey(),
       slip: (key, baseline) => this.slipOf(key, baseline),
       inBaseline: (key, name) => this.inBaseline(key, name),
+      commits: (key) => (this.state.git?.commits ?? []).filter((commit) => commit.keys.includes(key)).map((commit) => commit.hash),
     };
   }
 
@@ -3079,6 +3081,26 @@ export class FakeWorkspace {
     project: (ref) => this.project(ref),
     openBelow: (project) =>
       [project, ...this.descendants(project)].filter((item) => item.state === "active").reduce((sum, item) => sum + this.open(item), 0),
+    actor: () => (this.byAgent ? { kind: "agent", name: SAMPLE_AGENT } : { kind: "user", name: "You" }),
+    now: () => this.today().toISOString(),
+    newId: () => nextUuid(),
+    fail: (code, message, path) => fail(code, message, path === undefined ? {} : { details: { path } }),
+  };
+
+  /** What the git repositories need of this workspace. */
+  private readonly gitHost: GitHost = {
+    git: () => (this.state.git ??= { repositories: [], commits: [], templates: {} }),
+    project: (ref) => this.project(ref),
+    writable: (ref) => this.writable(ref),
+    projectById: (id) => this.state.projects.find((project) => project.id === id),
+    task: (ref) => {
+      const task = this.task(ref);
+      const project = this.projectOf(task);
+      const key = this.keyOf(task);
+      const keys = [key, ...(project.oldKeys ?? []).map((old) => `${old}-${String(task.number)}`), ...(task.oldKeys ?? [])];
+      const type = project.types.find((candidate) => candidate.id === task.typeId)?.name ?? "";
+      return { key, keys, title: task.title, type, project };
+    },
     actor: () => (this.byAgent ? { kind: "agent", name: SAMPLE_AGENT } : { kind: "user", name: "You" }),
     now: () => this.today().toISOString(),
     newId: () => nextUuid(),
@@ -4664,6 +4686,13 @@ export class FakeWorkspace {
       }
       return schedule;
     },
+    "git.get": (input) => getGit(this.gitHost, input),
+    "git.repo_add": (input) => addRepository(this.gitHost, input),
+    "git.repo_update": (input) => updateRepository(this.gitHost, input),
+    "git.repo_remove": (input) => removeRepository(this.gitHost, input),
+    "git.branch_template": (input) => setBranchTemplate(this.gitHost, input),
+    "git.scan": (input) => scanRepositories(this.gitHost, input),
+    "git.commits": (input) => taskCommits(this.gitHost, input),
     "baseline.list": (input) => listBaselines(this.baselineHost, input),
     "baseline.create": (input) => createBaseline(this.baselineHost, input),
     "baseline.rename": (input) => renameBaseline(this.baselineHost, input),

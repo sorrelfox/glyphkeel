@@ -581,7 +581,36 @@ fn check_trigger(
         t.weekday.is_some() && t.every != Some(ScheduleEvery::Weekly),
         "weekday",
     )?;
+    refuse_extra(
+        path,
+        on != TriggerKind::CommitMentioned && !t.keywords.is_empty(),
+        "keywords",
+    )?;
     match on {
+        TriggerKind::CommitMentioned => {
+            if t.keywords.len() > FIELDS_MAX {
+                return Err(messages::invalid(
+                    "trigger.keywords",
+                    "automation-too-many-keywords",
+                    &[("max", FIELDS_MAX.to_string())],
+                ));
+            }
+            let mut words: Vec<String> = Vec::new();
+            for (i, k) in t.keywords.iter().enumerate() {
+                let k = k.trim();
+                if k.is_empty() || k.chars().count() > 40 || k.chars().any(char::is_control) {
+                    return Err(messages::invalid(
+                        &format!("trigger.keywords[{i}]"),
+                        "automation-keyword",
+                        &[("keyword", k.to_owned())],
+                    ));
+                }
+                if !words.iter().any(|w| w.eq_ignore_ascii_case(k)) {
+                    words.push(k.to_owned());
+                }
+            }
+            out.keywords = words;
+        }
         TriggerKind::FieldChanged => {
             if t.fields.len() > FIELDS_MAX {
                 return Err(messages::invalid(
@@ -1739,7 +1768,10 @@ fn fits(record: &Record, event: &Event, now: &TaskNow) -> bool {
                     .is_none_or(|s| fold(s) == fold(&now.status))
         }
         TriggerKind::CommentAdded => event.commented,
-        TriggerKind::DueDateReached | TriggerKind::Overdue | TriggerKind::Schedule => false,
+        TriggerKind::DueDateReached
+        | TriggerKind::Overdue
+        | TriggerKind::Schedule
+        | TriggerKind::CommitMentioned => false,
     }
 }
 
@@ -2619,6 +2651,61 @@ fn tick(w: &mut WriteCtx<'_>) -> Result<AutomationTick, Failure> {
         w.queue_automation(q);
     }
     Ok(AutomationTick { runs })
+}
+
+/// Asks for the runs of the rules that follow new commits, for a commit
+/// with `message`, committed at `at`, that mentions task `task`. Rules of
+/// another project, rules saved after the commit and rules whose keywords
+/// don't come before the task's key are left out.
+pub(crate) fn commit_mentioned(
+    w: &mut WriteCtx<'_>,
+    task: Id,
+    message: &str,
+    at: i64,
+) -> Result<(), Failure> {
+    let Some(now) = task_now(w.tx(), task)? else {
+        return Ok(());
+    };
+    if !now.live {
+        return Ok(());
+    }
+    let mut queued = Vec::new();
+    for (id, record) in rows(w.tx(), true)? {
+        if record.trigger.on != TriggerKind::CommitMentioned
+            || record.project_id().is_some_and(|p| p != now.project)
+            || at / 1000 < record.created_at / 1000
+        {
+            continue;
+        }
+        let (number, project): (i64, Id) = w.tx().query_row(
+            "SELECT number, project_id FROM tasks WHERE id = ?1",
+            [b(task)],
+            |r| Ok((r.get(0)?, id_at(r, 1)?)),
+        )?;
+        let mut keys = vec![lookup::task_key(w.tx(), project, number)?];
+        let mut stmt = w.tx().prepare_cached(
+            "SELECT project_key || '-' || number FROM task_key_aliases WHERE task_id = ?1",
+        )?;
+        for k in stmt.query_map([b(task)], |r| r.get::<_, String>(0))? {
+            keys.push(k?);
+        }
+        let projects: Vec<String> = keys
+            .iter()
+            .filter_map(|k| k.rsplit_once('-').map(|(p, _)| p.to_owned()))
+            .collect();
+        let found = gk_git::keyword_mentions(message, &projects, &record.trigger.keywords);
+        if found.iter().any(|m| keys.contains(&m.key())) {
+            queued.push(Queued {
+                rule: id,
+                task,
+                trigger: TriggerKind::CommitMentioned,
+            });
+        }
+    }
+    for q in queued {
+        w.queue_automation(q);
+    }
+    Ok(())
 }
 
 /// [`tick`], for the jobs that run it.

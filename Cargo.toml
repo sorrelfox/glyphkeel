@@ -27,6 +27,7 @@ gk-api = { path = "crates/gk-api" }
 gk-core = { path = "crates/gk-core" }
 gk-engine = { path = "crates/gk-engine" }
 gk-extract = { path = "crates/gk-extract" }
+gk-git = { path = "crates/gk-git" }
 gk-markdown = { path = "crates/gk-markdown" }
 gk-mcp = { path = "crates/gk-mcp" }
 gk-query = { path = "crates/gk-query" }

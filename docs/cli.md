@@ -58,6 +58,19 @@ glyphkeel time log HOME-1 --duration 45m --note "Compared prices"
 glyphkeel time report --from 2026-11-01 --to 2026-11-30 --group-by project
 ```
 
+### Git
+
+Inside a repository ([Working with git](guide/git.md)):
+
+```sh
+glyphkeel start TM-41              # branch, In progress and the timer in one step
+glyphkeel done                     # stop the timer, move the task to Done
+glyphkeel git install-hooks        # task keys from branch names in commit messages
+glyphkeel git repo add TM --path . # link this repository to project TM
+glyphkeel git scan                 # read new commits that name tasks
+glyphkeel git links TM-41          # the task's commits, branches and pull requests on the web
+```
+
 ### Many tasks at once
 
 `task bulk` makes the same change to the tasks a query or a list of keys picks.

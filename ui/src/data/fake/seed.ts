@@ -4,6 +4,7 @@
 // Sample data for the in-memory engine: the same projects and tasks on every
 // start for a given day, so screenshots and browser flows can rely on them.
 
+import { sampleGit } from "./git";
 import { type Category as StatusCategory, type Glyph, type Hue, type Priority } from "../../generated/ops";
 import { type FakeProject, type FakeState, type FakeTask } from "./state";
 import { type FakeSprint } from "./sprints";
@@ -333,7 +334,15 @@ export function seed(today: Date, seedNumber = 7): FakeState {
       }
     });
 
+  // Task Manager's repository, with a few commits already read.
+  const tmKeys = tasks
+    .filter((task) => task.projectId === tm.id)
+    .sort((a, b) => a.number - b.number)
+    .map((task) => `TM-${String(task.number)}`);
+  const git = sampleGit(tm, tmKeys, now);
+
   return {
+    git,
     projects,
     tasks,
     relations,

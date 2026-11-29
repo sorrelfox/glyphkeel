@@ -20,8 +20,8 @@ An agent can do what you can do in the app, through MCP tools in these groups:
 | Group | Tools for |
 |---|---|
 | workspace | The workspace and its rules, search, the activity log, revert |
-| projects | Projects, project folders, custom fields, templates, versions, sprints, the agent brief |
-| tasks | Finding, creating, changing, moving, linking, duplicating and claiming tasks; checklists; recurrence |
+| projects | Projects, project folders, custom fields, templates, versions, sprints, the agent brief, linked git repositories and their scan |
+| tasks | Finding, creating, changing, moving, linking, duplicating, claiming, starting and finishing tasks; checklists; recurrence; a task's commits |
 | comments | Adding, editing and deleting comments |
 | time | Logging time, the timer, reminders, kinds of work, the time and flow reports |
 | views | Today, the board and its layout, saved views, dashboards |
@@ -347,6 +347,9 @@ endpoint is protected.
 Before an agent starts on a task, it can **claim** it for a while
 (`claim_task`). Other agents then leave the task alone until the claim ends or
 the agent releases it (`release_task`). Claiming moves the task into progress.
+`start_task` claims a task and moves it into progress in one change, and
+`finish_task` moves it on; neither touches the timer (it is yours) or git
+([Working with git](guide/git.md#agents)).
 
 The card shows who claimed it, Today lists claims under **Agents at work**, and
 `claimed:any` finds them in a query. Claims never block you; **Release the

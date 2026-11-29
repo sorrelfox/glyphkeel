@@ -93,6 +93,11 @@ pub enum TriggerKind {
     /// At a time of day (`every: daily`) or of a week (`every: weekly` on
     /// `weekday`), for each task that matches the condition.
     Schedule,
+    /// A scan of a linked git repository found a new commit whose message
+    /// mentions the task, after one of `keywords` when any are given
+    /// (`fixes TM-41`). A repository's first scan and commits made before
+    /// the rule set nothing off.
+    CommitMentioned,
 }
 
 impl TriggerKind {
@@ -107,6 +112,7 @@ impl TriggerKind {
             Self::DueDateReached => "due_date_reached",
             Self::Overdue => "overdue",
             Self::Schedule => "schedule",
+            Self::CommitMentioned => "commit_mentioned",
         }
     }
 }
@@ -148,6 +154,10 @@ pub struct AutomationTrigger {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(with = "Weekday")]
     pub weekday: Option<Weekday>,
+    /// `commit_mentioned`: words one of which must come right before the
+    /// task key (`fixes`, `closes`), ignoring case; none: any mention.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<String>,
 }
 
 /// What an action does.

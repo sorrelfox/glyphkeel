@@ -203,6 +203,9 @@ pub enum Cond {
     Author(Vec<AuthorRef>),
     /// Claimed by an agent: any (`None`) or one of these names.
     Claimed(Option<Vec<String>>),
+    /// Mentioned by a commit whose hash starts with any of these (lower
+    /// case, 4 to 64 hexadecimal digits).
+    Commit(Vec<String>),
     /// Any of these flags of `is:`.
     Is(Vec<&'static str>),
     /// Has any of these parts.
@@ -1484,6 +1487,19 @@ fn condition(
                 .collect::<Result<_, _>>()?,
         ),
         FieldType::Author => Cond::Author(values.iter().map(author_ref).collect()),
+        FieldType::Commit => Cond::Commit(
+            values
+                .iter()
+                .map(|v| {
+                    let t = v.text().to_ascii_lowercase();
+                    if (4..=64).contains(&t.len()) && t.bytes().all(|b| b.is_ascii_hexdigit()) {
+                        Ok(t)
+                    } else {
+                        Err(QueryError::new("query-bad-commit", v.span).arg("value", v.text()))
+                    }
+                })
+                .collect::<Result<_, _>>()?,
+        ),
         FieldType::Claimed => {
             if values.iter().any(is_any) {
                 Cond::Claimed(None)

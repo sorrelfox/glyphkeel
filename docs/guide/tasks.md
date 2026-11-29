@@ -102,6 +102,12 @@ Drop files on the task, or choose **Attach files**. Images show a preview.
 **Open** opens a file in its own program, and **Save a copy…** saves it
 somewhere else. Removing a file moves it to the trash.
 
+### Commits
+
+When a git repository is linked to the project, **Commits** lists the commits
+that name the task, with their branches and, when the repository has a web
+home, links to them. See [Working with git](git.md).
+
 ### Comments and history
 
 The **Comments** tab holds the discussion. Ctrl+Enter sends a comment. A
@@ -128,6 +134,8 @@ The **Time** section logs time on the task and runs the timer
 | Move to another project… | Moves the task, with its subtasks, comments, files, time and links. It gets a new key, and the old key still finds it |
 | Save as template… | Makes a task template ([Templates](recurring-and-templates.md#templates)) |
 | Release the agent's claim | Ends an agent's claim on the task |
+| Copy branch name | Copies the name of the task's git branch, from the project's branch name template ([Working with git](git.md)) |
+| Open the branch in Forgejo | With a web home set for a linked repository: opens the task's branch there (the item names the host) |
 
 When you move tasks to another project, Glyphkeel checks first. If the target
 project has no status, type or label of the same name, you choose what each one

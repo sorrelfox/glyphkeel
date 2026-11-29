@@ -46,6 +46,8 @@ import { useToday } from "../../data/zone";
 import { dueState } from "../board/model";
 import { ActivityTabs, Composer, useMomentFormat } from "./Activity";
 import { BacklinksSection } from "./Backlinks";
+import { CommitsSection } from "./Commits";
+import { useTaskGit } from "./taskGit";
 import { DescriptionSection, type DescriptionView } from "./Description";
 import { FieldsSection } from "./FieldsSection";
 import { FilesSection, useFileDrop } from "./Files";
@@ -151,6 +153,7 @@ function Loaded({
   const duplicate = useCommand("task.duplicate", { undoable: t("panel-duplicated") });
   const release = useCommand("task.release");
   const trash = useTrashTasks();
+  const git = useTaskGit(task);
   const readOnly = project.state === "archived";
   const [descriptionView, setDescriptionView] = useState<DescriptionView>({ kind: "read" });
   const [moving, setMoving] = useState(false);
@@ -290,6 +293,10 @@ function Loaded({
                     : []),
                   ...(task.claim
                     ? [{ id: "release", label: t("panel-release"), disabled: readOnly, run: () => { release.mutate({ key: task.key, override_claim: true }); } }]
+                    : []),
+                  { id: "copy-branch", label: t("git-copy-branch"), run: () => { git.copyBranch(); } },
+                  ...(git.web
+                    ? [{ id: "open-branch", label: t("git-open-branch-in", { host: t(`git-host-${git.web.kind}`) }), run: () => { git.openBranch(); } }]
                     : []),
                   { id: "move", label: t("panel-move"), disabled: readOnly, run: () => { setMoving(true); } },
                   { id: "save-template", label: t("panel-save-template"), disabled: readOnly, run: () => { setSavingTemplate(true); } },
@@ -475,6 +482,7 @@ function Loaded({
         <LinksSection task={task} project={project} readOnly={readOnly} onOpenTask={onOpenTask} />
         <BacklinksSection taskKey={task.key} onOpenTask={onOpenTask} />
         <FilesSection task={task.key} files={task.files ?? []} readOnly={readOnly} />
+        <CommitsSection taskKey={task.key} project={task.project} />
         <ActivityTabs
           task={task}
           project={project}

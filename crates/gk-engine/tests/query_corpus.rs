@@ -64,6 +64,8 @@ fn open_at(dir: &Path, zone: &str, now: i64) -> Engine {
     let mut config = EngineConfig::new(Role::Cli);
     config.clock = Arc::new(move || now);
     config.time_zone = Some(zone.to_owned());
+    // This computer's folders of linked repositories, in the test's folder.
+    config.device = gk_engine::DeviceSettings::File(dir.join("settings.json"));
     Engine::open(&layout(dir), config).unwrap()
 }
 
@@ -248,6 +250,18 @@ fn every_field_of_the_registry_filters_data_set_s() {
     ] {
         e.call(&Context::user(Via::App), op, input).unwrap();
     }
+    // Nor commits: one in a repository made here, mentioning TM-1.
+    let repo = gk_git::scratch::ScratchRepo::new(&dir.path().join("repo")).unwrap();
+    let hash = repo.commit("a.txt", "TM-1 work").unwrap();
+    for (op, input) in [
+        (
+            "git.repo_add",
+            json!({ "project": "TM", "path": repo.path().display().to_string() }),
+        ),
+        ("git.scan", json!({})),
+    ] {
+        e.call(&Context::user(Via::App), op, input).unwrap();
+    }
     let all = run(&e, "").len();
     let parent = run(&e, "is:parent sort:key")[0].clone();
     let mut walked = 0;
@@ -286,6 +300,7 @@ fn every_field_of_the_registry_filters_data_set_s() {
             FieldType::Slack => format!("{name}>=0"),
             FieldType::Slip => format!("{name}>2d"),
             FieldType::Baseline => format!("{name}:Plan"),
+            FieldType::Commit => format!("{name}:{}", &hash[..8]),
         };
         let found = run(&e, &query).len();
         assert!(

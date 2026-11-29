@@ -235,6 +235,10 @@ pub fn open_engine(options: &Options) -> Result<Engine, OpError> {
         Some(file) => gk_engine::MirrorSettings::File(file.clone()),
         None => gk_engine::MirrorSettings::Personal,
     };
+    config.device = match &options.settings_file {
+        Some(file) => gk_engine::DeviceSettings::File(file.clone()),
+        None => gk_engine::DeviceSettings::Personal,
+    };
     let engine = Engine::open(&layout, config)?;
     tracing::info!(
         workspace = %layout.root().display(),

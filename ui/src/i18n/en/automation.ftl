@@ -45,6 +45,7 @@ automation-trigger-comment_added = A comment is added
 automation-trigger-due_date_reached = The due date comes
 automation-trigger-overdue = The due date passes
 automation-trigger-schedule = On a schedule
+automation-trigger-commit_mentioned = A commit names the task
 automation-when-any-field = A field changes
 # $fields lists the fields, already joined for the language.
 automation-when-fields = { $count ->
@@ -55,6 +56,13 @@ automation-when-moved-any = A task moves to another status
 automation-when-moved = A task moves to { $status }
 # $time is a time of day, HH:MM.
 automation-when-daily = Every day at { $time }
+automation-when-commit-any = A commit names the task
+# $keywords: the words, joined as a list in the person's language ("fixes and closes").
+automation-when-commit =
+    { $count ->
+        [one] A commit says { $keywords } before the task key
+       *[other] A commit says one of { $keywords } before the task key
+    }
 # $day is a day of the week, already in the language.
 automation-when-weekly = Every { $day } at { $time }
 
@@ -98,6 +106,10 @@ automation-trigger = When
 automation-trigger-fields = Which fields
 automation-trigger-fields-any = Leave them all unticked for any field.
 automation-trigger-status = To which status
+automation-trigger-keywords = Words before the task key
+# An example of what may be typed; the words stay as typed, they are not translated by the app.
+automation-trigger-keywords-placeholder = fixes, closes
+automation-trigger-keywords-help = The commit message must say one of them right before the key, such as "fixes TM-41". Leave it empty for any commit that names the task. A repository's first scan and commits older than the rule set nothing off.
 automation-status-any = Any status
 automation-every = How often
 automation-every-daily = Every day

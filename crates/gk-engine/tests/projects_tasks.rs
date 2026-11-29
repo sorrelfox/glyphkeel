@@ -892,6 +892,9 @@ fn settings_can_be_set_back_to_their_default() {
 const BACK_TO_3: &str = "
     DROP TABLE wiki_mirror_files; DROP TABLE wiki_mirror_syncs;
     DROP TABLE calendar_feeds;
+    DROP TABLE commit_tasks; DROP TABLE commit_branches; DROP TABLE commits;
+    DROP TABLE repository_branches; DROP TABLE repository_scans; DROP TABLE repositories;
+    DROP TABLE git_settings;
     DROP TABLE baseline_tasks; DROP TABLE baselines;
     DROP INDEX search_docs_task; DROP TRIGGER file_texts_with_blob; DROP TABLE file_texts;
     DROP TABLE proposals;

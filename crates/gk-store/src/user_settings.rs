@@ -47,6 +47,11 @@
 //!   workspace keeps what it last wrote there. A folder is a place on one
 //!   computer, so another computer opening the same workspace, or a copy
 //!   of it, writes nowhere until its person chooses a folder there.
+//! - `git_repositories`: the folders of git repositories on this computer,
+//!   by project ID and then by the ID of the repository linked to it in the
+//!   workspace. Folders are this computer's: the workspace keeps only each
+//!   repository's name and web home, so another computer, or a workspace
+//!   imported from an archive, never reads this computer's folders.
 //!
 //! Fields this program doesn't know are kept when it writes the file, so an
 //! older and a newer program can share it. A missing or damaged file means
@@ -116,6 +121,11 @@ pub struct UserSettings {
     /// The wikis kept in folders of this computer; empty (left out): none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub wiki_mirrors: Vec<WikiMirrorSetting>,
+    /// The folders of linked git repositories on this computer: project ID
+    /// to repository ID to absolute folder.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub git_repositories:
+        std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
     /// Fields of other versions of the program, kept as they are.
     #[serde(flatten)]
     pub other: Map<String, Value>,

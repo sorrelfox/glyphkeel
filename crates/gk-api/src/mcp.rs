@@ -451,6 +451,31 @@ Example: delete_custom_field {\"project\": \"TM\", \"field\": \"Old estimate\", 
         idempotent: false,
     },
     McpTool {
+        name: "get_git_settings",
+        toolset: Toolset::Projects,
+        title: "Get a project's git setting",
+        description: "Reads a `project`'s git setting: the local repositories the person linked \
+to it (folder, web home, default branch, last scan) and its branch name `template`. Only the \
+person links repositories and sets the template; agents can't. Scan them with \
+scan_repositories and read a task's commits with list_commits. \
+Example: get_git_settings {\"project\": \"TM\"}",
+        main: "git.get",
+        covers: &["git.get"],
+        idempotent: true,
+    },
+    McpTool {
+        name: "scan_repositories",
+        toolset: Toolset::Projects,
+        title: "Scan linked repositories",
+        description: "Reads the new commits on every local branch of the repositories linked to \
+a `project` (or every project's) with git on this computer, and keeps those whose messages \
+mention task keys. Nothing is fetched or pushed. A first scan of a repository reads its whole \
+history. Example: scan_repositories {\"project\": \"TM\"}",
+        main: "git.scan",
+        covers: &["git.scan"],
+        idempotent: true,
+    },
+    McpTool {
         name: "get_agent_brief",
         toolset: Toolset::Projects,
         title: "Get the agent brief",
@@ -1074,6 +1099,46 @@ The person is never blocked by claims. Release it with release_task when done. \
 Example: claim_task {\"key\": \"TM-41\", \"lease_minutes\": 30}",
         main: "task.claim",
         covers: &["task.claim"],
+        idempotent: true,
+    },
+    McpTool {
+        name: "start_task",
+        toolset: Toolset::Tasks,
+        title: "Start work on a task",
+        description: "Starts work on a task in one change: claims it for your session \
+(`lease_minutes`, default 60) and moves it to the first in-progress status unless `status` or \
+`no_status` says otherwise. It never starts, stops or takes over the timer: the timer is the \
+person's. There is no git part: work in your own checkout and name your branch after `branch` \
+in the result. Status rules apply. Finish with finish_task. \
+Example: start_task {\"key\": \"TM-41\"}",
+        main: "task.start",
+        covers: &["task.start"],
+        idempotent: true,
+    },
+    McpTool {
+        name: "finish_task",
+        toolset: Toolset::Tasks,
+        title: "Finish work on a task",
+        description: "Finishes work on a task in one change: moves it to the first done status, \
+or to `status` (Review, for example), unless `no_status`. It never touches the timer, which is \
+the person's. Release your claim with release_task. \
+Example: finish_task {\"key\": \"TM-41\", \"status\": \"Review\"}",
+        main: "task.finish",
+        covers: &["task.finish"],
+        idempotent: true,
+    },
+    McpTool {
+        name: "list_commits",
+        toolset: Toolset::Tasks,
+        title: "List a task's commits",
+        description: "Lists the commits that mention a `task`'s key (current or old) in the \
+local repositories linked to projects, newest first: hash, subject, author, date, branches, and \
+the pull requests their messages mention (`#12`). Also its `branches`: those whose name mentions \
+the key, and the name the project's template gives. With a web home set for a repository, each \
+has its `url`. As of the last scan_repositories. \
+Example: list_commits {\"task\": \"TM-41\"}",
+        main: "git.commits",
+        covers: &["git.commits"],
         idempotent: true,
     },
     McpTool {
@@ -2326,6 +2391,7 @@ mod tests {
                 "get_project",
                 "list_folders",
                 "list_custom_fields",
+                "get_git_settings",
                 "get_agent_brief",
                 "list_templates",
                 "get_template",
@@ -2341,6 +2407,7 @@ mod tests {
                 "get_task",
                 "check_move",
                 "get_description_revision",
+                "list_commits",
                 "preview_recurrence",
                 "get_task_context",
                 "get_time_report",

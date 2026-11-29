@@ -44183,6 +44183,3698 @@
       "summary": "Give up a claim on a task, optionally moving it and adding a comment."
     },
     {
+      "exposure": "data",
+      "id": "task.start",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Starting work on a task.",
+        "properties": {
+          "branch_template": {
+            "description": "The template for the branch name in the output, used before the\nproject's (as `glyphkeel start` passes the repository's\n`glyphkeel.branchTemplate`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "description": "The task: its key or ID.",
+            "type": "string"
+          },
+          "lease_minutes": {
+            "description": "For an agent: how long the claim lasts, 1 to 480 minutes; default\n60.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "no_status": {
+            "default": false,
+            "description": "Leave the status as it is.",
+            "type": "boolean"
+          },
+          "no_timer": {
+            "default": false,
+            "description": "Don't start the timer. An agent never starts it.",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "The status to move it to; default: the first in-progress status,\nunless it is in progress already.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "TaskStartInput",
+        "type": "object"
+      },
+      "input_name": "TaskStartInput",
+      "kind": "command",
+      "mcp_tool": "start_task",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Attachment": {
+            "additionalProperties": false,
+            "description": "One attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who attached it."
+              },
+              "comment": {
+                "description": "The comment's ID, for a file attached to a comment.",
+                "type": "string"
+              },
+              "cover": {
+                "description": "Whether it is chosen as its task's cover on the board.",
+                "type": "boolean"
+              },
+              "created_at": {
+                "description": "When it was attached (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The attachment's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "name": {
+                "description": "The file name.",
+                "type": "string"
+              },
+              "page": {
+                "description": "The wiki page's ID, for a file attached to a page.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key, for a file attached to a wiki page.",
+                "type": "string"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "task": {
+                "description": "The task's key; empty for a file on a wiki page.",
+                "type": "string"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "task",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "Backlink": {
+            "additionalProperties": false,
+            "description": "A text that links somewhere: a wiki page, a task's description or a\ncomment on a task.",
+            "properties": {
+              "comment": {
+                "description": "The comment's ID, for a link in a comment.",
+                "type": "string"
+              },
+              "heading": {
+                "description": "The heading the link names, if any.",
+                "type": "string"
+              },
+              "page": {
+                "$ref": "#/$defs/WikiPageRef",
+                "description": "A page, for a link in its text."
+              },
+              "project": {
+                "description": "The key of the project the task or page is in.",
+                "type": "string"
+              },
+              "task": {
+                "description": "A task's key, for a link in its description or in a comment on it.",
+                "type": "string"
+              },
+              "title": {
+                "description": "The title of the task or page.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "project",
+              "title"
+            ],
+            "type": "object"
+          },
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "Checklist": {
+            "additionalProperties": false,
+            "description": "Ticked and all checklist items.",
+            "properties": {
+              "done": {
+                "description": "Ticked items.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total": {
+                "description": "All items.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "done",
+              "total"
+            ],
+            "type": "object"
+          },
+          "ChecklistItem": {
+            "additionalProperties": false,
+            "description": "One checklist item.",
+            "properties": {
+              "checked": {
+                "description": "Whether it is ticked.",
+                "type": "boolean"
+              },
+              "depth": {
+                "description": "How many items it is nested in.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "number": {
+                "description": "Its number, from 1, in reading order; the reader's checkboxes carry\nthe same number.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "text": {
+                "description": "Its text, without formatting.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "number",
+              "checked",
+              "text",
+              "depth"
+            ],
+            "type": "object"
+          },
+          "Claim": {
+            "additionalProperties": false,
+            "description": "An agent's claim on a task.",
+            "properties": {
+              "agent": {
+                "description": "The agent's name.",
+                "type": "string"
+              },
+              "session": {
+                "description": "The agent session holding it.",
+                "type": "string"
+              },
+              "until": {
+                "description": "When the claim ends unless renewed (RFC 3339, UTC).",
+                "type": "string"
+              }
+            },
+            "required": [
+              "agent",
+              "session",
+              "until"
+            ],
+            "type": "object"
+          },
+          "Comment": {
+            "additionalProperties": false,
+            "description": "One comment.",
+            "properties": {
+              "author": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who wrote it."
+              },
+              "body": {
+                "description": "The text (Markdown).",
+                "type": "string"
+              },
+              "created_at": {
+                "description": "When it was written (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "edited_at": {
+                "description": "When it was last edited; left out when never.",
+                "type": "string"
+              },
+              "files": {
+                "description": "Files attached to it.",
+                "items": {
+                  "$ref": "#/$defs/Attachment"
+                },
+                "type": "array"
+              },
+              "id": {
+                "description": "The comment's ID.",
+                "type": "string"
+              },
+              "reply_to": {
+                "description": "The comment it answers.",
+                "type": "string"
+              },
+              "revision_count": {
+                "description": "How many earlier texts it has.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "revisions": {
+                "description": "Its earlier texts, newest first, when asked for.",
+                "items": {
+                  "$ref": "#/$defs/CommentRevision"
+                },
+                "type": "array"
+              },
+              "task": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Goes up by one with every edit; pass it as `expected_version`.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "via": {
+                "$ref": "#/$defs/Via",
+                "description": "The program it came through."
+              }
+            },
+            "required": [
+              "id",
+              "task",
+              "body",
+              "author",
+              "via",
+              "created_at",
+              "revision_count",
+              "version"
+            ],
+            "type": "object"
+          },
+          "CommentRevision": {
+            "additionalProperties": false,
+            "description": "An earlier text of a comment.",
+            "properties": {
+              "body": {
+                "description": "The text as it was.",
+                "type": "string"
+              },
+              "replaced_at": {
+                "description": "When it was replaced (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "replaced_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who replaced it with a newer text."
+              }
+            },
+            "required": [
+              "body",
+              "replaced_by",
+              "replaced_at"
+            ],
+            "type": "object"
+          },
+          "CreateWhen": {
+            "description": "When the next occurrence is made.",
+            "oneOf": [
+              {
+                "const": "on_close",
+                "description": "When the current occurrence is closed.",
+                "type": "string"
+              },
+              {
+                "const": "ahead",
+                "description": "On the occurrence's date (`days_ahead` days before it), even while\nthe previous one is open. Only with `from: schedule`.",
+                "type": "string"
+              }
+            ]
+          },
+          "CustomFieldKind": {
+            "description": "What a custom field holds.",
+            "oneOf": [
+              {
+                "const": "text",
+                "description": "One line of text, up to 1000 characters.",
+                "type": "string"
+              },
+              {
+                "const": "markdown",
+                "description": "Formatted text (Markdown), up to 64 KB.",
+                "type": "string"
+              },
+              {
+                "const": "integer",
+                "description": "A whole number.",
+                "type": "string"
+              },
+              {
+                "const": "decimal",
+                "description": "A number with a fraction.",
+                "type": "string"
+              },
+              {
+                "const": "date",
+                "description": "A day, `YYYY-MM-DD`.",
+                "type": "string"
+              },
+              {
+                "const": "boolean",
+                "description": "Yes or no.",
+                "type": "string"
+              },
+              {
+                "const": "select",
+                "description": "One option of the field's list.",
+                "type": "string"
+              },
+              {
+                "const": "multi_select",
+                "description": "Any number of options of the field's list.",
+                "type": "string"
+              },
+              {
+                "const": "url",
+                "description": "A link with a scheme (`https://…`, `mailto:…`).",
+                "type": "string"
+              }
+            ]
+          },
+          "CustomFieldValue": {
+            "additionalProperties": false,
+            "description": "One custom field's value on a task.",
+            "properties": {
+              "id": {
+                "description": "The field's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/CustomFieldKind",
+                "description": "What it holds."
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              },
+              "query_name": {
+                "description": "How queries name it: `cf.story-points`.",
+                "type": "string"
+              },
+              "value": {
+                "description": "The value: a string, a number, `true`/`false`, or a list of options\nfor a multi-select field."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "query_name",
+              "kind",
+              "value"
+            ],
+            "type": "object"
+          },
+          "FileKind": {
+            "description": "What a file holds, which decides how it is shown.",
+            "oneOf": [
+              {
+                "const": "image",
+                "description": "A picture shown inline.",
+                "type": "string"
+              },
+              {
+                "const": "text",
+                "description": "Text in UTF-8.",
+                "type": "string"
+              },
+              {
+                "const": "executable",
+                "description": "A program or script: only ever saved, never opened or shown.",
+                "type": "string"
+              },
+              {
+                "const": "other",
+                "description": "Anything else.",
+                "type": "string"
+              }
+            ]
+          },
+          "Frequency": {
+            "description": "The unit a rule repeats in.",
+            "oneOf": [
+              {
+                "const": "day",
+                "description": "Every N days.",
+                "type": "string"
+              },
+              {
+                "const": "week",
+                "description": "Every N weeks.",
+                "type": "string"
+              },
+              {
+                "const": "month",
+                "description": "Every N months.",
+                "type": "string"
+              },
+              {
+                "const": "year",
+                "description": "Every N years.",
+                "type": "string"
+              }
+            ]
+          },
+          "Glyph": {
+            "description": "The shape that shows a task's type.",
+            "oneOf": [
+              {
+                "const": "task",
+                "description": "A plain task.",
+                "type": "string"
+              },
+              {
+                "const": "bug",
+                "description": "A bug.",
+                "type": "string"
+              },
+              {
+                "const": "feature",
+                "description": "A feature.",
+                "type": "string"
+              },
+              {
+                "const": "milestone",
+                "description": "A milestone.",
+                "type": "string"
+              },
+              {
+                "const": "epic",
+                "description": "An epic: a large piece of work that holds stories.",
+                "type": "string"
+              },
+              {
+                "const": "story",
+                "description": "A story: a piece of work told from the user's side.",
+                "type": "string"
+              }
+            ]
+          },
+          "Hue": {
+            "description": "The design's nine colours, for projects, statuses, types and labels, in\npalette order: a new label or project without a colour gets the first one\nits neighbours don't use yet.",
+            "oneOf": [
+              {
+                "const": "red",
+                "description": "Red.",
+                "type": "string"
+              },
+              {
+                "const": "orange",
+                "description": "Orange.",
+                "type": "string"
+              },
+              {
+                "const": "yellow",
+                "description": "Yellow.",
+                "type": "string"
+              },
+              {
+                "const": "green",
+                "description": "Green.",
+                "type": "string"
+              },
+              {
+                "const": "teal",
+                "description": "Teal.",
+                "type": "string"
+              },
+              {
+                "const": "blue",
+                "description": "Blue.",
+                "type": "string"
+              },
+              {
+                "const": "purple",
+                "description": "Purple.",
+                "type": "string"
+              },
+              {
+                "const": "pink",
+                "description": "Pink.",
+                "type": "string"
+              },
+              {
+                "const": "grey",
+                "description": "Grey.",
+                "type": "string"
+              }
+            ]
+          },
+          "LabelRef": {
+            "additionalProperties": false,
+            "description": "A label on a task.",
+            "properties": {
+              "hue": {
+                "$ref": "#/$defs/Hue",
+                "description": "Its colour."
+              },
+              "id": {
+                "description": "The label's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "hue"
+            ],
+            "type": "object"
+          },
+          "Link": {
+            "additionalProperties": false,
+            "description": "A link from one task to another.",
+            "properties": {
+              "id": {
+                "description": "The link's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/LinkKind",
+                "description": "How the link reads from this task."
+              },
+              "lag_days": {
+                "description": "For `blocks` and `blocked_by`: the days between the end of the\nblocking task and the start of the blocked one; left out when none.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "task": {
+                "$ref": "#/$defs/TaskRef",
+                "description": "The task at the other end."
+              }
+            },
+            "required": [
+              "kind",
+              "task",
+              "id"
+            ],
+            "type": "object"
+          },
+          "LinkKind": {
+            "description": "How a link reads from one task.",
+            "oneOf": [
+              {
+                "const": "blocks",
+                "description": "This task must be finished before the other.",
+                "type": "string"
+              },
+              {
+                "const": "blocked_by",
+                "description": "The other task must be finished before this one.",
+                "type": "string"
+              },
+              {
+                "const": "relates",
+                "description": "The two are related.",
+                "type": "string"
+              },
+              {
+                "const": "duplicates",
+                "description": "This task duplicates the other.",
+                "type": "string"
+              },
+              {
+                "const": "duplicated_by",
+                "description": "The other task duplicates this one.",
+                "type": "string"
+              },
+              {
+                "const": "clones",
+                "description": "This task is a copy of the other.",
+                "type": "string"
+              },
+              {
+                "const": "cloned_by",
+                "description": "The other task is a copy of this one.",
+                "type": "string"
+              }
+            ]
+          },
+          "Priority": {
+            "description": "A task's priority.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No priority (the default).",
+                "type": "string"
+              },
+              {
+                "const": "low",
+                "description": "Low.",
+                "type": "string"
+              },
+              {
+                "const": "normal",
+                "description": "Normal.",
+                "type": "string"
+              },
+              {
+                "const": "high",
+                "description": "High.",
+                "type": "string"
+              },
+              {
+                "const": "urgent",
+                "description": "Urgent.",
+                "type": "string"
+              }
+            ]
+          },
+          "Recurrence": {
+            "additionalProperties": false,
+            "description": "A task's series, as tasks carry it.",
+            "properties": {
+              "current": {
+                "description": "The key of the series' current occurrence; left out when it is in\nthe trash.",
+                "type": "string"
+              },
+              "ended": {
+                "description": "Whether the series has ended: stopped, or no dates left.",
+                "type": "boolean"
+              },
+              "made": {
+                "description": "Occurrences made or passed over so far, the first included.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "next_date": {
+                "description": "The date of the next occurrence still to come; left out when the\nrule has no more, or when it counts from completion and the current\none is open.",
+                "type": "string"
+              },
+              "rule": {
+                "$ref": "#/$defs/RecurrenceRule",
+                "description": "The rule."
+              },
+              "series": {
+                "description": "The series' ID.",
+                "type": "string"
+              },
+              "summary": {
+                "description": "The rule in words, for people.",
+                "type": "string"
+              },
+              "title": {
+                "description": "The title new occurrences get.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "series",
+              "rule",
+              "summary",
+              "made",
+              "ended",
+              "title"
+            ],
+            "type": "object"
+          },
+          "RecurrenceRule": {
+            "additionalProperties": false,
+            "description": "A recurrence rule, as outputs carry it.",
+            "properties": {
+              "count": {
+                "description": "At most this many occurrences, the first included.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "create": {
+                "$ref": "#/$defs/CreateWhen",
+                "description": "When the next occurrence is made."
+              },
+              "days_ahead": {
+                "description": "With `create: ahead`: this many days before its date (0 to 365).",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "every": {
+                "$ref": "#/$defs/Frequency",
+                "description": "The unit."
+              },
+              "from": {
+                "$ref": "#/$defs/RepeatFrom",
+                "description": "From the calendar or from completion."
+              },
+              "interval": {
+                "description": "Every this many units, 1 to 999.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "month": {
+                "description": "Yearly: the month, 1 to 12.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "month_day": {
+                "description": "Monthly and yearly: the day of the month, 1 to 31, or -1 for the\nlast day (the 31st is the last day in shorter months).",
+                "format": "int32",
+                "type": "integer"
+              },
+              "starts": {
+                "description": "The first possible day, `YYYY-MM-DD`; the pattern counts from it.",
+                "type": "string"
+              },
+              "until": {
+                "description": "The last possible day.",
+                "type": "string"
+              },
+              "week_of_month": {
+                "description": "Monthly and yearly: the first to fifth (1–5) or last (-1) `weekday`\nof the month, instead of a day of the month.",
+                "format": "int32",
+                "type": "integer"
+              },
+              "weekday": {
+                "$ref": "#/$defs/Weekday",
+                "description": "With `week_of_month`: the weekday."
+              },
+              "weekdays": {
+                "description": "Weekly: the weekdays, Monday first.",
+                "items": {
+                  "$ref": "#/$defs/Weekday"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "every",
+              "interval",
+              "starts",
+              "from",
+              "create"
+            ],
+            "type": "object"
+          },
+          "Reference": {
+            "additionalProperties": false,
+            "description": "One link in a text, resolved now.",
+            "properties": {
+              "comment": {
+                "description": "The comment the link is in, when it is not in the description.",
+                "type": "string"
+              },
+              "found": {
+                "description": "Whether the target was found; false for a page that doesn't exist\n(yet), a task key that names nothing, or a target in the trash.",
+                "type": "boolean"
+              },
+              "heading": {
+                "description": "The heading a page link names, if any.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/ReferenceKind",
+                "description": "A page or a task."
+              },
+              "page": {
+                "$ref": "#/$defs/WikiPageRef",
+                "description": "The page found."
+              },
+              "project": {
+                "description": "The key of the project of the page or task found.",
+                "type": "string"
+              },
+              "target": {
+                "description": "The page name or task key as written.",
+                "type": "string"
+              },
+              "task": {
+                "description": "The task found: its current key.",
+                "type": "string"
+              },
+              "title": {
+                "description": "The title of the page or task found.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "target",
+              "found"
+            ],
+            "type": "object"
+          },
+          "ReferenceKind": {
+            "description": "What a link points at.",
+            "oneOf": [
+              {
+                "const": "page",
+                "description": "A wiki page.",
+                "type": "string"
+              },
+              {
+                "const": "task",
+                "description": "A task.",
+                "type": "string"
+              }
+            ]
+          },
+          "Reminder": {
+            "additionalProperties": false,
+            "description": "A task's personal reminder.",
+            "properties": {
+              "acknowledged": {
+                "description": "Whether it has fired and was acknowledged.",
+                "type": "boolean"
+              },
+              "at": {
+                "description": "When it fires (RFC 3339, UTC); left out while a reminder relative to\nthe due date has no due date to follow.",
+                "type": "string"
+              },
+              "created_at": {
+                "description": "When it was set (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "days_before_due": {
+                "description": "For a reminder that follows the due date: how many days before it.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The reminder's ID.",
+                "type": "string"
+              },
+              "note": {
+                "description": "Its text; left out when empty.",
+                "type": "string"
+              },
+              "set_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who set it."
+              },
+              "task": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "time": {
+                "description": "For a reminder that follows the due date: the time of day (`HH:MM`);\nleft out, the workspace's reminder time.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "task",
+              "acknowledged",
+              "set_by",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "RepeatFrom": {
+            "description": "What the next date is counted from.",
+            "oneOf": [
+              {
+                "const": "schedule",
+                "description": "The calendar: the rule's dates, whenever the last one was done.",
+                "type": "string"
+              },
+              {
+                "const": "completion",
+                "description": "The day the last occurrence was closed.",
+                "type": "string"
+              }
+            ]
+          },
+          "RevisionInfo": {
+            "additionalProperties": false,
+            "description": "One revision of a description, without its text.",
+            "properties": {
+              "author": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who saved it."
+              },
+              "base": {
+                "description": "The revision it was edited from.",
+                "type": "string"
+              },
+              "bytes": {
+                "description": "Its size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created_at": {
+                "description": "When (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "current": {
+                "description": "Whether it is the description now.",
+                "type": "boolean"
+              },
+              "id": {
+                "description": "The revision's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/RevisionKind",
+                "description": "How it came about."
+              },
+              "message": {
+                "description": "A note saved with it.",
+                "type": "string"
+              },
+              "resolved_at": {
+                "description": "For a conflict copy: when it was resolved; left out while it is\nopen.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "author",
+              "created_at",
+              "current",
+              "bytes"
+            ],
+            "type": "object"
+          },
+          "RevisionKind": {
+            "description": "How a revision came about.",
+            "oneOf": [
+              {
+                "const": "normal",
+                "description": "A save.",
+                "type": "string"
+              },
+              {
+                "const": "merged",
+                "description": "Two edits of the same revision, merged.",
+                "type": "string"
+              },
+              {
+                "const": "conflict",
+                "description": "An edit that clashed with another; kept aside, not the description.",
+                "type": "string"
+              },
+              {
+                "const": "restored",
+                "description": "An earlier revision brought back (by Undo or a revert).",
+                "type": "string"
+              },
+              {
+                "const": "resolved",
+                "description": "The result of resolving a conflict copy.",
+                "type": "string"
+              }
+            ]
+          },
+          "SprintRef": {
+            "additionalProperties": false,
+            "description": "A sprint as a task shows it.",
+            "properties": {
+              "end_date": {
+                "description": "Its last day (`YYYY-MM-DD`).",
+                "type": "string"
+              },
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              },
+              "start_date": {
+                "description": "Its first day (`YYYY-MM-DD`).",
+                "type": "string"
+              },
+              "state": {
+                "$ref": "#/$defs/SprintState",
+                "description": "Where it stands."
+              }
+            },
+            "required": [
+              "name",
+              "state",
+              "id"
+            ],
+            "type": "object"
+          },
+          "SprintState": {
+            "description": "Where a sprint stands.",
+            "oneOf": [
+              {
+                "const": "planned",
+                "description": "Being planned; not started yet (the default).",
+                "type": "string"
+              },
+              {
+                "const": "active",
+                "description": "Running: started and not completed. One per project at most.",
+                "type": "string"
+              },
+              {
+                "const": "closed",
+                "description": "Completed.",
+                "type": "string"
+              }
+            ]
+          },
+          "StatusRef": {
+            "additionalProperties": false,
+            "description": "A task's status, as tasks carry it.",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "id": {
+                "description": "The status's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category"
+            ],
+            "type": "object"
+          },
+          "Task": {
+            "additionalProperties": false,
+            "description": "One task.",
+            "properties": {
+              "backlinks": {
+                "description": "The wiki pages, other tasks and comments that mention it, when asked\nfor with `include`.",
+                "items": {
+                  "$ref": "#/$defs/Backlink"
+                },
+                "type": "array"
+              },
+              "blocked": {
+                "description": "Whether a task that blocks it is still open.",
+                "type": "boolean"
+              },
+              "checklist": {
+                "$ref": "#/$defs/Checklist",
+                "description": "The description's checklist."
+              },
+              "checklist_items": {
+                "description": "The description's checklist items, numbered, when asked for with\n`include`.",
+                "items": {
+                  "$ref": "#/$defs/ChecklistItem"
+                },
+                "type": "array"
+              },
+              "claim": {
+                "$ref": "#/$defs/Claim",
+                "description": "The agent that claimed it, while the claim lasts."
+              },
+              "closed_at": {
+                "description": "When it was closed; left out while it is open.",
+                "type": "string"
+              },
+              "comment_count": {
+                "description": "How many comments it has.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "comments": {
+                "description": "Its comments, oldest first, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/Comment"
+                },
+                "type": "array"
+              },
+              "conflict_copies": {
+                "description": "Edits of the description that clashed with another and wait to be\nresolved (conflict copies).",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created_at": {
+                "description": "When it was created (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "created_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who created it."
+              },
+              "description": {
+                "description": "Its description (Markdown).",
+                "type": "string"
+              },
+              "description_revision": {
+                "description": "The description's revision; pass it as `base_revision` when you save\na new description. Left out while it has none.",
+                "type": "string"
+              },
+              "due_date": {
+                "description": "The due date.",
+                "type": "string"
+              },
+              "edited_at": {
+                "description": "When its own fields last changed.",
+                "type": "string"
+              },
+              "estimate": {
+                "description": "The estimate, as a duration (`1d 4h`).",
+                "type": "string"
+              },
+              "estimate_minutes": {
+                "description": "The estimate in minutes.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "fields": {
+                "description": "Its custom field values, in the fields' order; fields without a\nvalue are left out.",
+                "items": {
+                  "$ref": "#/$defs/CustomFieldValue"
+                },
+                "type": "array"
+              },
+              "file_count": {
+                "description": "How many files are attached to it and to its comments.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "files": {
+                "description": "The files attached to it, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/Attachment"
+                },
+                "type": "array"
+              },
+              "fix_version": {
+                "$ref": "#/$defs/VersionRef",
+                "description": "The version (release) it is planned for."
+              },
+              "id": {
+                "description": "The task's ID.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key (`TM-41`).",
+                "type": "string"
+              },
+              "labels": {
+                "description": "Its labels, in the project's order.",
+                "items": {
+                  "$ref": "#/$defs/LabelRef"
+                },
+                "type": "array"
+              },
+              "links": {
+                "description": "Its links to other tasks, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/Link"
+                },
+                "type": "array"
+              },
+              "old_keys": {
+                "description": "Keys it had before; they still find it.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "parent": {
+                "description": "The parent task's key, for a subtask.",
+                "type": "string"
+              },
+              "priority": {
+                "$ref": "#/$defs/Priority",
+                "description": "Its priority."
+              },
+              "progress": {
+                "description": "Progress set by hand, 0 to 100.",
+                "format": "uint8",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "progress_percent": {
+                "description": "Its progress in percent: the progress set by hand, else 100 when\nclosed, else the share of ticked checklist items, else its subtasks'\nprogress weighted by their estimates, else 0.",
+                "format": "uint8",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "project": {
+                "description": "Its project's key.",
+                "type": "string"
+              },
+              "rank": {
+                "description": "Its place in its status column.",
+                "type": "string"
+              },
+              "recurrence": {
+                "$ref": "#/$defs/Recurrence",
+                "description": "Its series, for a recurring task: the rule, the next date and the\ndetails new occurrences get."
+              },
+              "references": {
+                "description": "What its description and comments link to, when asked for with\n`include`.",
+                "items": {
+                  "$ref": "#/$defs/Reference"
+                },
+                "type": "array"
+              },
+              "reminder": {
+                "$ref": "#/$defs/Reminder",
+                "description": "Its personal reminder, when asked for with `include` and it has one."
+              },
+              "revisions": {
+                "description": "The description's revisions, newest first, conflict copies\nincluded, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/RevisionInfo"
+                },
+                "type": "array"
+              },
+              "spent_minutes": {
+                "description": "Logged time in minutes.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "sprint": {
+                "$ref": "#/$defs/SprintRef",
+                "description": "The sprint it is in."
+              },
+              "start_date": {
+                "description": "The start date.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/StatusRef",
+                "description": "Its status."
+              },
+              "status_entered_at": {
+                "description": "When it entered its status.",
+                "type": "string"
+              },
+              "subtask_count": {
+                "$ref": "#/$defs/Checklist",
+                "description": "Its subtasks: closed and all."
+              },
+              "subtasks": {
+                "description": "Its subtasks in order, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/TaskRef"
+                },
+                "type": "array"
+              },
+              "time_entries": {
+                "description": "Its time entries, newest day first, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/TimeEntry"
+                },
+                "type": "array"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              },
+              "totals": {
+                "$ref": "#/$defs/Totals",
+                "description": "Totals over the task and all its subtasks; only for a task with\nsubtasks."
+              },
+              "type": {
+                "$ref": "#/$defs/TypeRef",
+                "description": "Its type."
+              },
+              "updated_at": {
+                "description": "When anything about it last changed.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Goes up by one with every change; pass it as `expected_version` to\nmake sure nobody changed the task since you read it.",
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "key",
+              "title",
+              "project",
+              "status",
+              "type",
+              "priority",
+              "labels",
+              "description",
+              "conflict_copies",
+              "spent_minutes",
+              "checklist",
+              "progress_percent",
+              "subtask_count",
+              "blocked",
+              "comment_count",
+              "file_count",
+              "rank",
+              "created_by",
+              "created_at",
+              "edited_at",
+              "updated_at",
+              "status_entered_at",
+              "version",
+              "id"
+            ],
+            "type": "object"
+          },
+          "TaskRef": {
+            "additionalProperties": false,
+            "description": "Another task, as links and subtask lists show it.",
+            "properties": {
+              "closed": {
+                "description": "Whether it is closed (done or cancelled).",
+                "type": "boolean"
+              },
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "key": {
+                "description": "Its key.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/StatusRef",
+                "description": "Its status."
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "title",
+              "status",
+              "closed",
+              "id"
+            ],
+            "type": "object"
+          },
+          "TimeEntry": {
+            "additionalProperties": false,
+            "description": "One time entry.",
+            "properties": {
+              "author": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who logged it."
+              },
+              "created_at": {
+                "description": "When it was logged (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "date": {
+                "description": "The day the work was done (`YYYY-MM-DD`).",
+                "type": "string"
+              },
+              "duration": {
+                "description": "The time as a duration in the workspace's units (`1h 30m`).",
+                "type": "string"
+              },
+              "edited_at": {
+                "description": "When it was last edited; left out when never.",
+                "type": "string"
+              },
+              "id": {
+                "description": "The entry's ID.",
+                "type": "string"
+              },
+              "minutes": {
+                "description": "The time in minutes.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "note": {
+                "description": "What was done; left out when empty.",
+                "type": "string"
+              },
+              "task": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Goes up by one with every edit; pass it as `expected_version`.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "work_kind": {
+                "$ref": "#/$defs/WorkKindRef",
+                "description": "The kind of work; left out when none."
+              }
+            },
+            "required": [
+              "id",
+              "task",
+              "date",
+              "minutes",
+              "duration",
+              "author",
+              "created_at",
+              "version"
+            ],
+            "type": "object"
+          },
+          "Timer": {
+            "additionalProperties": false,
+            "description": "The workspace's timer.",
+            "properties": {
+              "elapsed": {
+                "description": "The time so far in the workspace's units, rounded to minutes.",
+                "type": "string"
+              },
+              "elapsed_seconds": {
+                "description": "The time so far, in seconds.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "note": {
+                "description": "The note the entry will get; left out when empty.",
+                "type": "string"
+              },
+              "running_since": {
+                "description": "When the current running stretch began; left out while paused.",
+                "type": "string"
+              },
+              "started_at": {
+                "description": "When it was first started (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "started_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who started it."
+              },
+              "state": {
+                "$ref": "#/$defs/TimerState",
+                "description": "Running or paused."
+              },
+              "task": {
+                "$ref": "#/$defs/TaskRef",
+                "description": "The task it times."
+              },
+              "task_trashed": {
+                "description": "Whether the task is in the trash; stop the timer with `discard`.",
+                "type": "boolean"
+              },
+              "work_kind": {
+                "$ref": "#/$defs/WorkKindRef",
+                "description": "The kind of work the entry will get; left out when none."
+              }
+            },
+            "required": [
+              "task",
+              "state",
+              "started_at",
+              "elapsed_seconds",
+              "elapsed",
+              "started_by"
+            ],
+            "type": "object"
+          },
+          "TimerState": {
+            "description": "Whether the timer runs.",
+            "oneOf": [
+              {
+                "const": "running",
+                "description": "It counts.",
+                "type": "string"
+              },
+              {
+                "const": "paused",
+                "description": "It keeps its time but doesn't count.",
+                "type": "string"
+              }
+            ]
+          },
+          "Totals": {
+            "additionalProperties": false,
+            "description": "Estimate and time over a task and all its subtasks.",
+            "properties": {
+              "estimate_minutes": {
+                "description": "The estimates added up, in minutes.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "remaining_minutes": {
+                "description": "Estimate minus spent time, in minutes; below 0 when over.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "spent_minutes": {
+                "description": "The logged time added up, in minutes.",
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "estimate_minutes",
+              "spent_minutes",
+              "remaining_minutes"
+            ],
+            "type": "object"
+          },
+          "TypeRef": {
+            "additionalProperties": false,
+            "description": "A task's type, as tasks carry it.",
+            "properties": {
+              "glyph": {
+                "$ref": "#/$defs/Glyph",
+                "description": "Its shape."
+              },
+              "id": {
+                "description": "The type's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "glyph"
+            ],
+            "type": "object"
+          },
+          "VersionRef": {
+            "additionalProperties": false,
+            "description": "A version as a task shows it.",
+            "properties": {
+              "due_date": {
+                "description": "Its due date (`YYYY-MM-DD`).",
+                "type": "string"
+              },
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The key of the project it belongs to.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/VersionStatus",
+                "description": "Where it stands."
+              }
+            },
+            "required": [
+              "name",
+              "project",
+              "status",
+              "id"
+            ],
+            "type": "object"
+          },
+          "VersionStatus": {
+            "description": "Where a version stands.",
+            "oneOf": [
+              {
+                "const": "open",
+                "description": "Tasks can be planned for it (the default).",
+                "type": "string"
+              },
+              {
+                "const": "locked",
+                "description": "No new tasks; the tasks in it stay.",
+                "type": "string"
+              },
+              {
+                "const": "closed",
+                "description": "Finished; no new tasks.",
+                "type": "string"
+              }
+            ]
+          },
+          "Via": {
+            "description": "The program a change came through.",
+            "oneOf": [
+              {
+                "const": "app",
+                "description": "The desktop app.",
+                "type": "string"
+              },
+              {
+                "const": "cli",
+                "description": "The `glyphkeel` command.",
+                "type": "string"
+              },
+              {
+                "const": "mcp",
+                "description": "An agent through `glyphkeel mcp`.",
+                "type": "string"
+              }
+            ]
+          },
+          "Weekday": {
+            "description": "A day of the week.",
+            "oneOf": [
+              {
+                "const": "mon",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tue",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wed",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thu",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "fri",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "sat",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sun",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
+          "WikiPageRef": {
+            "additionalProperties": false,
+            "description": "Another page, as a page names its parent and children.",
+            "properties": {
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "slug": {
+                "description": "Its slug.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "slug",
+              "id"
+            ],
+            "type": "object"
+          },
+          "WorkKindRef": {
+            "additionalProperties": false,
+            "description": "A kind of work as entries name it.",
+            "properties": {
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A task work started on.",
+        "properties": {
+          "branch": {
+            "description": "The task's branch name, from the template.",
+            "type": "string"
+          },
+          "claimed": {
+            "description": "Whether the task is claimed by the calling agent.",
+            "type": "boolean"
+          },
+          "group": {
+            "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
+            "type": "string"
+          },
+          "logged": {
+            "$ref": "#/$defs/TimeEntry",
+            "description": "The entry logged for a timer that was running on another task."
+          },
+          "task": {
+            "$ref": "#/$defs/Task",
+            "description": "The task after the change."
+          },
+          "timer": {
+            "$ref": "#/$defs/Timer",
+            "description": "The timer, when it runs."
+          },
+          "warnings": {
+            "description": "Problems that did not stop the change.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "task",
+          "branch"
+        ],
+        "title": "TaskStarted",
+        "type": "object"
+      },
+      "output_name": "TaskStarted",
+      "safety": "write",
+      "summary": "Start work on a task in one step: move it to the first in-progress status and start the timer on it; an agent claims it instead of starting the timer."
+    },
+    {
+      "exposure": "data",
+      "id": "task.finish",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Finishing work on a task.",
+        "properties": {
+          "key": {
+            "description": "The task: its key or ID.",
+            "type": "string"
+          },
+          "no_status": {
+            "default": false,
+            "description": "Leave the status as it is.",
+            "type": "boolean"
+          },
+          "no_timer": {
+            "default": false,
+            "description": "Leave the timer running. An agent never stops it.",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "The status to move it to (Review, for example); default: the first\ndone status.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "TaskFinishInput",
+        "type": "object"
+      },
+      "input_name": "TaskFinishInput",
+      "kind": "command",
+      "mcp_tool": "finish_task",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Attachment": {
+            "additionalProperties": false,
+            "description": "One attached file.",
+            "properties": {
+              "added_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who attached it."
+              },
+              "comment": {
+                "description": "The comment's ID, for a file attached to a comment.",
+                "type": "string"
+              },
+              "cover": {
+                "description": "Whether it is chosen as its task's cover on the board.",
+                "type": "boolean"
+              },
+              "created_at": {
+                "description": "When it was attached (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "height": {
+                "description": "An image's height in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The attachment's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/FileKind",
+                "description": "What it holds."
+              },
+              "mime": {
+                "description": "The media type, read from the content.",
+                "type": "string"
+              },
+              "name": {
+                "description": "The file name.",
+                "type": "string"
+              },
+              "page": {
+                "description": "The wiki page's ID, for a file attached to a page.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key, for a file attached to a wiki page.",
+                "type": "string"
+              },
+              "sha256": {
+                "description": "The content's SHA-256.",
+                "type": "string"
+              },
+              "size": {
+                "description": "The size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "task": {
+                "description": "The task's key; empty for a file on a wiki page.",
+                "type": "string"
+              },
+              "width": {
+                "description": "An image's width in pixels.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "mime",
+              "kind",
+              "size",
+              "sha256",
+              "task",
+              "added_by",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "Backlink": {
+            "additionalProperties": false,
+            "description": "A text that links somewhere: a wiki page, a task's description or a\ncomment on a task.",
+            "properties": {
+              "comment": {
+                "description": "The comment's ID, for a link in a comment.",
+                "type": "string"
+              },
+              "heading": {
+                "description": "The heading the link names, if any.",
+                "type": "string"
+              },
+              "page": {
+                "$ref": "#/$defs/WikiPageRef",
+                "description": "A page, for a link in its text."
+              },
+              "project": {
+                "description": "The key of the project the task or page is in.",
+                "type": "string"
+              },
+              "task": {
+                "description": "A task's key, for a link in its description or in a comment on it.",
+                "type": "string"
+              },
+              "title": {
+                "description": "The title of the task or page.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "project",
+              "title"
+            ],
+            "type": "object"
+          },
+          "Category": {
+            "description": "What a status means for the work in it.",
+            "oneOf": [
+              {
+                "const": "todo",
+                "description": "Not started.",
+                "type": "string"
+              },
+              {
+                "const": "in_progress",
+                "description": "Being worked on.",
+                "type": "string"
+              },
+              {
+                "const": "done",
+                "description": "Finished; closes the task.",
+                "type": "string"
+              },
+              {
+                "const": "cancelled",
+                "description": "Dropped; closes the task.",
+                "type": "string"
+              }
+            ]
+          },
+          "Checklist": {
+            "additionalProperties": false,
+            "description": "Ticked and all checklist items.",
+            "properties": {
+              "done": {
+                "description": "Ticked items.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total": {
+                "description": "All items.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "done",
+              "total"
+            ],
+            "type": "object"
+          },
+          "ChecklistItem": {
+            "additionalProperties": false,
+            "description": "One checklist item.",
+            "properties": {
+              "checked": {
+                "description": "Whether it is ticked.",
+                "type": "boolean"
+              },
+              "depth": {
+                "description": "How many items it is nested in.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "number": {
+                "description": "Its number, from 1, in reading order; the reader's checkboxes carry\nthe same number.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "text": {
+                "description": "Its text, without formatting.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "number",
+              "checked",
+              "text",
+              "depth"
+            ],
+            "type": "object"
+          },
+          "Claim": {
+            "additionalProperties": false,
+            "description": "An agent's claim on a task.",
+            "properties": {
+              "agent": {
+                "description": "The agent's name.",
+                "type": "string"
+              },
+              "session": {
+                "description": "The agent session holding it.",
+                "type": "string"
+              },
+              "until": {
+                "description": "When the claim ends unless renewed (RFC 3339, UTC).",
+                "type": "string"
+              }
+            },
+            "required": [
+              "agent",
+              "session",
+              "until"
+            ],
+            "type": "object"
+          },
+          "Comment": {
+            "additionalProperties": false,
+            "description": "One comment.",
+            "properties": {
+              "author": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who wrote it."
+              },
+              "body": {
+                "description": "The text (Markdown).",
+                "type": "string"
+              },
+              "created_at": {
+                "description": "When it was written (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "edited_at": {
+                "description": "When it was last edited; left out when never.",
+                "type": "string"
+              },
+              "files": {
+                "description": "Files attached to it.",
+                "items": {
+                  "$ref": "#/$defs/Attachment"
+                },
+                "type": "array"
+              },
+              "id": {
+                "description": "The comment's ID.",
+                "type": "string"
+              },
+              "reply_to": {
+                "description": "The comment it answers.",
+                "type": "string"
+              },
+              "revision_count": {
+                "description": "How many earlier texts it has.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "revisions": {
+                "description": "Its earlier texts, newest first, when asked for.",
+                "items": {
+                  "$ref": "#/$defs/CommentRevision"
+                },
+                "type": "array"
+              },
+              "task": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Goes up by one with every edit; pass it as `expected_version`.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "via": {
+                "$ref": "#/$defs/Via",
+                "description": "The program it came through."
+              }
+            },
+            "required": [
+              "id",
+              "task",
+              "body",
+              "author",
+              "via",
+              "created_at",
+              "revision_count",
+              "version"
+            ],
+            "type": "object"
+          },
+          "CommentRevision": {
+            "additionalProperties": false,
+            "description": "An earlier text of a comment.",
+            "properties": {
+              "body": {
+                "description": "The text as it was.",
+                "type": "string"
+              },
+              "replaced_at": {
+                "description": "When it was replaced (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "replaced_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who replaced it with a newer text."
+              }
+            },
+            "required": [
+              "body",
+              "replaced_by",
+              "replaced_at"
+            ],
+            "type": "object"
+          },
+          "CreateWhen": {
+            "description": "When the next occurrence is made.",
+            "oneOf": [
+              {
+                "const": "on_close",
+                "description": "When the current occurrence is closed.",
+                "type": "string"
+              },
+              {
+                "const": "ahead",
+                "description": "On the occurrence's date (`days_ahead` days before it), even while\nthe previous one is open. Only with `from: schedule`.",
+                "type": "string"
+              }
+            ]
+          },
+          "CustomFieldKind": {
+            "description": "What a custom field holds.",
+            "oneOf": [
+              {
+                "const": "text",
+                "description": "One line of text, up to 1000 characters.",
+                "type": "string"
+              },
+              {
+                "const": "markdown",
+                "description": "Formatted text (Markdown), up to 64 KB.",
+                "type": "string"
+              },
+              {
+                "const": "integer",
+                "description": "A whole number.",
+                "type": "string"
+              },
+              {
+                "const": "decimal",
+                "description": "A number with a fraction.",
+                "type": "string"
+              },
+              {
+                "const": "date",
+                "description": "A day, `YYYY-MM-DD`.",
+                "type": "string"
+              },
+              {
+                "const": "boolean",
+                "description": "Yes or no.",
+                "type": "string"
+              },
+              {
+                "const": "select",
+                "description": "One option of the field's list.",
+                "type": "string"
+              },
+              {
+                "const": "multi_select",
+                "description": "Any number of options of the field's list.",
+                "type": "string"
+              },
+              {
+                "const": "url",
+                "description": "A link with a scheme (`https://…`, `mailto:…`).",
+                "type": "string"
+              }
+            ]
+          },
+          "CustomFieldValue": {
+            "additionalProperties": false,
+            "description": "One custom field's value on a task.",
+            "properties": {
+              "id": {
+                "description": "The field's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/CustomFieldKind",
+                "description": "What it holds."
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              },
+              "query_name": {
+                "description": "How queries name it: `cf.story-points`.",
+                "type": "string"
+              },
+              "value": {
+                "description": "The value: a string, a number, `true`/`false`, or a list of options\nfor a multi-select field."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "query_name",
+              "kind",
+              "value"
+            ],
+            "type": "object"
+          },
+          "FileKind": {
+            "description": "What a file holds, which decides how it is shown.",
+            "oneOf": [
+              {
+                "const": "image",
+                "description": "A picture shown inline.",
+                "type": "string"
+              },
+              {
+                "const": "text",
+                "description": "Text in UTF-8.",
+                "type": "string"
+              },
+              {
+                "const": "executable",
+                "description": "A program or script: only ever saved, never opened or shown.",
+                "type": "string"
+              },
+              {
+                "const": "other",
+                "description": "Anything else.",
+                "type": "string"
+              }
+            ]
+          },
+          "Frequency": {
+            "description": "The unit a rule repeats in.",
+            "oneOf": [
+              {
+                "const": "day",
+                "description": "Every N days.",
+                "type": "string"
+              },
+              {
+                "const": "week",
+                "description": "Every N weeks.",
+                "type": "string"
+              },
+              {
+                "const": "month",
+                "description": "Every N months.",
+                "type": "string"
+              },
+              {
+                "const": "year",
+                "description": "Every N years.",
+                "type": "string"
+              }
+            ]
+          },
+          "Glyph": {
+            "description": "The shape that shows a task's type.",
+            "oneOf": [
+              {
+                "const": "task",
+                "description": "A plain task.",
+                "type": "string"
+              },
+              {
+                "const": "bug",
+                "description": "A bug.",
+                "type": "string"
+              },
+              {
+                "const": "feature",
+                "description": "A feature.",
+                "type": "string"
+              },
+              {
+                "const": "milestone",
+                "description": "A milestone.",
+                "type": "string"
+              },
+              {
+                "const": "epic",
+                "description": "An epic: a large piece of work that holds stories.",
+                "type": "string"
+              },
+              {
+                "const": "story",
+                "description": "A story: a piece of work told from the user's side.",
+                "type": "string"
+              }
+            ]
+          },
+          "Hue": {
+            "description": "The design's nine colours, for projects, statuses, types and labels, in\npalette order: a new label or project without a colour gets the first one\nits neighbours don't use yet.",
+            "oneOf": [
+              {
+                "const": "red",
+                "description": "Red.",
+                "type": "string"
+              },
+              {
+                "const": "orange",
+                "description": "Orange.",
+                "type": "string"
+              },
+              {
+                "const": "yellow",
+                "description": "Yellow.",
+                "type": "string"
+              },
+              {
+                "const": "green",
+                "description": "Green.",
+                "type": "string"
+              },
+              {
+                "const": "teal",
+                "description": "Teal.",
+                "type": "string"
+              },
+              {
+                "const": "blue",
+                "description": "Blue.",
+                "type": "string"
+              },
+              {
+                "const": "purple",
+                "description": "Purple.",
+                "type": "string"
+              },
+              {
+                "const": "pink",
+                "description": "Pink.",
+                "type": "string"
+              },
+              {
+                "const": "grey",
+                "description": "Grey.",
+                "type": "string"
+              }
+            ]
+          },
+          "LabelRef": {
+            "additionalProperties": false,
+            "description": "A label on a task.",
+            "properties": {
+              "hue": {
+                "$ref": "#/$defs/Hue",
+                "description": "Its colour."
+              },
+              "id": {
+                "description": "The label's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "hue"
+            ],
+            "type": "object"
+          },
+          "Link": {
+            "additionalProperties": false,
+            "description": "A link from one task to another.",
+            "properties": {
+              "id": {
+                "description": "The link's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/LinkKind",
+                "description": "How the link reads from this task."
+              },
+              "lag_days": {
+                "description": "For `blocks` and `blocked_by`: the days between the end of the\nblocking task and the start of the blocked one; left out when none.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "task": {
+                "$ref": "#/$defs/TaskRef",
+                "description": "The task at the other end."
+              }
+            },
+            "required": [
+              "kind",
+              "task",
+              "id"
+            ],
+            "type": "object"
+          },
+          "LinkKind": {
+            "description": "How a link reads from one task.",
+            "oneOf": [
+              {
+                "const": "blocks",
+                "description": "This task must be finished before the other.",
+                "type": "string"
+              },
+              {
+                "const": "blocked_by",
+                "description": "The other task must be finished before this one.",
+                "type": "string"
+              },
+              {
+                "const": "relates",
+                "description": "The two are related.",
+                "type": "string"
+              },
+              {
+                "const": "duplicates",
+                "description": "This task duplicates the other.",
+                "type": "string"
+              },
+              {
+                "const": "duplicated_by",
+                "description": "The other task duplicates this one.",
+                "type": "string"
+              },
+              {
+                "const": "clones",
+                "description": "This task is a copy of the other.",
+                "type": "string"
+              },
+              {
+                "const": "cloned_by",
+                "description": "The other task is a copy of this one.",
+                "type": "string"
+              }
+            ]
+          },
+          "Priority": {
+            "description": "A task's priority.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "No priority (the default).",
+                "type": "string"
+              },
+              {
+                "const": "low",
+                "description": "Low.",
+                "type": "string"
+              },
+              {
+                "const": "normal",
+                "description": "Normal.",
+                "type": "string"
+              },
+              {
+                "const": "high",
+                "description": "High.",
+                "type": "string"
+              },
+              {
+                "const": "urgent",
+                "description": "Urgent.",
+                "type": "string"
+              }
+            ]
+          },
+          "Recurrence": {
+            "additionalProperties": false,
+            "description": "A task's series, as tasks carry it.",
+            "properties": {
+              "current": {
+                "description": "The key of the series' current occurrence; left out when it is in\nthe trash.",
+                "type": "string"
+              },
+              "ended": {
+                "description": "Whether the series has ended: stopped, or no dates left.",
+                "type": "boolean"
+              },
+              "made": {
+                "description": "Occurrences made or passed over so far, the first included.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "next_date": {
+                "description": "The date of the next occurrence still to come; left out when the\nrule has no more, or when it counts from completion and the current\none is open.",
+                "type": "string"
+              },
+              "rule": {
+                "$ref": "#/$defs/RecurrenceRule",
+                "description": "The rule."
+              },
+              "series": {
+                "description": "The series' ID.",
+                "type": "string"
+              },
+              "summary": {
+                "description": "The rule in words, for people.",
+                "type": "string"
+              },
+              "title": {
+                "description": "The title new occurrences get.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "series",
+              "rule",
+              "summary",
+              "made",
+              "ended",
+              "title"
+            ],
+            "type": "object"
+          },
+          "RecurrenceRule": {
+            "additionalProperties": false,
+            "description": "A recurrence rule, as outputs carry it.",
+            "properties": {
+              "count": {
+                "description": "At most this many occurrences, the first included.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "create": {
+                "$ref": "#/$defs/CreateWhen",
+                "description": "When the next occurrence is made."
+              },
+              "days_ahead": {
+                "description": "With `create: ahead`: this many days before its date (0 to 365).",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "every": {
+                "$ref": "#/$defs/Frequency",
+                "description": "The unit."
+              },
+              "from": {
+                "$ref": "#/$defs/RepeatFrom",
+                "description": "From the calendar or from completion."
+              },
+              "interval": {
+                "description": "Every this many units, 1 to 999.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "month": {
+                "description": "Yearly: the month, 1 to 12.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "month_day": {
+                "description": "Monthly and yearly: the day of the month, 1 to 31, or -1 for the\nlast day (the 31st is the last day in shorter months).",
+                "format": "int32",
+                "type": "integer"
+              },
+              "starts": {
+                "description": "The first possible day, `YYYY-MM-DD`; the pattern counts from it.",
+                "type": "string"
+              },
+              "until": {
+                "description": "The last possible day.",
+                "type": "string"
+              },
+              "week_of_month": {
+                "description": "Monthly and yearly: the first to fifth (1–5) or last (-1) `weekday`\nof the month, instead of a day of the month.",
+                "format": "int32",
+                "type": "integer"
+              },
+              "weekday": {
+                "$ref": "#/$defs/Weekday",
+                "description": "With `week_of_month`: the weekday."
+              },
+              "weekdays": {
+                "description": "Weekly: the weekdays, Monday first.",
+                "items": {
+                  "$ref": "#/$defs/Weekday"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "every",
+              "interval",
+              "starts",
+              "from",
+              "create"
+            ],
+            "type": "object"
+          },
+          "Reference": {
+            "additionalProperties": false,
+            "description": "One link in a text, resolved now.",
+            "properties": {
+              "comment": {
+                "description": "The comment the link is in, when it is not in the description.",
+                "type": "string"
+              },
+              "found": {
+                "description": "Whether the target was found; false for a page that doesn't exist\n(yet), a task key that names nothing, or a target in the trash.",
+                "type": "boolean"
+              },
+              "heading": {
+                "description": "The heading a page link names, if any.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/ReferenceKind",
+                "description": "A page or a task."
+              },
+              "page": {
+                "$ref": "#/$defs/WikiPageRef",
+                "description": "The page found."
+              },
+              "project": {
+                "description": "The key of the project of the page or task found.",
+                "type": "string"
+              },
+              "target": {
+                "description": "The page name or task key as written.",
+                "type": "string"
+              },
+              "task": {
+                "description": "The task found: its current key.",
+                "type": "string"
+              },
+              "title": {
+                "description": "The title of the page or task found.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "target",
+              "found"
+            ],
+            "type": "object"
+          },
+          "ReferenceKind": {
+            "description": "What a link points at.",
+            "oneOf": [
+              {
+                "const": "page",
+                "description": "A wiki page.",
+                "type": "string"
+              },
+              {
+                "const": "task",
+                "description": "A task.",
+                "type": "string"
+              }
+            ]
+          },
+          "Reminder": {
+            "additionalProperties": false,
+            "description": "A task's personal reminder.",
+            "properties": {
+              "acknowledged": {
+                "description": "Whether it has fired and was acknowledged.",
+                "type": "boolean"
+              },
+              "at": {
+                "description": "When it fires (RFC 3339, UTC); left out while a reminder relative to\nthe due date has no due date to follow.",
+                "type": "string"
+              },
+              "created_at": {
+                "description": "When it was set (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "days_before_due": {
+                "description": "For a reminder that follows the due date: how many days before it.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "id": {
+                "description": "The reminder's ID.",
+                "type": "string"
+              },
+              "note": {
+                "description": "Its text; left out when empty.",
+                "type": "string"
+              },
+              "set_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who set it."
+              },
+              "task": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "time": {
+                "description": "For a reminder that follows the due date: the time of day (`HH:MM`);\nleft out, the workspace's reminder time.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "task",
+              "acknowledged",
+              "set_by",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "RepeatFrom": {
+            "description": "What the next date is counted from.",
+            "oneOf": [
+              {
+                "const": "schedule",
+                "description": "The calendar: the rule's dates, whenever the last one was done.",
+                "type": "string"
+              },
+              {
+                "const": "completion",
+                "description": "The day the last occurrence was closed.",
+                "type": "string"
+              }
+            ]
+          },
+          "RevisionInfo": {
+            "additionalProperties": false,
+            "description": "One revision of a description, without its text.",
+            "properties": {
+              "author": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who saved it."
+              },
+              "base": {
+                "description": "The revision it was edited from.",
+                "type": "string"
+              },
+              "bytes": {
+                "description": "Its size in bytes.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created_at": {
+                "description": "When (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "current": {
+                "description": "Whether it is the description now.",
+                "type": "boolean"
+              },
+              "id": {
+                "description": "The revision's ID.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/RevisionKind",
+                "description": "How it came about."
+              },
+              "message": {
+                "description": "A note saved with it.",
+                "type": "string"
+              },
+              "resolved_at": {
+                "description": "For a conflict copy: when it was resolved; left out while it is\nopen.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "author",
+              "created_at",
+              "current",
+              "bytes"
+            ],
+            "type": "object"
+          },
+          "RevisionKind": {
+            "description": "How a revision came about.",
+            "oneOf": [
+              {
+                "const": "normal",
+                "description": "A save.",
+                "type": "string"
+              },
+              {
+                "const": "merged",
+                "description": "Two edits of the same revision, merged.",
+                "type": "string"
+              },
+              {
+                "const": "conflict",
+                "description": "An edit that clashed with another; kept aside, not the description.",
+                "type": "string"
+              },
+              {
+                "const": "restored",
+                "description": "An earlier revision brought back (by Undo or a revert).",
+                "type": "string"
+              },
+              {
+                "const": "resolved",
+                "description": "The result of resolving a conflict copy.",
+                "type": "string"
+              }
+            ]
+          },
+          "SprintRef": {
+            "additionalProperties": false,
+            "description": "A sprint as a task shows it.",
+            "properties": {
+              "end_date": {
+                "description": "Its last day (`YYYY-MM-DD`).",
+                "type": "string"
+              },
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              },
+              "start_date": {
+                "description": "Its first day (`YYYY-MM-DD`).",
+                "type": "string"
+              },
+              "state": {
+                "$ref": "#/$defs/SprintState",
+                "description": "Where it stands."
+              }
+            },
+            "required": [
+              "name",
+              "state",
+              "id"
+            ],
+            "type": "object"
+          },
+          "SprintState": {
+            "description": "Where a sprint stands.",
+            "oneOf": [
+              {
+                "const": "planned",
+                "description": "Being planned; not started yet (the default).",
+                "type": "string"
+              },
+              {
+                "const": "active",
+                "description": "Running: started and not completed. One per project at most.",
+                "type": "string"
+              },
+              {
+                "const": "closed",
+                "description": "Completed.",
+                "type": "string"
+              }
+            ]
+          },
+          "StatusRef": {
+            "additionalProperties": false,
+            "description": "A task's status, as tasks carry it.",
+            "properties": {
+              "category": {
+                "$ref": "#/$defs/Category",
+                "description": "Its category."
+              },
+              "id": {
+                "description": "The status's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category"
+            ],
+            "type": "object"
+          },
+          "Task": {
+            "additionalProperties": false,
+            "description": "One task.",
+            "properties": {
+              "backlinks": {
+                "description": "The wiki pages, other tasks and comments that mention it, when asked\nfor with `include`.",
+                "items": {
+                  "$ref": "#/$defs/Backlink"
+                },
+                "type": "array"
+              },
+              "blocked": {
+                "description": "Whether a task that blocks it is still open.",
+                "type": "boolean"
+              },
+              "checklist": {
+                "$ref": "#/$defs/Checklist",
+                "description": "The description's checklist."
+              },
+              "checklist_items": {
+                "description": "The description's checklist items, numbered, when asked for with\n`include`.",
+                "items": {
+                  "$ref": "#/$defs/ChecklistItem"
+                },
+                "type": "array"
+              },
+              "claim": {
+                "$ref": "#/$defs/Claim",
+                "description": "The agent that claimed it, while the claim lasts."
+              },
+              "closed_at": {
+                "description": "When it was closed; left out while it is open.",
+                "type": "string"
+              },
+              "comment_count": {
+                "description": "How many comments it has.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "comments": {
+                "description": "Its comments, oldest first, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/Comment"
+                },
+                "type": "array"
+              },
+              "conflict_copies": {
+                "description": "Edits of the description that clashed with another and wait to be\nresolved (conflict copies).",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created_at": {
+                "description": "When it was created (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "created_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who created it."
+              },
+              "description": {
+                "description": "Its description (Markdown).",
+                "type": "string"
+              },
+              "description_revision": {
+                "description": "The description's revision; pass it as `base_revision` when you save\na new description. Left out while it has none.",
+                "type": "string"
+              },
+              "due_date": {
+                "description": "The due date.",
+                "type": "string"
+              },
+              "edited_at": {
+                "description": "When its own fields last changed.",
+                "type": "string"
+              },
+              "estimate": {
+                "description": "The estimate, as a duration (`1d 4h`).",
+                "type": "string"
+              },
+              "estimate_minutes": {
+                "description": "The estimate in minutes.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "fields": {
+                "description": "Its custom field values, in the fields' order; fields without a\nvalue are left out.",
+                "items": {
+                  "$ref": "#/$defs/CustomFieldValue"
+                },
+                "type": "array"
+              },
+              "file_count": {
+                "description": "How many files are attached to it and to its comments.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "files": {
+                "description": "The files attached to it, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/Attachment"
+                },
+                "type": "array"
+              },
+              "fix_version": {
+                "$ref": "#/$defs/VersionRef",
+                "description": "The version (release) it is planned for."
+              },
+              "id": {
+                "description": "The task's ID.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The task's key (`TM-41`).",
+                "type": "string"
+              },
+              "labels": {
+                "description": "Its labels, in the project's order.",
+                "items": {
+                  "$ref": "#/$defs/LabelRef"
+                },
+                "type": "array"
+              },
+              "links": {
+                "description": "Its links to other tasks, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/Link"
+                },
+                "type": "array"
+              },
+              "old_keys": {
+                "description": "Keys it had before; they still find it.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "parent": {
+                "description": "The parent task's key, for a subtask.",
+                "type": "string"
+              },
+              "priority": {
+                "$ref": "#/$defs/Priority",
+                "description": "Its priority."
+              },
+              "progress": {
+                "description": "Progress set by hand, 0 to 100.",
+                "format": "uint8",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "progress_percent": {
+                "description": "Its progress in percent: the progress set by hand, else 100 when\nclosed, else the share of ticked checklist items, else its subtasks'\nprogress weighted by their estimates, else 0.",
+                "format": "uint8",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "project": {
+                "description": "Its project's key.",
+                "type": "string"
+              },
+              "rank": {
+                "description": "Its place in its status column.",
+                "type": "string"
+              },
+              "recurrence": {
+                "$ref": "#/$defs/Recurrence",
+                "description": "Its series, for a recurring task: the rule, the next date and the\ndetails new occurrences get."
+              },
+              "references": {
+                "description": "What its description and comments link to, when asked for with\n`include`.",
+                "items": {
+                  "$ref": "#/$defs/Reference"
+                },
+                "type": "array"
+              },
+              "reminder": {
+                "$ref": "#/$defs/Reminder",
+                "description": "Its personal reminder, when asked for with `include` and it has one."
+              },
+              "revisions": {
+                "description": "The description's revisions, newest first, conflict copies\nincluded, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/RevisionInfo"
+                },
+                "type": "array"
+              },
+              "spent_minutes": {
+                "description": "Logged time in minutes.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "sprint": {
+                "$ref": "#/$defs/SprintRef",
+                "description": "The sprint it is in."
+              },
+              "start_date": {
+                "description": "The start date.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/StatusRef",
+                "description": "Its status."
+              },
+              "status_entered_at": {
+                "description": "When it entered its status.",
+                "type": "string"
+              },
+              "subtask_count": {
+                "$ref": "#/$defs/Checklist",
+                "description": "Its subtasks: closed and all."
+              },
+              "subtasks": {
+                "description": "Its subtasks in order, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/TaskRef"
+                },
+                "type": "array"
+              },
+              "time_entries": {
+                "description": "Its time entries, newest day first, when asked for with `include`.",
+                "items": {
+                  "$ref": "#/$defs/TimeEntry"
+                },
+                "type": "array"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              },
+              "totals": {
+                "$ref": "#/$defs/Totals",
+                "description": "Totals over the task and all its subtasks; only for a task with\nsubtasks."
+              },
+              "type": {
+                "$ref": "#/$defs/TypeRef",
+                "description": "Its type."
+              },
+              "updated_at": {
+                "description": "When anything about it last changed.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Goes up by one with every change; pass it as `expected_version` to\nmake sure nobody changed the task since you read it.",
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "key",
+              "title",
+              "project",
+              "status",
+              "type",
+              "priority",
+              "labels",
+              "description",
+              "conflict_copies",
+              "spent_minutes",
+              "checklist",
+              "progress_percent",
+              "subtask_count",
+              "blocked",
+              "comment_count",
+              "file_count",
+              "rank",
+              "created_by",
+              "created_at",
+              "edited_at",
+              "updated_at",
+              "status_entered_at",
+              "version",
+              "id"
+            ],
+            "type": "object"
+          },
+          "TaskRef": {
+            "additionalProperties": false,
+            "description": "Another task, as links and subtask lists show it.",
+            "properties": {
+              "closed": {
+                "description": "Whether it is closed (done or cancelled).",
+                "type": "boolean"
+              },
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "key": {
+                "description": "Its key.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/StatusRef",
+                "description": "Its status."
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "title",
+              "status",
+              "closed",
+              "id"
+            ],
+            "type": "object"
+          },
+          "TimeEntry": {
+            "additionalProperties": false,
+            "description": "One time entry.",
+            "properties": {
+              "author": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who logged it."
+              },
+              "created_at": {
+                "description": "When it was logged (RFC 3339, UTC).",
+                "type": "string"
+              },
+              "date": {
+                "description": "The day the work was done (`YYYY-MM-DD`).",
+                "type": "string"
+              },
+              "duration": {
+                "description": "The time as a duration in the workspace's units (`1h 30m`).",
+                "type": "string"
+              },
+              "edited_at": {
+                "description": "When it was last edited; left out when never.",
+                "type": "string"
+              },
+              "id": {
+                "description": "The entry's ID.",
+                "type": "string"
+              },
+              "minutes": {
+                "description": "The time in minutes.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "note": {
+                "description": "What was done; left out when empty.",
+                "type": "string"
+              },
+              "task": {
+                "description": "The task's key.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Goes up by one with every edit; pass it as `expected_version`.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "work_kind": {
+                "$ref": "#/$defs/WorkKindRef",
+                "description": "The kind of work; left out when none."
+              }
+            },
+            "required": [
+              "id",
+              "task",
+              "date",
+              "minutes",
+              "duration",
+              "author",
+              "created_at",
+              "version"
+            ],
+            "type": "object"
+          },
+          "Totals": {
+            "additionalProperties": false,
+            "description": "Estimate and time over a task and all its subtasks.",
+            "properties": {
+              "estimate_minutes": {
+                "description": "The estimates added up, in minutes.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "remaining_minutes": {
+                "description": "Estimate minus spent time, in minutes; below 0 when over.",
+                "format": "int64",
+                "type": "integer"
+              },
+              "spent_minutes": {
+                "description": "The logged time added up, in minutes.",
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "estimate_minutes",
+              "spent_minutes",
+              "remaining_minutes"
+            ],
+            "type": "object"
+          },
+          "TypeRef": {
+            "additionalProperties": false,
+            "description": "A task's type, as tasks carry it.",
+            "properties": {
+              "glyph": {
+                "$ref": "#/$defs/Glyph",
+                "description": "Its shape."
+              },
+              "id": {
+                "description": "The type's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "glyph"
+            ],
+            "type": "object"
+          },
+          "VersionRef": {
+            "additionalProperties": false,
+            "description": "A version as a task shows it.",
+            "properties": {
+              "due_date": {
+                "description": "Its due date (`YYYY-MM-DD`).",
+                "type": "string"
+              },
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The key of the project it belongs to.",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/VersionStatus",
+                "description": "Where it stands."
+              }
+            },
+            "required": [
+              "name",
+              "project",
+              "status",
+              "id"
+            ],
+            "type": "object"
+          },
+          "VersionStatus": {
+            "description": "Where a version stands.",
+            "oneOf": [
+              {
+                "const": "open",
+                "description": "Tasks can be planned for it (the default).",
+                "type": "string"
+              },
+              {
+                "const": "locked",
+                "description": "No new tasks; the tasks in it stay.",
+                "type": "string"
+              },
+              {
+                "const": "closed",
+                "description": "Finished; no new tasks.",
+                "type": "string"
+              }
+            ]
+          },
+          "Via": {
+            "description": "The program a change came through.",
+            "oneOf": [
+              {
+                "const": "app",
+                "description": "The desktop app.",
+                "type": "string"
+              },
+              {
+                "const": "cli",
+                "description": "The `glyphkeel` command.",
+                "type": "string"
+              },
+              {
+                "const": "mcp",
+                "description": "An agent through `glyphkeel mcp`.",
+                "type": "string"
+              }
+            ]
+          },
+          "Weekday": {
+            "description": "A day of the week.",
+            "oneOf": [
+              {
+                "const": "mon",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "tue",
+                "description": "Tuesday.",
+                "type": "string"
+              },
+              {
+                "const": "wed",
+                "description": "Wednesday.",
+                "type": "string"
+              },
+              {
+                "const": "thu",
+                "description": "Thursday.",
+                "type": "string"
+              },
+              {
+                "const": "fri",
+                "description": "Friday.",
+                "type": "string"
+              },
+              {
+                "const": "sat",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sun",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
+          "WikiPageRef": {
+            "additionalProperties": false,
+            "description": "Another page, as a page names its parent and children.",
+            "properties": {
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "slug": {
+                "description": "Its slug.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "slug",
+              "id"
+            ],
+            "type": "object"
+          },
+          "WorkKindRef": {
+            "additionalProperties": false,
+            "description": "A kind of work as entries name it.",
+            "properties": {
+              "id": {
+                "description": "Its ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A task work finished on.",
+        "properties": {
+          "group": {
+            "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
+            "type": "string"
+          },
+          "logged": {
+            "$ref": "#/$defs/TimeEntry",
+            "description": "The entry the stopped timer logged."
+          },
+          "task": {
+            "$ref": "#/$defs/Task",
+            "description": "The task after the change."
+          },
+          "timer_stopped": {
+            "description": "Whether the timer was on this task and was stopped.",
+            "type": "boolean"
+          },
+          "warnings": {
+            "description": "Problems that did not stop the change.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "title": "TaskFinished",
+        "type": "object"
+      },
+      "output_name": "TaskFinished",
+      "safety": "write",
+      "summary": "Finish work on a task in one step: stop its timer (not for an agent) and move it to a done status, or the status given."
+    },
+    {
       "cli": "task link <key>",
       "exposure": "data",
       "id": "relation.add",
@@ -63925,6 +67617,11 @@
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
                 "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
+                "type": "string"
               }
             ]
           }
@@ -70252,6 +73949,11 @@
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
                 "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
+                "type": "string"
               }
             ]
           },
@@ -72699,6 +76401,11 @@
               {
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
+                "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
                 "type": "string"
               }
             ]
@@ -79454,6 +83161,1530 @@
       "output_name": "BaselineChange",
       "safety": "write",
       "summary": "Delete a baseline of a project; the tasks stay as they are. Revert brings it back."
+    },
+    {
+      "cli": "git show <project>",
+      "exposure": "data",
+      "id": "git.get",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Which project's git setting.",
+        "properties": {
+          "project": {
+            "description": "The project (key or ID).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "GitGetInput",
+        "type": "object"
+      },
+      "input_name": "GitGetInput",
+      "kind": "query",
+      "mcp_tool": "get_git_settings",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Repository": {
+            "additionalProperties": false,
+            "description": "A repository linked to a project.",
+            "properties": {
+              "commits": {
+                "description": "How many of its commits mention tasks.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created_at": {
+                "description": "When it was linked (RFC 3339).",
+                "type": "string"
+              },
+              "created_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who linked it."
+              },
+              "default_branch": {
+                "description": "The branch work starts from, as of the last scan.",
+                "type": "string"
+              },
+              "id": {
+                "description": "The link's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name, from its folder's name when it was linked.",
+                "type": "string"
+              },
+              "path": {
+                "description": "Its folder on this computer; left out when it has none here (it was\nlinked on another computer, or the workspace came from an archive).\nScans read only repositories with a folder here.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key.",
+                "type": "string"
+              },
+              "scan_error": {
+                "description": "Why the last scan failed; left out when it worked.",
+                "type": "string"
+              },
+              "scanned_at": {
+                "description": "When it was last scanned (RFC 3339); left out before the first\nscan.",
+                "type": "string"
+              },
+              "suggested_web_base": {
+                "description": "The web address its `origin` remote suggests, read from the\nrepository's configuration at the last scan; left out when there\nis none.",
+                "type": "string"
+              },
+              "updated_at": {
+                "description": "When its setting last changed (RFC 3339).",
+                "type": "string"
+              },
+              "web": {
+                "$ref": "#/$defs/WebHome",
+                "description": "Its web home, when one is set; links to commits, branches and pull\nrequests are built from it."
+              }
+            },
+            "required": [
+              "id",
+              "project",
+              "name",
+              "commits",
+              "created_by",
+              "created_at",
+              "updated_at"
+            ],
+            "type": "object"
+          },
+          "WebHome": {
+            "additionalProperties": false,
+            "description": "A repository's web home.",
+            "properties": {
+              "base": {
+                "description": "The repository's address there, `https://codeberg.org/owner/repo`.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/WebKind",
+                "description": "The kind of host."
+              }
+            },
+            "required": [
+              "kind",
+              "base"
+            ],
+            "type": "object"
+          },
+          "WebKind": {
+            "description": "The kind of a repository's web home. Gitea and Forgejo share their URL\nscheme.",
+            "oneOf": [
+              {
+                "const": "forgejo",
+                "description": "Forgejo, which Codeberg runs.",
+                "type": "string"
+              },
+              {
+                "const": "gitea",
+                "description": "Gitea.",
+                "type": "string"
+              },
+              {
+                "const": "gitlab",
+                "description": "GitLab.",
+                "type": "string"
+              },
+              {
+                "const": "github",
+                "description": "GitHub.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A project's git setting: its repositories and its branch names.",
+        "properties": {
+          "branch_template": {
+            "description": "The project's own branch name template; left out when it uses the\ndefault.",
+            "type": "string"
+          },
+          "project": {
+            "description": "The project's key.",
+            "type": "string"
+          },
+          "repositories": {
+            "description": "The repositories, in the order they were linked.",
+            "items": {
+              "$ref": "#/$defs/Repository"
+            },
+            "type": "array"
+          },
+          "template": {
+            "description": "The template in effect: the project's, else `{type}/{key}-{slug}`.\n`glyphkeel start` uses the repository's `glyphkeel.branchTemplate`\ngit setting before it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "template",
+          "repositories"
+        ],
+        "title": "GitSettings",
+        "type": "object"
+      },
+      "output_name": "GitSettings",
+      "safety": "read",
+      "summary": "A project's git setting: the local repositories linked to it, with their web home and last scan, and its branch name template."
+    },
+    {
+      "app_reason": "Which folders of this computer are read is the person's choice: agents work in checkouts of their own and must not point the app at others.",
+      "cli": "git repo add <project>",
+      "exposure": "app",
+      "id": "git.repo_add",
+      "input": {
+        "$defs": {
+          "WebKind": {
+            "description": "The kind of a repository's web home. Gitea and Forgejo share their URL\nscheme.",
+            "oneOf": [
+              {
+                "const": "forgejo",
+                "description": "Forgejo, which Codeberg runs.",
+                "type": "string"
+              },
+              {
+                "const": "gitea",
+                "description": "Gitea.",
+                "type": "string"
+              },
+              {
+                "const": "gitlab",
+                "description": "GitLab.",
+                "type": "string"
+              },
+              {
+                "const": "github",
+                "description": "GitHub.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A repository to link to a project.",
+        "properties": {
+          "path": {
+            "description": "A folder inside the repository's working tree; its top folder is\nkept, as this computer's setting.",
+            "type": "string"
+          },
+          "project": {
+            "description": "The project (key or ID).",
+            "type": "string"
+          },
+          "web_base": {
+            "description": "Its address there (`https://…`); with `web_kind`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "web_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WebKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kind of its web home; with `web_base`."
+          }
+        },
+        "required": [
+          "project",
+          "path"
+        ],
+        "title": "RepositoryAddInput",
+        "type": "object"
+      },
+      "input_name": "RepositoryAddInput",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Repository": {
+            "additionalProperties": false,
+            "description": "A repository linked to a project.",
+            "properties": {
+              "commits": {
+                "description": "How many of its commits mention tasks.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created_at": {
+                "description": "When it was linked (RFC 3339).",
+                "type": "string"
+              },
+              "created_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who linked it."
+              },
+              "default_branch": {
+                "description": "The branch work starts from, as of the last scan.",
+                "type": "string"
+              },
+              "id": {
+                "description": "The link's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name, from its folder's name when it was linked.",
+                "type": "string"
+              },
+              "path": {
+                "description": "Its folder on this computer; left out when it has none here (it was\nlinked on another computer, or the workspace came from an archive).\nScans read only repositories with a folder here.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key.",
+                "type": "string"
+              },
+              "scan_error": {
+                "description": "Why the last scan failed; left out when it worked.",
+                "type": "string"
+              },
+              "scanned_at": {
+                "description": "When it was last scanned (RFC 3339); left out before the first\nscan.",
+                "type": "string"
+              },
+              "suggested_web_base": {
+                "description": "The web address its `origin` remote suggests, read from the\nrepository's configuration at the last scan; left out when there\nis none.",
+                "type": "string"
+              },
+              "updated_at": {
+                "description": "When its setting last changed (RFC 3339).",
+                "type": "string"
+              },
+              "web": {
+                "$ref": "#/$defs/WebHome",
+                "description": "Its web home, when one is set; links to commits, branches and pull\nrequests are built from it."
+              }
+            },
+            "required": [
+              "id",
+              "project",
+              "name",
+              "commits",
+              "created_by",
+              "created_at",
+              "updated_at"
+            ],
+            "type": "object"
+          },
+          "WebHome": {
+            "additionalProperties": false,
+            "description": "A repository's web home.",
+            "properties": {
+              "base": {
+                "description": "The repository's address there, `https://codeberg.org/owner/repo`.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/WebKind",
+                "description": "The kind of host."
+              }
+            },
+            "required": [
+              "kind",
+              "base"
+            ],
+            "type": "object"
+          },
+          "WebKind": {
+            "description": "The kind of a repository's web home. Gitea and Forgejo share their URL\nscheme.",
+            "oneOf": [
+              {
+                "const": "forgejo",
+                "description": "Forgejo, which Codeberg runs.",
+                "type": "string"
+              },
+              {
+                "const": "gitea",
+                "description": "Gitea.",
+                "type": "string"
+              },
+              {
+                "const": "gitlab",
+                "description": "GitLab.",
+                "type": "string"
+              },
+              {
+                "const": "github",
+                "description": "GitHub.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A linked repository after a change.",
+        "properties": {
+          "group": {
+            "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
+            "type": "string"
+          },
+          "removed": {
+            "description": "Whether the link was removed; its commits went with it.",
+            "type": "boolean"
+          },
+          "repository": {
+            "$ref": "#/$defs/Repository",
+            "description": "The repository after the change (before it, when removed)."
+          }
+        },
+        "required": [
+          "repository"
+        ],
+        "title": "RepositoryChange",
+        "type": "object"
+      },
+      "output_name": "RepositoryChange",
+      "safety": "write",
+      "summary": "Link a git repository on this computer to a project, so its commits that mention tasks are shown with them."
+    },
+    {
+      "app_reason": "Which folders of this computer are read is the person's choice: agents work in checkouts of their own and must not point the app at others.",
+      "cli": "git repo update <project>",
+      "exposure": "app",
+      "id": "git.repo_update",
+      "input": {
+        "$defs": {
+          "RepositoryField": {
+            "description": "A repository setting that can be cleared.",
+            "oneOf": [
+              {
+                "const": "web",
+                "description": "The web home: no more links.",
+                "type": "string"
+              }
+            ]
+          },
+          "WebKind": {
+            "description": "The kind of a repository's web home. Gitea and Forgejo share their URL\nscheme.",
+            "oneOf": [
+              {
+                "const": "forgejo",
+                "description": "Forgejo, which Codeberg runs.",
+                "type": "string"
+              },
+              {
+                "const": "gitea",
+                "description": "Gitea.",
+                "type": "string"
+              },
+              {
+                "const": "gitlab",
+                "description": "GitLab.",
+                "type": "string"
+              },
+              {
+                "const": "github",
+                "description": "GitHub.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Changes to a linked repository; fields left out keep their value.",
+        "properties": {
+          "clear": {
+            "description": "Settings to clear.",
+            "items": {
+              "$ref": "#/$defs/RepositoryField"
+            },
+            "type": "array"
+          },
+          "path": {
+            "description": "Its folder on this computer (for one linked elsewhere, or moved);\nwhen it had another one here, its index of commits starts again.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project": {
+            "description": "The project (key or ID).",
+            "type": "string"
+          },
+          "repository": {
+            "description": "The repository: its ID, its name or its folder here.",
+            "type": "string"
+          },
+          "web_base": {
+            "description": "Its address there (`https://…`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "web_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WebKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kind of its web home."
+          }
+        },
+        "required": [
+          "project",
+          "repository"
+        ],
+        "title": "RepositoryUpdateInput",
+        "type": "object"
+      },
+      "input_name": "RepositoryUpdateInput",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Repository": {
+            "additionalProperties": false,
+            "description": "A repository linked to a project.",
+            "properties": {
+              "commits": {
+                "description": "How many of its commits mention tasks.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created_at": {
+                "description": "When it was linked (RFC 3339).",
+                "type": "string"
+              },
+              "created_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who linked it."
+              },
+              "default_branch": {
+                "description": "The branch work starts from, as of the last scan.",
+                "type": "string"
+              },
+              "id": {
+                "description": "The link's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name, from its folder's name when it was linked.",
+                "type": "string"
+              },
+              "path": {
+                "description": "Its folder on this computer; left out when it has none here (it was\nlinked on another computer, or the workspace came from an archive).\nScans read only repositories with a folder here.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key.",
+                "type": "string"
+              },
+              "scan_error": {
+                "description": "Why the last scan failed; left out when it worked.",
+                "type": "string"
+              },
+              "scanned_at": {
+                "description": "When it was last scanned (RFC 3339); left out before the first\nscan.",
+                "type": "string"
+              },
+              "suggested_web_base": {
+                "description": "The web address its `origin` remote suggests, read from the\nrepository's configuration at the last scan; left out when there\nis none.",
+                "type": "string"
+              },
+              "updated_at": {
+                "description": "When its setting last changed (RFC 3339).",
+                "type": "string"
+              },
+              "web": {
+                "$ref": "#/$defs/WebHome",
+                "description": "Its web home, when one is set; links to commits, branches and pull\nrequests are built from it."
+              }
+            },
+            "required": [
+              "id",
+              "project",
+              "name",
+              "commits",
+              "created_by",
+              "created_at",
+              "updated_at"
+            ],
+            "type": "object"
+          },
+          "WebHome": {
+            "additionalProperties": false,
+            "description": "A repository's web home.",
+            "properties": {
+              "base": {
+                "description": "The repository's address there, `https://codeberg.org/owner/repo`.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/WebKind",
+                "description": "The kind of host."
+              }
+            },
+            "required": [
+              "kind",
+              "base"
+            ],
+            "type": "object"
+          },
+          "WebKind": {
+            "description": "The kind of a repository's web home. Gitea and Forgejo share their URL\nscheme.",
+            "oneOf": [
+              {
+                "const": "forgejo",
+                "description": "Forgejo, which Codeberg runs.",
+                "type": "string"
+              },
+              {
+                "const": "gitea",
+                "description": "Gitea.",
+                "type": "string"
+              },
+              {
+                "const": "gitlab",
+                "description": "GitLab.",
+                "type": "string"
+              },
+              {
+                "const": "github",
+                "description": "GitHub.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A linked repository after a change.",
+        "properties": {
+          "group": {
+            "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
+            "type": "string"
+          },
+          "removed": {
+            "description": "Whether the link was removed; its commits went with it.",
+            "type": "boolean"
+          },
+          "repository": {
+            "$ref": "#/$defs/Repository",
+            "description": "The repository after the change (before it, when removed)."
+          }
+        },
+        "required": [
+          "repository"
+        ],
+        "title": "RepositoryChange",
+        "type": "object"
+      },
+      "output_name": "RepositoryChange",
+      "safety": "write",
+      "summary": "Change a linked repository's folder or its web home (Forgejo, Gitea, GitLab or GitHub, and its address)."
+    },
+    {
+      "app_reason": "Which folders of this computer are read is the person's choice: agents work in checkouts of their own and must not point the app at others.",
+      "cli": "git repo remove <project>",
+      "exposure": "app",
+      "id": "git.repo_remove",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "One linked repository.",
+        "properties": {
+          "project": {
+            "description": "The project (key or ID).",
+            "type": "string"
+          },
+          "repository": {
+            "description": "The repository: its ID, its name or its folder here.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "repository"
+        ],
+        "title": "RepositoryRef",
+        "type": "object"
+      },
+      "input_name": "RepositoryRef",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "Repository": {
+            "additionalProperties": false,
+            "description": "A repository linked to a project.",
+            "properties": {
+              "commits": {
+                "description": "How many of its commits mention tasks.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created_at": {
+                "description": "When it was linked (RFC 3339).",
+                "type": "string"
+              },
+              "created_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who linked it."
+              },
+              "default_branch": {
+                "description": "The branch work starts from, as of the last scan.",
+                "type": "string"
+              },
+              "id": {
+                "description": "The link's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name, from its folder's name when it was linked.",
+                "type": "string"
+              },
+              "path": {
+                "description": "Its folder on this computer; left out when it has none here (it was\nlinked on another computer, or the workspace came from an archive).\nScans read only repositories with a folder here.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key.",
+                "type": "string"
+              },
+              "scan_error": {
+                "description": "Why the last scan failed; left out when it worked.",
+                "type": "string"
+              },
+              "scanned_at": {
+                "description": "When it was last scanned (RFC 3339); left out before the first\nscan.",
+                "type": "string"
+              },
+              "suggested_web_base": {
+                "description": "The web address its `origin` remote suggests, read from the\nrepository's configuration at the last scan; left out when there\nis none.",
+                "type": "string"
+              },
+              "updated_at": {
+                "description": "When its setting last changed (RFC 3339).",
+                "type": "string"
+              },
+              "web": {
+                "$ref": "#/$defs/WebHome",
+                "description": "Its web home, when one is set; links to commits, branches and pull\nrequests are built from it."
+              }
+            },
+            "required": [
+              "id",
+              "project",
+              "name",
+              "commits",
+              "created_by",
+              "created_at",
+              "updated_at"
+            ],
+            "type": "object"
+          },
+          "WebHome": {
+            "additionalProperties": false,
+            "description": "A repository's web home.",
+            "properties": {
+              "base": {
+                "description": "The repository's address there, `https://codeberg.org/owner/repo`.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/WebKind",
+                "description": "The kind of host."
+              }
+            },
+            "required": [
+              "kind",
+              "base"
+            ],
+            "type": "object"
+          },
+          "WebKind": {
+            "description": "The kind of a repository's web home. Gitea and Forgejo share their URL\nscheme.",
+            "oneOf": [
+              {
+                "const": "forgejo",
+                "description": "Forgejo, which Codeberg runs.",
+                "type": "string"
+              },
+              {
+                "const": "gitea",
+                "description": "Gitea.",
+                "type": "string"
+              },
+              {
+                "const": "gitlab",
+                "description": "GitLab.",
+                "type": "string"
+              },
+              {
+                "const": "github",
+                "description": "GitHub.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A linked repository after a change.",
+        "properties": {
+          "group": {
+            "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
+            "type": "string"
+          },
+          "removed": {
+            "description": "Whether the link was removed; its commits went with it.",
+            "type": "boolean"
+          },
+          "repository": {
+            "$ref": "#/$defs/Repository",
+            "description": "The repository after the change (before it, when removed)."
+          }
+        },
+        "required": [
+          "repository"
+        ],
+        "title": "RepositoryChange",
+        "type": "object"
+      },
+      "output_name": "RepositoryChange",
+      "safety": "write",
+      "summary": "Unlink a repository from a project; the commits read from it are forgotten. The repository itself is not touched."
+    },
+    {
+      "app_reason": "Which folders of this computer are read is the person's choice: agents work in checkouts of their own and must not point the app at others.",
+      "cli": "git branch-template <project>",
+      "exposure": "app",
+      "id": "git.branch_template",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A project's branch name template.",
+        "properties": {
+          "project": {
+            "description": "The project (key or ID).",
+            "type": "string"
+          },
+          "template": {
+            "description": "The template: `{key}` (`TM-41`) and any of `{type}` (`feature`),\n`{slug}` (the title, `login-form`), `{project}` (`TM`) and\n`{number}` (`41`). Empty or left out: the default,\n`{type}/{key}-{slug}`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "BranchTemplateInput",
+        "type": "object"
+      },
+      "input_name": "BranchTemplateInput",
+      "kind": "command",
+      "output": {
+        "$defs": {
+          "Actor": {
+            "additionalProperties": false,
+            "description": "Who did something.",
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/ActorKind",
+                "description": "Person, agent or automation rule."
+              },
+              "name": {
+                "description": "The display name (\"You\", \"Claude Code\").",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "ActorKind": {
+            "description": "A person, an agent, or an automation rule acting on its own.",
+            "oneOf": [
+              {
+                "const": "user",
+                "description": "The person who owns the workspace.",
+                "type": "string"
+              },
+              {
+                "const": "agent",
+                "description": "An agent working through MCP.",
+                "type": "string"
+              },
+              {
+                "const": "automation",
+                "description": "An automation rule of the workspace; the actor's name is the rule's.",
+                "type": "string"
+              }
+            ]
+          },
+          "GitSettings": {
+            "additionalProperties": false,
+            "description": "A project's git setting: its repositories and its branch names.",
+            "properties": {
+              "branch_template": {
+                "description": "The project's own branch name template; left out when it uses the\ndefault.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key.",
+                "type": "string"
+              },
+              "repositories": {
+                "description": "The repositories, in the order they were linked.",
+                "items": {
+                  "$ref": "#/$defs/Repository"
+                },
+                "type": "array"
+              },
+              "template": {
+                "description": "The template in effect: the project's, else `{type}/{key}-{slug}`.\n`glyphkeel start` uses the repository's `glyphkeel.branchTemplate`\ngit setting before it.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "project",
+              "template",
+              "repositories"
+            ],
+            "type": "object"
+          },
+          "Repository": {
+            "additionalProperties": false,
+            "description": "A repository linked to a project.",
+            "properties": {
+              "commits": {
+                "description": "How many of its commits mention tasks.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "created_at": {
+                "description": "When it was linked (RFC 3339).",
+                "type": "string"
+              },
+              "created_by": {
+                "$ref": "#/$defs/Actor",
+                "description": "Who linked it."
+              },
+              "default_branch": {
+                "description": "The branch work starts from, as of the last scan.",
+                "type": "string"
+              },
+              "id": {
+                "description": "The link's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name, from its folder's name when it was linked.",
+                "type": "string"
+              },
+              "path": {
+                "description": "Its folder on this computer; left out when it has none here (it was\nlinked on another computer, or the workspace came from an archive).\nScans read only repositories with a folder here.",
+                "type": "string"
+              },
+              "project": {
+                "description": "The project's key.",
+                "type": "string"
+              },
+              "scan_error": {
+                "description": "Why the last scan failed; left out when it worked.",
+                "type": "string"
+              },
+              "scanned_at": {
+                "description": "When it was last scanned (RFC 3339); left out before the first\nscan.",
+                "type": "string"
+              },
+              "suggested_web_base": {
+                "description": "The web address its `origin` remote suggests, read from the\nrepository's configuration at the last scan; left out when there\nis none.",
+                "type": "string"
+              },
+              "updated_at": {
+                "description": "When its setting last changed (RFC 3339).",
+                "type": "string"
+              },
+              "web": {
+                "$ref": "#/$defs/WebHome",
+                "description": "Its web home, when one is set; links to commits, branches and pull\nrequests are built from it."
+              }
+            },
+            "required": [
+              "id",
+              "project",
+              "name",
+              "commits",
+              "created_by",
+              "created_at",
+              "updated_at"
+            ],
+            "type": "object"
+          },
+          "WebHome": {
+            "additionalProperties": false,
+            "description": "A repository's web home.",
+            "properties": {
+              "base": {
+                "description": "The repository's address there, `https://codeberg.org/owner/repo`.",
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/WebKind",
+                "description": "The kind of host."
+              }
+            },
+            "required": [
+              "kind",
+              "base"
+            ],
+            "type": "object"
+          },
+          "WebKind": {
+            "description": "The kind of a repository's web home. Gitea and Forgejo share their URL\nscheme.",
+            "oneOf": [
+              {
+                "const": "forgejo",
+                "description": "Forgejo, which Codeberg runs.",
+                "type": "string"
+              },
+              {
+                "const": "gitea",
+                "description": "Gitea.",
+                "type": "string"
+              },
+              {
+                "const": "gitlab",
+                "description": "GitLab.",
+                "type": "string"
+              },
+              {
+                "const": "github",
+                "description": "GitHub.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "A project's git setting after a change.",
+        "properties": {
+          "group": {
+            "description": "The history group, for revert and Undo; left out when nothing\nchanged.",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/$defs/GitSettings",
+            "description": "The setting after the change."
+          }
+        },
+        "required": [
+          "settings"
+        ],
+        "title": "GitSettingsChange",
+        "type": "object"
+      },
+      "output_name": "GitSettingsChange",
+      "safety": "write",
+      "summary": "Set the template of a project's branch names, such as {type}/{key}-{slug}; without one, the default."
+    },
+    {
+      "cli": "git scan",
+      "exposure": "data",
+      "id": "git.scan",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Which repositories to scan.",
+        "properties": {
+          "full": {
+            "default": false,
+            "description": "Read the whole history again, not only what is new: for commits\nthat mention a project made after they were first read.",
+            "type": "boolean"
+          },
+          "project": {
+            "description": "Only this project's repositories (key or ID); left out: every\nproject's.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repository": {
+            "description": "Only the repository whose folder here is this one (or holds it), or\nwith this ID.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "title": "GitScanInput",
+        "type": "object"
+      },
+      "input_name": "GitScanInput",
+      "kind": "command",
+      "mcp_tool": "scan_repositories",
+      "output": {
+        "$defs": {
+          "ScannedRepository": {
+            "additionalProperties": false,
+            "description": "What scanning one repository found.",
+            "properties": {
+              "commits": {
+                "description": "The commits mentioning tasks it holds now.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "error": {
+                "description": "Why it could not be read (no folder on this computer, for one);\nleft out when it was.",
+                "type": "string"
+              },
+              "id": {
+                "description": "The repository's ID.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              },
+              "new_commits": {
+                "description": "The commits mentioning tasks this scan added.",
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "path": {
+                "description": "Its folder here; left out when it has none on this computer.",
+                "type": "string"
+              },
+              "project": {
+                "description": "Its project's key.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "project",
+              "name",
+              "new_commits",
+              "commits"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "What a scan did.",
+        "properties": {
+          "items": {
+            "description": "The repositories scanned.",
+            "items": {
+              "$ref": "#/$defs/ScannedRepository"
+            },
+            "type": "array"
+          },
+          "new_commits": {
+            "description": "How many commits mentioning tasks were added in all.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "new_commits"
+        ],
+        "title": "GitScan",
+        "type": "object"
+      },
+      "output_name": "GitScan",
+      "safety": "write",
+      "summary": "Read the linked repositories' new commits on every local branch and keep those that mention tasks. Runs git locally; nothing is fetched."
+    },
+    {
+      "cli": "git commits <task>",
+      "exposure": "data",
+      "id": "git.commits",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "Which task's commits.",
+        "properties": {
+          "limit": {
+            "description": "The most commits to return, newest first; default 50, at most 200.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "task": {
+            "description": "The task: its key or ID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "title": "GitCommitsInput",
+        "type": "object"
+      },
+      "input_name": "GitCommitsInput",
+      "kind": "query",
+      "mcp_tool": "list_commits",
+      "output": {
+        "$defs": {
+          "Commit": {
+            "additionalProperties": false,
+            "description": "A commit that mentions a task.",
+            "properties": {
+              "author": {
+                "description": "The author's name.",
+                "type": "string"
+              },
+              "branches": {
+                "description": "The local branches it is on, as of the last scan.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "committed_at": {
+                "description": "When it was committed (RFC 3339).",
+                "type": "string"
+              },
+              "hash": {
+                "description": "Its full hash.",
+                "type": "string"
+              },
+              "pulls": {
+                "description": "The pull requests its message mentions.",
+                "items": {
+                  "$ref": "#/$defs/PullRef"
+                },
+                "type": "array"
+              },
+              "repository": {
+                "description": "The repository's ID.",
+                "type": "string"
+              },
+              "repository_name": {
+                "description": "The repository's name.",
+                "type": "string"
+              },
+              "short_hash": {
+                "description": "Its first 10 characters.",
+                "type": "string"
+              },
+              "subject": {
+                "description": "The message's first line.",
+                "type": "string"
+              },
+              "url": {
+                "description": "Its page, when the repository has a web home.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "hash",
+              "short_hash",
+              "subject",
+              "author",
+              "committed_at",
+              "branches",
+              "repository",
+              "repository_name"
+            ],
+            "type": "object"
+          },
+          "PullRef": {
+            "additionalProperties": false,
+            "description": "A pull request (merge request on GitLab) that a commit message or a\nbranch name mentions as `#123` or `!123`.",
+            "properties": {
+              "number": {
+                "description": "Its number.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "url": {
+                "description": "Its page, when the repository has a web home.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "number"
+            ],
+            "type": "object"
+          },
+          "TaskBranch": {
+            "additionalProperties": false,
+            "description": "A branch of a task in one repository.",
+            "properties": {
+              "compare_url": {
+                "description": "Its comparison with the default branch, when the repository has a\nweb home and the default branch is known.",
+                "type": "string"
+              },
+              "exists": {
+                "description": "Whether the repository had it at the last scan; `false` for the\nname the template gives that isn't there yet.",
+                "type": "boolean"
+              },
+              "name": {
+                "description": "The branch's name.",
+                "type": "string"
+              },
+              "pulls": {
+                "description": "The pull requests its name mentions.",
+                "items": {
+                  "$ref": "#/$defs/PullRef"
+                },
+                "type": "array"
+              },
+              "repository": {
+                "description": "The repository's ID.",
+                "type": "string"
+              },
+              "repository_name": {
+                "description": "The repository's name.",
+                "type": "string"
+              },
+              "url": {
+                "description": "Its page, when the repository has a web home.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repository",
+              "repository_name",
+              "name",
+              "exists"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "description": "The commits and branches of a task, from the repositories linked to any\nproject, as of their last scan.",
+        "properties": {
+          "branch": {
+            "description": "The branch name its project's template gives.",
+            "type": "string"
+          },
+          "branches": {
+            "description": "Its branches in the repositories of its project: those whose name\nmentions its key, and the template's name in each.",
+            "items": {
+              "$ref": "#/$defs/TaskBranch"
+            },
+            "type": "array"
+          },
+          "commits": {
+            "description": "The commits mentioning it (current or old key), newest first.",
+            "items": {
+              "$ref": "#/$defs/Commit"
+            },
+            "type": "array"
+          },
+          "task": {
+            "description": "The task's key.",
+            "type": "string"
+          },
+          "total": {
+            "description": "How many there are, also beyond `limit`.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "task",
+          "branch",
+          "commits",
+          "total",
+          "branches"
+        ],
+        "title": "TaskCommits",
+        "type": "object"
+      },
+      "output_name": "TaskCommits",
+      "safety": "read",
+      "summary": "A task's commits from the linked repositories, newest first, and its branches, with links when a repository has a web home."
     },
     {
       "cli": "wiki list",
@@ -90272,6 +95503,13 @@
                 },
                 "type": "array"
               },
+              "keywords": {
+                "description": "`commit_mentioned`: words one of which must come right before the\ntask key (`fixes`, `closes`), ignoring case; none: any mention.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "on": {
                 "$ref": "#/$defs/TriggerKind",
                 "description": "The kind of event."
@@ -90503,6 +95741,11 @@
               {
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
+                "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
                 "type": "string"
               }
             ]
@@ -90812,6 +96055,13 @@
                 },
                 "type": "array"
               },
+              "keywords": {
+                "description": "`commit_mentioned`: words one of which must come right before the\ntask key (`fixes`, `closes`), ignoring case; none: any mention.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "on": {
                 "$ref": "#/$defs/TriggerKind",
                 "description": "The kind of event."
@@ -91044,6 +96294,11 @@
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
                 "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
+                "type": "string"
               }
             ]
           },
@@ -91273,6 +96528,13 @@
                 },
                 "type": "array"
               },
+              "keywords": {
+                "description": "`commit_mentioned`: words one of which must come right before the\ntask key (`fixes`, `closes`), ignoring case; none: any mention.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "on": {
                 "$ref": "#/$defs/TriggerKind",
                 "description": "The kind of event."
@@ -91396,6 +96658,11 @@
               {
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
+                "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
                 "type": "string"
               }
             ]
@@ -91773,6 +97040,13 @@
                 },
                 "type": "array"
               },
+              "keywords": {
+                "description": "`commit_mentioned`: words one of which must come right before the\ntask key (`fixes`, `closes`), ignoring case; none: any mention.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "on": {
                 "$ref": "#/$defs/TriggerKind",
                 "description": "The kind of event."
@@ -92005,6 +97279,11 @@
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
                 "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
+                "type": "string"
               }
             ]
           },
@@ -92181,6 +97460,13 @@
                 },
                 "type": "array"
               },
+              "keywords": {
+                "description": "`commit_mentioned`: words one of which must come right before the\ntask key (`fixes`, `closes`), ignoring case; none: any mention.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "on": {
                 "$ref": "#/$defs/TriggerKind",
                 "description": "The kind of event."
@@ -92304,6 +97590,11 @@
               {
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
+                "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
                 "type": "string"
               }
             ]
@@ -92696,6 +97987,13 @@
                 },
                 "type": "array"
               },
+              "keywords": {
+                "description": "`commit_mentioned`: words one of which must come right before the\ntask key (`fixes`, `closes`), ignoring case; none: any mention.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "on": {
                 "$ref": "#/$defs/TriggerKind",
                 "description": "The kind of event."
@@ -92927,6 +98225,11 @@
               {
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
+                "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
                 "type": "string"
               }
             ]
@@ -93309,6 +98612,13 @@
                 },
                 "type": "array"
               },
+              "keywords": {
+                "description": "`commit_mentioned`: words one of which must come right before the\ntask key (`fixes`, `closes`), ignoring case; none: any mention.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "on": {
                 "$ref": "#/$defs/TriggerKind",
                 "description": "The kind of event."
@@ -93540,6 +98850,11 @@
               {
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
+                "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
                 "type": "string"
               }
             ]
@@ -93867,6 +99182,11 @@
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
                 "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
+                "type": "string"
               }
             ]
           }
@@ -94041,6 +99361,13 @@
                 },
                 "type": "array"
               },
+              "keywords": {
+                "description": "`commit_mentioned`: words one of which must come right before the\ntask key (`fixes`, `closes`), ignoring case; none: any mention.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "on": {
                 "$ref": "#/$defs/TriggerKind",
                 "description": "The kind of event."
@@ -94164,6 +99491,11 @@
               {
                 "const": "schedule",
                 "description": "At a time of day (`every: daily`) or of a week (`every: weekly` on\n`weekday`), for each task that matches the condition.",
+                "type": "string"
+              },
+              {
+                "const": "commit_mentioned",
+                "description": "A scan of a linked git repository found a new commit whose message\nmentions the task, after one of `keywords` when any are given\n(`fixes TM-41`). A repository's first scan and commits made before\nthe rule set nothing off.",
                 "type": "string"
               }
             ]

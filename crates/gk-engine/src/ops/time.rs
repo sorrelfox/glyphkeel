@@ -1186,7 +1186,7 @@ fn no_timer() -> Failure {
     .into()
 }
 
-fn start(w: &mut WriteCtx<'_>, input: TimerStartInput) -> Result<TimerChange, Failure> {
+pub(crate) fn start(w: &mut WriteCtx<'_>, input: TimerStartInput) -> Result<TimerChange, Failure> {
     let note = input
         .note
         .as_deref()
@@ -1263,7 +1263,7 @@ fn pause(w: &mut WriteCtx<'_>) -> Result<TimerChange, Failure> {
     timer_change(w, None, Vec::new())
 }
 
-fn stop(w: &mut WriteCtx<'_>, input: TimerStopInput) -> Result<TimerChange, Failure> {
+pub(crate) fn stop(w: &mut WriteCtx<'_>, input: TimerStopInput) -> Result<TimerChange, Failure> {
     let row = timer_row(w.tx())?.ok_or_else(no_timer)?;
     let (entry, warnings) = if input.discard {
         (None, Vec::new())

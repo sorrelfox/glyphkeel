@@ -26,6 +26,7 @@ clap_complete = { workspace = true }
 clap_mangen = { workspace = true }
 gk-api = { workspace = true }
 gk-engine = { workspace = true }
+gk-git = { workspace = true }
 gk-mcp = { workspace = true }
 # The query language's messages, which the engine's errors name too.
 gk-query = { workspace = true }
