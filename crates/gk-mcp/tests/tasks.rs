@@ -665,6 +665,56 @@ async fn an_agent_reads_velocity_burnup_and_estimate_accuracy() {
 }
 
 #[tokio::test]
+async fn an_agent_reads_the_workload_as_the_widget_shows_it() {
+    let (_dir, options) = workspace();
+    let (_, mode, version, _) = lifecycles().remove(0);
+    let c = connect(&options, mode, version, "Load Agent").await;
+    output(
+        &c.call("create_project", json!({ "name": "Plans", "key": "PL" }))
+            .await,
+    );
+    // Started and due today: its 3 h fall in this week whatever the day.
+    output(
+        &c.call(
+            "create_task",
+            json!({ "project": "PL", "title": "Today", "estimate": "3h",
+                    "start_date": "today", "due_date": "today" }),
+        )
+        .await,
+    );
+    output(
+        &c.call(
+            "create_task",
+            json!({ "project": "PL", "title": "Someday", "estimate": "2h" }),
+        )
+        .await,
+    );
+    let load = output(
+        &c.call("get_workload", json!({ "project": "PL", "weeks": 1 }))
+            .await,
+    );
+    assert_eq!(load["weeks"][0]["planned_hours"], 3.0);
+    assert_eq!(load["weeks"][0]["tasks"][0]["key"], "PL-1");
+    assert_eq!(load["unscheduled"]["tasks"][0]["key"], "PL-2");
+    output(
+        &c.call(
+            "create_dashboard",
+            json!({ "name": "Load", "project": "PL", "widgets": [{ "kind": "workload" }] }),
+        )
+        .await,
+    );
+    let shown = output(
+        &c.call(
+            "get_dashboard",
+            json!({ "dashboard": "Load", "project": "PL" }),
+        )
+        .await,
+    );
+    assert_eq!(shown["widgets"][0]["workload"], load);
+    c.close().await;
+}
+
+#[tokio::test]
 async fn an_agent_reads_and_sets_board_swimlanes_and_moves_a_card_between_lanes() {
     let (_dir, options) = workspace();
     let (_, mode, version, _) = lifecycles().remove(0);

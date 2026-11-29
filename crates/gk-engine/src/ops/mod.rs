@@ -65,6 +65,7 @@ pub(crate) mod wiki;
 pub(crate) mod wiki_related;
 pub(crate) mod wiki_templates;
 pub(crate) mod work_kind;
+pub(crate) mod workload;
 pub(crate) mod workspace;
 
 /// The catalog's descriptor of `O`.
@@ -104,6 +105,7 @@ pub(crate) fn register(r: &mut Registry) {
     date::register(r);
     report::register(r);
     planning::register(r);
+    workload::register(r);
     bulk::register(r);
     view::register(r);
     dashboard::register(r);

@@ -1064,6 +1064,19 @@ op-report-estimates--query = Only tasks that match this query, as they are now.
 op-report-estimates--tasks = Also list every task compared.
 op-report-estimates--to = The last day, included; default today.
 
+## glyphkeel report workload
+
+op-report-workload = The workload per week: the remaining estimated work of open tasks, spread over the working days from their start to their due date, against the capacity of each week (hours per day on its working days), with the weeks over capacity, the tasks in each week, and the unscheduled and overdue work apart.
+op-report-workload--csv = Also return the weeks as CSV text.
+op-report-workload--from = A day in the first week: `YYYY-MM-DD`, `today` or `yesterday`;
+    default today.
+op-report-workload--group-by = `none` (default), `project` or `label`.
+op-report-workload--project = Only this project (key or ID) and its sub-projects.
+op-report-workload--query = Only open tasks that match this query.
+op-report-workload--week-start = The first day of each week; default the workspace's (a chart drawn
+    with the reader's own weeks passes theirs).
+op-report-workload--weeks = How many weeks, 1 to 26; default 6.
+
 ## glyphkeel timer status
 
 op-timer-get = The workspace's timer: its task, whether it runs and the time so far.

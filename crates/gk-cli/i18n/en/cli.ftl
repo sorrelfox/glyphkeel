@@ -279,6 +279,13 @@ cli-dashboard-estimates = { $count ->
         [one] 1 task
        *[other] { $count } tasks
     }: median { $median }× the estimate, { $share }% within 20%
+# A week of the workload: its days, the hours planned in it against its capacity, and its tasks.
+cli-dashboard-workload = { $start } to { $end }: { $planned } of { $capacity } hours planned, { $count ->
+        [one] 1 task
+       *[other] { $count } tasks
+    }
+# A week with more work planned than it can hold.
+cli-dashboard-workload-over = Over capacity by { $over } hours
 cli-dashboard-version = { $name }: { $closed } of { $total } tasks closed ({ $percent }%)
 # One change of the activity: when, who, the operation and the item.
 cli-dashboard-change = { $at }  { $actor }  { $op }  { $item }
@@ -300,6 +307,7 @@ cli-widget-version-progress = Version progress
 cli-widget-burnup = Burn-up
 cli-widget-velocity = Sprint velocity
 cli-widget-estimate-accuracy = Estimate accuracy
+cli-widget-workload = This week's load
 cli-widget-tasks-by-field = Tasks by field
 cli-widget-due-soon = Due soon
 cli-widget-overdue = Overdue

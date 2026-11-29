@@ -10,7 +10,8 @@ import { useT } from "../../i18n/I18n";
 import { bandPath, daysBetween, INSETS, labelStep, linePath, niceAxis, slots, stack, stepIndex, yScale } from "./chartMath";
 import styles from "./FlowReports.module.css";
 
-const HEIGHT = 260;
+/** The height of a chart, in pixels. */
+export const HEIGHT = 260;
 /** About how wide a period label is; labels are thinned out so that they don't overlap. */
 const LABEL_WIDTH = 64;
 
@@ -141,7 +142,7 @@ interface AxisProps {
 }
 
 /** The value grid, its labels on the start side, and the period labels under the plot. */
-function Axes({ width, rtl, max, ticks, format, labels, chosen }: AxisProps) {
+export function Axes({ width, rtl, max, ticks, format, labels, chosen }: AxisProps) {
   const s = slots(labels.length, width, rtl);
   const y = yScale(max, HEIGHT);
   const step = labelStep(labels.length, s.size, LABEL_WIDTH);
