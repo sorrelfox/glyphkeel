@@ -10,7 +10,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { OpFailure, toCallError } from "../data/transport";
-import { type CalendarFeedOutput, type CalendarFeedSaveInput, type Call, type CsvImportInput, type CsvImportResult, type ExportResult, type ImportResult, type KeyChange, type ToolImportInput, type ToolImportResult, type WikiExportResult, type WikiImportResult, type WikiSyncResult } from "../generated/ops";
+import { type CalendarFeedOutput, type CalendarFeedSaveInput, type Call, type CsvImportInput, type CsvImportResult, type ExportResult, type HolidayChange, type HolidayImportInput, type ImportResult, type KeyChange, type ToolImportInput, type ToolImportResult, type WikiExportResult, type WikiImportResult, type WikiSyncResult } from "../generated/ops";
 import { inApp } from "./files";
 
 /** Runs an app command; its refusals become failures like the engine's. */
@@ -187,4 +187,20 @@ export function saveCalendarFeedInFolder(input: Omit<CalendarFeedSaveInput, "fol
 /** Opens the folder of a calendar feed's file in the file manager; only in the app. */
 export function openCalendarFolder(id: string): Promise<void> {
   return command<undefined>("open_calendar_folder", { id }).then(() => undefined);
+}
+
+/** Lets the person choose an iCalendar (`.ics`) file of holidays; null when they cancelled. Only in the app. */
+export function chooseHolidays(): Promise<ImportSource | null> {
+  return command<{ token: string; name: string } | null>("choose_holidays", {});
+}
+
+/** What a holiday import takes, without the file: that comes from the chosen source. */
+export type HolidayImportRequest = Omit<HolidayImportInput, "path">;
+
+/** Checks (`dry_run`) or imports the holidays of a chosen file. */
+export function importHolidays(call: Call, source: ImportSource, request: HolidayImportRequest): Promise<HolidayChange> {
+  if ("token" in source) {
+    return command<HolidayChange>("import_holidays", { token: source.token, input: request });
+  }
+  return call("holiday.import", { ...request, path: source.path });
 }

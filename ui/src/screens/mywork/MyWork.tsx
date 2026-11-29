@@ -15,7 +15,8 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { CalendarDays, ChevronDown, Flag, Folder, IterationCw, Rows3 } from "lucide-react";
+import { CalendarDays, ChevronDown, Flag, Folder, GanttChart, IterationCw, Rows3 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type KeyboardEvent } from "react";
 
 import { keysOf, type Action } from "../../actions/actions";
@@ -73,6 +74,7 @@ interface MyWorkProps {
  */
 export function MyWork({ view, views, openTask, onOpenTask, onChooseView, now = () => new Date() }: MyWorkProps) {
   const t = useT();
+  const navigate = useNavigate();
   const start = splitToggles(view?.query ?? "");
   const [typed, setTyped] = useState(start.typed);
   const [toggles, setToggles] = useState<Toggle[]>(start.toggles);
@@ -190,6 +192,17 @@ export function MyWork({ view, views, openTask, onOpenTask, onChooseView, now = 
           <ChevronDown className="ic s muted" />
         </MenuButton>
         <SaveControls changed={changed} active={view} onSave={commands.save} onSaveAs={commands.saveAs} />
+        <button
+          type="button"
+          className="btn flat"
+          data-testid="my-work-timeline"
+          onClick={() => {
+            void navigate({ to: "/timeline", search: folder === undefined ? {} : { folder } });
+          }}
+        >
+          <GanttChart className="ic" aria-hidden="true" />
+          <span className="hide-narrow">{t("my-work-timeline")}</span>
+        </button>
       </div>
       {board.data ? (
         <AcrossBoard

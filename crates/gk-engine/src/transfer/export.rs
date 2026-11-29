@@ -134,7 +134,8 @@ fn read_project(tx: &Transaction<'_>, id: Id, tasks_in: &HashSet<String>) -> Res
     let pid = id.as_bytes().to_vec();
     let mut project = tx.query_row(
         "SELECT id, parent_id, rank, key, name, description, description_rev, hue, icon, state,
-                modules, next_number, created_at, updated_at, deleted_at, deleted_group, agent_rules
+                modules, next_number, created_at, updated_at, deleted_at, deleted_group, agent_rules,
+                auto_schedule, work_days
            FROM projects WHERE id = ?1",
         [&pid],
         |r| {
@@ -158,6 +159,8 @@ fn read_project(tx: &Transaction<'_>, id: Id, tasks_in: &HashSet<String>) -> Res
                 deleted_group: opt_id(r, 15)?,
                 agent_rules: json_of(r.get::<_, Option<String>>(16)?),
                 folder: None,
+                schedule_automatically: r.get(17)?,
+                work_days: json_of(r.get::<_, Option<String>>(18)?),
             })
         },
     )?;
@@ -362,7 +365,7 @@ fn read_project(tx: &Transaction<'_>, id: Id, tasks_in: &HashSet<String>) -> Res
                 t.checklist_total, t.spent_min, t.claim_session, t.claim_name, t.claim_until,
                 t.created_at, t.created_by_kind, t.created_by_name, t.edited_at, t.updated_at,
                 t.closed_at, t.deleted_at, t.deleted_group, t.version, t.subtask_rank,
-                t.fix_version_id, t.series_id, t.sprint_id, t.cover_id
+                t.fix_version_id, t.series_id, t.sprint_id, t.cover_id, t.schedule_pinned
            FROM tasks t WHERE t.project_id = ?1 ORDER BY t.number",
         &pid,
         |r| {
@@ -416,6 +419,7 @@ fn read_project(tx: &Transaction<'_>, id: Id, tasks_in: &HashSet<String>) -> Res
                     series_id: opt_id(r, 32)?,
                     sprint_id: opt_id(r, 33)?,
                     cover_id: opt_id(r, 34)?,
+                    pinned: r.get(35)?,
                 },
                 description,
             ))
@@ -765,9 +769,26 @@ fn read_project(tx: &Transaction<'_>, id: Id, tasks_in: &HashSet<String>) -> Res
             })
         },
     )?;
+    let holidays = all(
+        tx,
+        "SELECT id, day, name, created_at, created_by_kind, created_by_name FROM holidays
+          WHERE project_id = ?1 ORDER BY day",
+        &pid,
+        |r| {
+            Ok(super::model::HolidayLine {
+                id: text_id(r, 0)?,
+                day: r.get(1)?,
+                name: r.get(2)?,
+                created_at: r.get(3)?,
+                created_by_kind: r.get(4)?,
+                created_by_name: r.get(5)?,
+            })
+        },
+    )?;
     Ok(Out {
         file: ProjectFile {
             project,
+            holidays,
             statuses,
             types,
             labels,

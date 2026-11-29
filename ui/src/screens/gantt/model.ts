@@ -6,15 +6,19 @@
 // each task's shape lies on the timeline, what a drag or a key press does to
 // its dates, and the path of a dependency's arrow.
 
-import { type GanttGrouping, type Hue, type LabelRef, type Schedule, type ScheduleDependency, type ScheduleProblem, type ScheduledTask, type UnscheduledTask } from "../../generated/ops";
+import { type GanttGrouping, type Hue, type LabelRef, type Schedule, type ScheduleDependency, type ScheduleProblem, type ScheduleProject, type ScheduledTask, type UnscheduledTask } from "../../generated/ops";
 import { addDays, daysBetween, type Day } from "../calendar/model";
 
 /** A row's height, in pixels. */
 export const ROW = 32;
 
-/** What a group row heads: the tasks without dates, or the tasks sharing a label, a status or an agent's claim. */
+/** How the chart groups its rows: as the person's layout keeps it, or by project on a timeline of several. */
+export type ChartGrouping = GanttGrouping | "project";
+
+/** What a group row heads: the tasks without dates, or the tasks sharing a label, a status, an agent's claim or a project. */
 export type GroupHead =
   | { by: "unscheduled" }
+  | { by: "project"; key: string; name: string; hue: Hue | undefined; open: boolean }
   | { by: "label"; name: string | undefined; hue: Hue | undefined }
   | { by: "status"; name: string; hue: Hue | undefined }
   | { by: "claim"; agent: string | undefined; session: string | undefined };
@@ -38,6 +42,8 @@ export interface GroupOrder {
   hues: ReadonlyMap<string, Hue>;
   /** Compares names in the person's language. */
   compare: (a: string, b: string) => number;
+  /** The projects of a timeline of several, in their order, for grouping by project. */
+  projects?: readonly ScheduleProject[];
 }
 
 const CATEGORY_ORDER: Readonly<Record<string, number>> = { todo: 0, in_progress: 1, done: 2, cancelled: 3 };
@@ -92,6 +98,64 @@ function grouped(tasks: readonly ScheduledTask[], by: "label" | "status" | "clai
   return sorted.flatMap(([id, group]) => [{ kind: "group", id: `${by}:${id}`, head: group.head, count: group.tasks.length } satisfies Row, ...flat(group.tasks)]);
 }
 
+/** The schedule's tree as rows, without the subtasks of folded tasks. */
+function tree(tasks: readonly ScheduledTask[], folded: ReadonlySet<string>): Row[] {
+  const rows: Row[] = [];
+  let hideBelow: number | null = null;
+  tasks.forEach((task, at) => {
+    if (hideBelow !== null) {
+      if (task.depth > hideBelow) {
+        return;
+      }
+      hideBelow = null;
+    }
+    const hasKids = (tasks[at + 1]?.depth ?? -1) > task.depth;
+    const open = !folded.has(task.key);
+    rows.push({ kind: "task", task, level: task.depth + 1, hasKids, open });
+    if (hasKids && !open) {
+      hideBelow = task.depth;
+    }
+  });
+  return rows;
+}
+
+/** The group row ID of a project's tasks, which folds them away. */
+export const projectGroup = (key: string) => `project:${key}`;
+
+/**
+ * The tasks project by project, in the order of `projects` (others after),
+ * each project headed by a row that folds it; inside, the schedule's tree.
+ */
+function byProject(tasks: readonly ScheduledTask[], folded: ReadonlySet<string>, projects: readonly ScheduleProject[]): Row[] {
+  const groups = new Map<string, ScheduledTask[]>();
+  for (const project of projects) {
+    groups.set(project.key, []);
+  }
+  for (const task of tasks) {
+    const list = groups.get(task.project);
+    if (list) {
+      list.push(task);
+    } else {
+      groups.set(task.project, [task]);
+    }
+  }
+  const info = new Map(projects.map((project) => [project.key, project]));
+  const rows: Row[] = [];
+  for (const [key, list] of groups) {
+    if (list.length === 0) {
+      continue;
+    }
+    const id = projectGroup(key);
+    const open = !folded.has(id);
+    const project = info.get(key);
+    rows.push({ kind: "group", id, head: { by: "project", key, name: project?.name ?? key, hue: project?.hue, open }, count: list.length });
+    if (open) {
+      rows.push(...tree(list, folded));
+    }
+  }
+  return rows;
+}
+
 /** The default order of groups: names in code-point order, statuses by category. */
 export const PLAIN_ORDER: GroupOrder = { statuses: new Map(), hues: new Map(), compare: (a, b) => (a < b ? -1 : a > b ? 1 : 0) };
 
@@ -106,31 +170,19 @@ export function buildRows(
   tasks: readonly ScheduledTask[],
   unscheduled: readonly UnscheduledTask[],
   folded: ReadonlySet<string>,
-  grouping: GanttGrouping = "parent",
+  grouping: ChartGrouping = "parent",
   order: GroupOrder = PLAIN_ORDER,
   unscheduledTotal = unscheduled.length,
 ): Rows {
-  let rows: Row[] = [];
+  let rows: Row[];
   if (grouping === "none") {
     rows = flat(tasks);
   } else if (grouping === "label" || grouping === "status" || grouping === "claim") {
     rows = grouped(tasks, grouping, order);
+  } else if (grouping === "project") {
+    rows = byProject(tasks, folded, order.projects ?? []);
   } else {
-    let hideBelow: number | null = null;
-    tasks.forEach((task, at) => {
-      if (hideBelow !== null) {
-        if (task.depth > hideBelow) {
-          return;
-        }
-        hideBelow = null;
-      }
-      const hasKids = (tasks[at + 1]?.depth ?? -1) > task.depth;
-      const open = !folded.has(task.key);
-      rows.push({ kind: "task", task, level: task.depth + 1, hasKids, open });
-      if (hasKids && !open) {
-        hideBelow = task.depth;
-      }
-    });
+    rows = tree(tasks, folded);
   }
   if (unscheduled.length > 0) {
     rows.push({ kind: "group", id: "unscheduled", head: { by: "unscheduled" }, count: Math.max(unscheduledTotal, unscheduled.length) });

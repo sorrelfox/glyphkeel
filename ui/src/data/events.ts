@@ -22,7 +22,8 @@ export const ENTITY_QUERIES: Readonly<Record<string, readonly OpId[]>> = {
   // `workspace.get` carries the settings too.
   // Durations are told in the workspace's units, and the timer reminds after its hours.
   // The trash counts its days left by the `trash_days` setting, and dates in words count weeks from `week_start`.
-  settings: ["settings.get", "workspace.get", "date.parse", "timer.get", "time.report", "trash.list", ...FLOW, ...PLAN],
+  // The working days of the week count in the Gantt chart and its calendar.
+  settings: ["settings.get", "workspace.get", "date.parse", "timer.get", "time.report", "trash.list", "workdays.get", "schedule.get", "task.search", ...FLOW, ...PLAN],
   // Open-task counts show in the project tree. Rendered texts link task keys
   // only while the task exists, and descriptions keep their revisions.
   // A task's reminder is one of its fields; the time report shows titles.
@@ -32,7 +33,7 @@ export const ENTITY_QUERIES: Readonly<Record<string, readonly OpId[]>> = {
   task: ["trash.list", "task.get", "board.get", "board.get_across", "project.list", "folder.list", "markdown.render", "description.history", "description.revision", "time.report", "timer.get", "task.search", "today.get", "search.query", "schedule.get", "schedule.preview_move", "version.list", "version.get", "sprint.list", "sprint.get", "sprint.burndown", "field.list", "file.get", ...LINKS, ...FLOW, ...PLAN],
   // Statuses, types and labels show on every card and in the task panel;
   // a wiki page's task lists (`{{tasks …}}`) show statuses and match by them.
-  project: ["trash.list", "project.list", "folder.list", "project.get", "board.get", "board.get_across", "task.get", "layout.get", "list.layout.get", "markdown.render", "time.report", "task.search", "query.parse", "view.list", "today.get", "search.query", "wiki.search", "wiki.get", "wiki.list", "schedule.get", "schedule.preview_move", "gantt.layout.get", "version.list", "version.get", "sprint.list", "sprint.get", "field.list", ...LINKS, ...FLOW, ...PLAN],
+  project: ["trash.list", "project.list", "folder.list", "project.get", "board.get", "board.get_across", "task.get", "layout.get", "list.layout.get", "markdown.render", "time.report", "task.search", "query.parse", "view.list", "today.get", "search.query", "wiki.search", "wiki.get", "wiki.list", "schedule.get", "schedule.preview_move", "gantt.layout.get", "workdays.get", "version.list", "version.get", "sprint.list", "sprint.get", "field.list", ...LINKS, ...FLOW, ...PLAN],
   status: ["project.get", "board.get", "board.get_across", "task.get", "project.list", "folder.list", "task.search", "query.parse", "today.get", "search.query", "schedule.get", "markdown.render", ...FLOW, ...PLAN],
   task_type: ["project.get", "board.get", "board.get_across", "task.get", "task.search", "query.parse", "schedule.get", "markdown.render", "field.list", ...FLOW, ...PLAN],
   label: ["project.get", "board.get", "board.get_across", "task.get", "task.search", "query.parse", "schedule.get", "markdown.render", ...FLOW, ...PLAN],
@@ -69,6 +70,8 @@ export const ENTITY_QUERIES: Readonly<Record<string, readonly OpId[]>> = {
   series: ["task.get", "task.search", "today.get", "schedule.get", "board.get", "board.get_across"],
   // Templates: their lists, and the one shown.
   template: ["template.list", "template.get"],
+  // Holidays: the calendars, and the chart's days off and the critical path.
+  holiday: ["workdays.get", "schedule.get", "task.search", "report.workload"],
   // Schedule baselines: their list, and the chart's ghost bars and slip.
   baseline: ["baseline.list", "schedule.get", "task.search"],
   // Linked git repositories: the project's git setting, a task's commits and queries by commit.

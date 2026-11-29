@@ -14,26 +14,26 @@ import { QueryField, type QueryFieldHandle, type Reading } from "../../component
 import { Segmented } from "../../components/Segmented";
 import { Switch } from "../../components/Switch";
 import { useToasts } from "../../components/Toasts";
-import { errorToast, failureText, useCommand, useOp, useUndo } from "../../data/hooks";
+import { failureText, useCommand, useOp, useUndo } from "../../data/hooks";
 import { defaultView, useListNames, useParsedQuery, useQueryFields, useSavedViews } from "../../data/list";
 import { useBaselines, useGanttLayout, useSchedule } from "../../data/schedule";
 import { markersOf, useVersions } from "../../data/versions";
-import { type GanttGrouping, type QueryProblem, type ReadOnlyReason, type SavedView, type Schedule, type ScheduleDependency } from "../../generated/ops";
+import { type GanttGrouping, type QueryProblem, type ReadOnlyReason, type SavedView, type ScheduleDependency } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
-import { useSaveExport } from "../safety/SaveExport";
 import { loadGanttShown, saveGanttShown, type GanttShown } from "../../prefs/store";
 import { useScreenActions, useStatus, useTimerTask } from "../../shell/context";
 import { isoDay } from "../board/model";
 import { asDate, firstDayOfWeek, type Day } from "../calendar/model";
 import { SaveControls, useViewCommands, ViewPicker } from "../list/ViewMenu";
-import { chartSvg, exportSpan, lightPalette, printSvg, svgToPng } from "./export";
-import { DEFAULT_TABLE, Gantt, groupText, headerText, noteOf, useFormats, type GanttHandle, type Movable } from "./Gantt";
+import { DEFAULT_TABLE, Gantt, type GanttHandle, type Movable } from "./Gantt";
+import { RescheduleDialog } from "./Reschedule";
+import { useChartExport } from "./useExport";
 import { BaselineMenu, RemovedPanel } from "./Baselines";
 import { MilestonesButton } from "./Milestones";
 import { GanttWorkloadStrip, GanttWorkloadTable, loadGanttWorkload, saveGanttWorkload, useGanttWorkload } from "../reports/Workload";
 import { GROUPINGS, layoutFrom, layoutUpdate, type Column, type GanttLayout } from "./layout";
 import { datesUpdate, endsLater, undatedQuery, type Dates, type GroupOrder } from "./model";
-import { ZOOMS, chartSpan, weekendDays, type Zoom } from "./scale";
+import { ZOOMS, chartSpan, type Zoom } from "./scale";
 import styles from "./Gantt.module.css";
 
 /** How long typing pauses before the query runs, as in the list. */
@@ -93,7 +93,7 @@ function viewGrouping(view: SavedView | undefined): GanttGrouping | undefined {
 
 function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps & { saved: GanttLayout; views: SavedView[] }) {
   const t = useT();
-  const { locale, direction } = useLocale();
+  const { locale } = useLocale();
   const problemText = useProblemText();
   const projectInfo = useOp("project.get", { project });
   const navigate = useNavigate();
@@ -223,10 +223,10 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
   // ---------- changes ----------
 
   const update = useCommand("task.update");
+  const projectUpdate = useCommand("project.update");
   const relate = useCommand("relation.add");
   const unrelate = useCommand("relation.remove");
   const toasts = useToasts();
-  const saveFile = useSaveExport();
   const { undo } = useUndo();
   const full = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -239,7 +239,8 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
     if (!changes) {
       return Promise.resolve(false);
     }
-    const alsoDependents = layout.moveDependents && (task.dependents ?? 0) > 0 && endsLater(before, next);
+    // A project that schedules automatically moves them anyway, on working days.
+    const alsoDependents = !automatic && layout.moveDependents && (task.dependents ?? 0) > 0 && endsLater(before, next);
     return done(update.mutateAsync(
       { key: task.key, ...changes, expected_version: task.version, ...(alsoDependents ? { move_dependents: true } : {}) },
       {
@@ -328,54 +329,29 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
     },
   });
 
-  // ---------- printing and pictures ----------
+  // ---------- printing, pictures and PDF ----------
 
-  const fmt = useFormats(locale, schedule?.today ?? isoDay(new Date()));
-  const picture = (shown: Schedule) => {
-    const rows = chart.current?.rows() ?? [];
-    const { from, to } = exportSpan(shown, layout.zoom);
-    const name = projectInfo.data?.name ?? project;
-    return chartSvg({
-      schedule: shown,
-      rows,
-      zoom: layout.zoom,
-      rtl: direction === "rtl",
-      weekStart: firstDayOfWeek(locale),
-      weekend: weekendDays(locale),
-      palette: lightPalette(),
-      font: getComputedStyle(document.body).fontFamily,
-      text: {
-        title: t("gantt-export-title", { project: name, range: rangeFormat.formatRange(asDate(from), asDate(to)) }),
-        columns: { key: t("gantt-col-key"), title: t("gantt-col-title"), start: t("gantt-col-start"), due: t("gantt-col-due"), progress: t("gantt-col-progress") },
-        cell: (cell, top) => headerText(cell, top, fmt, t),
-        day: (day) => fmt.cell(day),
-        percent: (share) => fmt.percent.format(share),
-        group: (row) => groupText(t, row),
-        note: (task) => noteOf(task, shown.today, t, fmt.percent) ?? undefined,
+  const chartExport = useChartExport({
+    chart,
+    schedule,
+    zoom: layout.zoom,
+    name: projectInfo.data?.name ?? project,
+    file: (extension) => t(extension === "pdf" ? "gantt-export-file-pdf" : "gantt-export-file", { project, date: isoDay(new Date()) }),
+  });
+
+  // ---------- scheduling ----------
+
+  const automatic = projectInfo.data?.schedule_automatically === true;
+  const [rescheduling, setRescheduling] = useState(false);
+  const setAutomatic = (on: boolean) => {
+    projectUpdate.mutate(
+      { project, schedule_automatically: on },
+      {
+        onSuccess: () => {
+          toasts.show({ tone: "info", text: t(on ? "workdays-auto-on" : "workdays-auto-off"), action: { label: t("toast-undo"), run: undo } });
+        },
       },
-    });
-  };
-  const exportAs = (kind: "png" | "print") => {
-    if (!schedule) {
-      return;
-    }
-    const { svg, width, height } = picture(schedule);
-    if (kind === "print") {
-      printSvg(svg);
-      return;
-    }
-    // A file name, without the marks that keep a placeable's direction on screen.
-    const file = t("gantt-export-file", { project, date: isoDay(new Date()) }).replace(/[\u2068\u2069]/g, "");
-    svgToPng(svg, width, height)
-      .then((bytes) => saveFile.save(file, bytes, "image/png"))
-      .then((saved) => {
-        if (saved) {
-          toasts.show({ tone: "info", text: t("gantt-exported", { file }) });
-        }
-      })
-      .catch((error: unknown) => {
-        toasts.show(error instanceof Error && (error.message === "canvas" || error.message === "png") ? { tone: "error", text: t("gantt-export-failed") } : errorToast(t, error));
-      });
+    );
   };
 
   // ---------- drawing ----------
@@ -441,6 +417,13 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
         </div>
         {!touchOnly && (
           <div className={styles.toolbarItem}>
+            <Switch isSelected={automatic} onChange={setAutomatic} isDisabled={projectInfo.data === undefined || projectInfo.data.state === "archived"}>
+              {t("gantt-schedule-automatically")}
+            </Switch>
+          </div>
+        )}
+        {!touchOnly && !automatic && (
+          <div className={styles.toolbarItem}>
             <Switch
               isSelected={layout.moveDependents}
               onChange={(on) => {
@@ -465,6 +448,17 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
           <BaselineMenu project={project} baselines={baselines ?? []} shown={shownBaseline} onShow={setBaselineId} />
           <GroupMenu value={groupBy} onChange={group} />
           <MilestonesButton project={project} includeSubprojects={includeSubprojects} onShow={(key) => chart.current?.show(key) ?? false} onOpen={onOpen} />
+          {!touchOnly && (
+            <Button
+              className="btn flat"
+              isDisabled={!schedule || projectInfo.data?.state === "archived"}
+              onPress={() => {
+                setRescheduling(true);
+              }}
+            >
+              {t("schedule-reschedule-button")}
+            </Button>
+          )}
           <MenuTrigger>
             <Button className="btn flat" aria-label={t("gantt-export")} isDisabled={!schedule}>
               <Download className="ic" aria-hidden="true" />
@@ -475,11 +469,14 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
                 className="menu"
                 aria-label={t("gantt-export")}
                 onAction={(id) => {
-                  exportAs(id === "print" ? "print" : "png");
+                  chartExport.exportAs(id === "print" ? "print" : id === "pdf" ? "pdf" : "png");
                 }}
               >
                 <MenuItem id="png" className="item">
                   {t("gantt-export-png")}
+                </MenuItem>
+                <MenuItem id="pdf" className="item">
+                  {t("gantt-export-pdf")}
                 </MenuItem>
                 <MenuItem id="print" className="item">
                   {t("gantt-export-print")}
@@ -560,7 +557,15 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
         </>
       )}
       {viewCommands.dialog}
-      {saveFile.dialog}
+      {chartExport.dialog}
+      {rescheduling && (
+        <RescheduleDialog
+          project={project}
+          onClose={() => {
+            setRescheduling(false);
+          }}
+        />
+      )}
     </div>
   );
 }

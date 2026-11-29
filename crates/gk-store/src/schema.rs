@@ -19,7 +19,7 @@ use rusqlite::{Connection, Transaction, TransactionBehavior};
 use crate::error::{Result, StoreError};
 
 /// The schema version this program is built for.
-pub const SCHEMA_VERSION: i64 = 30;
+pub const SCHEMA_VERSION: i64 = 31;
 
 /// One migration: the SQL that takes the schema from `version - 1` to
 /// `version`.
@@ -150,6 +150,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 30,
         sql: include_str!("../migrations/0030_file_versions.sql"),
+    },
+    Migration {
+        version: 31,
+        sql: include_str!("../migrations/0031_work_calendars.sql"),
     },
 ];
 
@@ -1269,6 +1273,50 @@ mod tests {
             .query_row("SELECT count(*) FROM commit_tasks", [], |r| r.get(0))
             .unwrap();
         assert_eq!(left, 0, "a project's repositories and commits go with it");
+    }
+
+    #[test]
+    fn holidays_are_unique_per_calendar_and_go_with_their_project() {
+        let mut conn = memory();
+        migrate(&mut conn, MIGRATIONS, |_| Ok(())).unwrap();
+        conn.execute_batch(
+            "PRAGMA foreign_keys = ON;
+             INSERT INTO projects (id, rank, key, name, name_fold, hue, modules, created_at,
+                                   updated_at)
+             VALUES (x'01010101010101010101010101010101', 'i', 'PF', 'PF', 'pf', 'blue', '{}',
+                     0, 0);",
+        )
+        .unwrap();
+        let holiday = |id: u8, project: Option<Vec<u8>>, day: &str| {
+            conn.execute(
+                "INSERT INTO holidays (id, project_id, day, name, created_at, created_by_kind,
+                                       created_by_name)
+                 VALUES (?1, ?2, ?3, 'Day off', 0, 'user', 'You')",
+                rusqlite::params![vec![id; 16], project, day],
+            )
+        };
+        let pf = Some(vec![1u8; 16]);
+        holiday(2, None, "2026-12-25").unwrap();
+        assert!(
+            holiday(3, None, "2026-12-25").is_err(),
+            "a day is a workspace holiday once"
+        );
+        holiday(4, pf.clone(), "2026-12-25").unwrap();
+        assert!(
+            holiday(5, pf.clone(), "2026-12-25").is_err(),
+            "and a project's once"
+        );
+        assert!(holiday(6, None, "25.12.").is_err(), "a day is YYYY-MM-DD");
+        let pinned = conn.execute("UPDATE projects SET auto_schedule = 2", []);
+        assert!(pinned.is_err(), "the switch is on or off");
+        conn.execute_batch("DELETE FROM projects").unwrap();
+        let left: i64 = conn
+            .query_row("SELECT count(*) FROM holidays", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(
+            left, 1,
+            "a project's holidays go with it, the workspace's stay"
+        );
     }
 
     #[test]

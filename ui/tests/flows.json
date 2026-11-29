@@ -217,6 +217,12 @@
       "ports": { "ui": 5374 }
     },
     {
+      "name": "scheduling",
+      "config": "playwright.scheduling.config.ts",
+      "about": "working-day calendars, automatic scheduling, the timeline of several projects and PDF export, against the engine",
+      "ports": { "ui": 5370, "bridge": 5371 }
+    },
+    {
       "name": "pseudo",
       "config": "playwright.pseudo.config.ts",
       "about": "screenshots in a pseudo-locale, on the development server (the pseudo suite)",

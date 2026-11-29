@@ -33,7 +33,9 @@ use super::{
     lookup, project, relation, reminder, settings, sprint, task, time, trash, version, view, wiki,
     work_kind,
 };
-use super::{automation, baseline, dashboard, file_version, folder, git, recurrence, template};
+use super::{
+    automation, baseline, dashboard, file_version, folder, git, recurrence, template, workdays,
+};
 use crate::failure::Failure;
 use crate::messages;
 use crate::registry::{QueryCtx, Registry};
@@ -328,6 +330,11 @@ fn entry(r: &Row<'_>) -> gk_store::rusqlite::Result<ActivityEntry> {
         .and_then(Value::as_bool)
         .unwrap_or(false);
     let imported_from = changes.as_ref().and_then(imported_from);
+    let moved_by_scheduling = changes
+        .as_ref()
+        .and_then(|v| v.get(crate::write::SCHEDULED))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let mut fields = changes
         .and_then(|v| v.get("fields").cloned())
         .and_then(|f| serde_json::from_value::<BTreeMap<String, FieldChange>>(f).ok())
@@ -361,6 +368,7 @@ fn entry(r: &Row<'_>) -> gk_store::rusqlite::Result<ActivityEntry> {
         confirmed_by_person,
         approved_by_person,
         imported_from,
+        moved_by_scheduling,
     })
 }
 
@@ -473,6 +481,7 @@ pub(crate) fn current(
         (folder::ENTITY, folder::RECORD) => folder::raw(tx, id)?,
         (baseline::ENTITY, baseline::RECORD) => baseline::raw(tx, id)?,
         (baseline::ENTITY, baseline::TASKS) => baseline::raw_tasks(tx, id)?,
+        (workdays::ENTITY, workdays::RECORD) => workdays::raw(tx, id)?,
         (git::ENTITY, git::RECORD) => git::raw(tx, id)?,
         (git::SETTINGS, git::TEMPLATE) => git::raw_template(tx, id)?,
         (version::ENTITY, version::RECORD) => version::raw(tx, id)?,
@@ -614,6 +623,7 @@ fn apply(
         (baseline::ENTITY, baseline::RECORD | baseline::TASKS) => {
             baseline::apply(w, id, project, field, value)
         }
+        (workdays::ENTITY, workdays::RECORD) => workdays::apply(w, id, project, value),
         (git::ENTITY, git::RECORD) => git::apply(w, id, project, value),
         (git::SETTINGS, git::TEMPLATE) => git::apply_template(w, id, value),
         (version::ENTITY, version::RECORD) => {

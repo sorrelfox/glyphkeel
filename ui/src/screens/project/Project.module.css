@@ -439,3 +439,27 @@
   gap: 8px;
   min-width: 0;
 }
+
+/* The working days of the week, as toggle buttons. */
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.weekday {
+  min-inline-size: 0;
+}
+
+.weekdayOn {
+  background: var(--accent-soft, color-mix(in srgb, var(--accent) 18%, var(--surface)));
+  border-color: var(--accent);
+  color: var(--fg);
+}
+
+.holidayForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

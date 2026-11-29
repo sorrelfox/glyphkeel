@@ -238,7 +238,8 @@ pub(crate) fn load(
                 t.checklist_total, t.rank, t.created_by_kind, t.created_by_name, t.created_at,
                 t.edited_at, t.updated_at, t.status_entered_at, t.closed_at, t.version,
                 {SUBTASKS_SQL}, {CLOSED_SUBTASKS_SQL}, {BLOCKED_SQL}, {COMMENTS_SQL}, {FILES_SQL},
-                t.claim_session, t.claim_name, t.claim_until, t.description_rev, {CONFLICTS_SQL}
+                t.claim_session, t.claim_name, t.claim_until, t.description_rev, {CONFLICTS_SQL},
+                t.schedule_pinned
            FROM tasks t JOIN projects p ON p.id = t.project_id
            JOIN statuses s ON s.id = t.status_id JOIN task_types y ON y.id = t.type_id
           WHERE t.id = ?1"
@@ -276,6 +277,7 @@ pub(crate) fn load(
                 progress: r
                     .get::<_, Option<i64>>(15)?
                     .and_then(|p| u8::try_from(p).ok()),
+                pinned: r.get(38)?,
                 spent_minutes: r.get(16)?,
                 checklist: Checklist {
                     done: u32::try_from(r.get::<_, i64>(17)?).unwrap_or(0),
@@ -1431,6 +1433,9 @@ pub(crate) fn update(w: &mut WriteCtx<'_>, input: TaskUpdateInput) -> Result<Tas
     if clears(TaskField::Estimate) {
         fields::set(w, TASK, id, pid, "estimate", None)?;
     }
+    if let Some(pinned) = input.pinned {
+        fields::set(w, TASK, id, pid, "pinned", Some(Value::Bool(pinned)))?;
+    }
     if let Some(p) = input.progress {
         if p > 100 {
             return Err(messages::invalid("progress", "task-progress-range", &[]));
@@ -1446,7 +1451,12 @@ pub(crate) fn update(w: &mut WriteCtx<'_>, input: TaskUpdateInput) -> Result<Tas
     if text_changed {
         refresh_text(w, id)?;
     }
-    let moved = if input.move_dependents && dates_given {
+    // A project that schedules automatically moves them anyway, on working
+    // days, once the command is done.
+    let moved = if input.move_dependents
+        && dates_given
+        && !super::workdays::schedules_automatically(w.tx(), project.id)?
+    {
         super::schedule::move_dependents(w, id, input.override_claim, &mut warnings)?
     } else {
         Vec::new()

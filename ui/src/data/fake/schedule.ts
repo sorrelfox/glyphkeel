@@ -229,7 +229,16 @@ export function scheduleOf(tasks: readonly ListedTask[], links: readonly BlocksL
       hi = e;
     }
   }
-  return { today, ...(lo !== undefined && hi !== undefined ? { range: { start: lo, end: hi } } : {}), tasks: rows, unscheduled, unscheduled_total: undated.length, dependencies, problems };
+  return {
+    today,
+    ...(lo !== undefined && hi !== undefined ? { range: { start: lo, end: hi } } : {}),
+    tasks: rows,
+    unscheduled,
+    unscheduled_total: undated.length,
+    dependencies,
+    problems,
+    calendar: { work_days: ["mon", "tue", "wed", "thu", "fri"] },
+  };
 }
 
 /** A task's dates, as "also move dependents" reads and writes them. */

@@ -27,6 +27,7 @@ import { QuickAdd } from "./screens/quick-add/QuickAdd";
 import { SearchScreen, searchParams } from "./screens/search/SearchScreen";
 import { TodayScreen } from "./screens/today/TodayScreen";
 import { MyWorkScreen } from "./screens/mywork/MyWorkScreen";
+import { TimelineScreen } from "./screens/gantt/TimelineScreen";
 import { wikiSearch, WikiScreen } from "./screens/wiki/WikiScreen";
 import { WikiWindowScreen } from "./screens/wiki/WikiWindow";
 import { offersFirstRun } from "./shell/FirstRun";
@@ -93,6 +94,17 @@ const myWorkRoute = createRoute({
     ...taskSearch(search),
   }),
   component: MyWorkScreen,
+});
+
+/** The timeline of several projects: a folder's projects or projects by key (`projects`, comma separated), a saved `view`, the open `task`. */
+const timelineRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/timeline",
+  validateSearch: (search: Record<string, unknown>): { folder?: string; projects?: string; view?: string; task?: string } => {
+    const text = (key: string) => (typeof search[key] === "string" && search[key] !== "" ? { [key]: search[key] } : {});
+    return { ...text("folder"), ...text("projects"), ...text("view"), ...taskSearch(search) };
+  },
+  component: TimelineScreen,
 });
 
 /** The search page: the text, filters and the task open beside the results. */
@@ -227,7 +239,7 @@ const routeTree = rootRoute.addChildren([
   quickAddRoute,
   taskWindowRoute,
   wikiWindowRoute,
-  shellRoute.addChildren([todayRoute, myWorkRoute, searchRoute, allTasksRoute, timeReportRoute, reportsRoute, dashboardsRoute, trashRoute, activityRoute, approvalsRoute, boardRoute, projectListRoute, projectCalendarRoute, projectGanttRoute, projectRoadmapRoute, projectSprintsRoute, wikiRoute, openTaskRoute]),
+  shellRoute.addChildren([todayRoute, myWorkRoute, timelineRoute, searchRoute, allTasksRoute, timeReportRoute, reportsRoute, dashboardsRoute, trashRoute, activityRoute, approvalsRoute, boardRoute, projectListRoute, projectCalendarRoute, projectGanttRoute, projectRoadmapRoute, projectSprintsRoute, wikiRoute, openTaskRoute]),
 ]);
 
 /**

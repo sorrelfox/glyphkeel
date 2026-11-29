@@ -25,6 +25,11 @@ pub struct Settings {
     pub days_per_week: u32,
     /// The first day of the week in calendars and in `this-week`.
     pub week_start: WeekStart,
+    /// The working days of the week, from Monday, for the critical path
+    /// and automatic scheduling; left out: the first `days_per_week` days
+    /// from Monday.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub work_days: Vec<crate::ops::recurrence::Weekday>,
     /// The largest file that can be attached, in megabytes.
     pub file_max_mb: u32,
     /// The most versions kept of each attached file; older ones go to the
@@ -65,6 +70,7 @@ impl Default for Settings {
             hours_per_day: 8,
             days_per_week: 5,
             week_start: WeekStart::Monday,
+            work_days: Vec::new(),
             file_max_mb: 100,
             file_versions_max: 10,
             agent_max_profile: Profile::Standard,
@@ -115,6 +121,10 @@ pub struct SettingsPatch {
     /// First day of the week.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub week_start: Option<WeekStart>,
+    /// The working days of the week, at least one (such as `sun` to
+    /// `thu`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work_days: Option<Vec<crate::ops::recurrence::Weekday>>,
     /// The largest file that can be attached, in megabytes, 1 to 1024.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_max_mb: Option<u32>,
@@ -145,6 +155,9 @@ pub enum SettingKey {
     DaysPerWeek,
     /// First day of the week (default Monday).
     WeekStart,
+    /// The working days of the week (default: the first days per week
+    /// from Monday).
+    WorkDays,
     /// The largest file that can be attached (default 100 MB).
     FileMaxMb,
     /// The most versions kept of each attached file (default 10).
@@ -163,6 +176,7 @@ impl SettingKey {
             Self::HoursPerDay => "hours_per_day",
             Self::DaysPerWeek => "days_per_week",
             Self::WeekStart => "week_start",
+            Self::WorkDays => "work_days",
             Self::FileMaxMb => "file_max_mb",
             Self::FileVersionsMax => "file_versions_max",
             Self::TimerReminderHours => "timer_reminder_hours",
@@ -210,7 +224,7 @@ pub(crate) const SETTINGS_GET: OpDescriptor = OpDescriptor::of::<SettingsGet>(Me
 });
 
 pub(crate) const SETTINGS_UPDATE: OpDescriptor = OpDescriptor::of::<SettingsUpdate>(Meta {
-    summary: "Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, first day of the week, the timer reminder.",
+    summary: "Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder.",
     kind: OpKind::Command,
     safety: Safety::Write,
     exposure: Exposure::Data,

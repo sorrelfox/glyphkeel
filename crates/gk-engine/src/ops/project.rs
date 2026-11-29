@@ -467,6 +467,8 @@ pub(crate) fn load(tx: &Transaction<'_>, id: Id) -> Result<Project, Failure> {
     )?;
     let path = shown_path(tx, id)?;
     let next_label_hue = suggest(labels.iter().map(|l| enum_text(l.hue)));
+    let schedule_automatically = super::workdays::schedules_automatically(tx, id)?;
+    let work_days = super::workdays::project_days(tx, id)?;
     Ok(Project {
         id: id.to_string(),
         key,
@@ -489,6 +491,8 @@ pub(crate) fn load(tx: &Transaction<'_>, id: Id) -> Result<Project, Failure> {
         types,
         labels,
         agent_rules: super::rules::agent_rules(tx, id)?,
+        schedule_automatically,
+        work_days,
         next_label_hue,
         open_tasks: open.unsigned_abs(),
         total_tasks: total.unsigned_abs(),
@@ -1058,6 +1062,11 @@ fn update(w: &mut WriteCtx<'_>, input: ProjectUpdateInput) -> Result<ProjectChan
             "description",
         ),
         (input.parent.is_some(), ProjectField::Parent, "parent"),
+        (
+            input.work_days.is_some(),
+            ProjectField::WorkDays,
+            "work_days",
+        ),
     ] {
         if given && clears(field) {
             return Err(messages::invalid(
@@ -1081,6 +1090,8 @@ fn update(w: &mut WriteCtx<'_>, input: ProjectUpdateInput) -> Result<ProjectChan
         || input.before.is_some()
         || input.after.is_some()
         || input.at.is_some()
+        || input.schedule_automatically.is_some()
+        || input.work_days.is_some()
         || !input.statuses.is_empty()
         || !input.types.is_empty()
         || !input.labels.is_empty()
@@ -1127,6 +1138,29 @@ fn update(w: &mut WriteCtx<'_>, input: ProjectUpdateInput) -> Result<ProjectChan
     }
     if let Some(patch) = input.modules {
         set_modules(w, p.id, patch)?;
+    }
+    if let Some(on) = input.schedule_automatically {
+        fields::set(
+            w,
+            PROJECT,
+            p.id,
+            pid,
+            "schedule_automatically",
+            Some(Value::Bool(on)),
+        )?;
+    }
+    if let Some(days) = &input.work_days {
+        let days = super::workdays::checked_days("work_days", days)?;
+        let value = serde_json::to_value(days).map_err(|e| {
+            Failure::Op(messages::storage(
+                "storage-json",
+                &[("error", e.to_string())],
+            ))
+        })?;
+        fields::set(w, PROJECT, p.id, pid, "work_days", Some(value))?;
+    }
+    if clears(ProjectField::WorkDays) {
+        fields::set(w, PROJECT, p.id, pid, "work_days", None)?;
     }
     if let Some(key) = &input.key {
         change_key(w, &p, key)?;

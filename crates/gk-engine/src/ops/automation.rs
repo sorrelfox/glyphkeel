@@ -2133,6 +2133,7 @@ fn run_rule(
         let mut w = WriteCtx::new(tx, &meta);
         act(&mut w, acting, record, task)?;
         super::recurrence::after_command(&mut w)?;
+        super::workdays::after_command(&mut w)?;
         super::rules::enforce(&mut w)?;
         let events = events_in(&w)?;
         let finished = w.finish()?;
@@ -2367,6 +2368,7 @@ fn test(w: &mut WriteCtx<'_>, input: AutomationTestInput) -> Result<AutomationTe
         let outcome = (|| {
             act(&mut inner, &acting, &record, task.id)?;
             super::recurrence::after_command(&mut inner)?;
+            super::workdays::after_command(&mut inner)?;
             super::rules::enforce(&mut inner)
         })();
         let changes = describe(tx, &inner.pending())?;

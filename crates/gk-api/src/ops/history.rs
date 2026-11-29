@@ -127,6 +127,10 @@ pub struct ActivityEntry {
     /// changes made here, the import itself included.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub imported_from: Option<String>,
+    /// Whether automatic scheduling made this change: it moved the task's
+    /// dates because a task it depends on moved.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub moved_by_scheduling: bool,
 }
 
 /// A task as the activity log names it.

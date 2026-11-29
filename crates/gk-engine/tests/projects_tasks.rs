@@ -890,6 +890,9 @@ fn settings_can_be_set_back_to_their_default() {
 /// migration after version 3 must be undone here, which
 /// `going_back_to_3_drops_everything_later_migrations_made` checks.
 const BACK_TO_3: &str = "
+    DROP INDEX holidays_day; DROP TABLE holidays;
+    ALTER TABLE tasks DROP COLUMN schedule_pinned;
+    ALTER TABLE projects DROP COLUMN work_days; ALTER TABLE projects DROP COLUMN auto_schedule;
     DROP TRIGGER attachments_first_version; ALTER TABLE attachments DROP COLUMN version_id;
     DROP TABLE attachment_versions;
     DROP TABLE wiki_mirror_files; DROP TABLE wiki_mirror_syncs;

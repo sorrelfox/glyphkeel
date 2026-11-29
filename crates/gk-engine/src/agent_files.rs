@@ -85,6 +85,7 @@ pub(crate) enum Access {
 /// test checks that the list misses none.
 pub(crate) const PATH_INPUTS: &[(&str, &str, Access)] = &[
     ("file.attach", "path", Access::Read),
+    ("holiday.import", "path", Access::Read),
     ("file.upload_version", "path", Access::Read),
     ("transfer.import", "path", Access::Read),
     ("transfer.import_csv", "path", Access::Read),
@@ -893,6 +894,8 @@ mod tests {
         ("board.get_across", "folder"),
         ("view.create", "folder"),
         ("view.update", "folder"),
+        // The project folder whose projects a schedule shows.
+        ("schedule.get", "folder"),
     ];
 
     /// The top-level fields of an input schema, also those of each variant.

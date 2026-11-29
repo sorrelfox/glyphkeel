@@ -4,7 +4,8 @@
 //! The critical path method over `blocks` links, on working days.
 //!
 //! Each task has a length in working days and may have a day it can't
-//! begin before (its own start date). A link is finish-to-start: the
+//! begin before (its own start date). Working days come from a
+//! [`crate::workdays::Calendar`]: days of the week and holidays. A link is finish-to-start: the
 //! blocked task begins on the working day after its blocker finishes at
 //! the earliest, plus the link's lag in working days.
 //!
@@ -19,76 +20,7 @@
 
 use std::collections::VecDeque;
 
-use crate::day::{Day, DayError};
 use crate::schedule::Graph;
-
-/// Days since 1970 of the Monday 5 January 1970, which weeks count from.
-const MONDAY: i64 = 4;
-
-/// Which days of the week are working days: the first `per_week` days
-/// from Monday (five: Monday to Friday).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WorkWeek {
-    per_week: i64,
-}
-
-impl Default for WorkWeek {
-    fn default() -> Self {
-        Self { per_week: 5 }
-    }
-}
-
-impl WorkWeek {
-    /// A week of `days_per_week` working days (1 to 7; out of range values
-    /// are brought into it).
-    #[must_use]
-    pub fn new(days_per_week: u32) -> Self {
-        Self {
-            per_week: i64::from(days_per_week.clamp(1, 7)),
-        }
-    }
-
-    /// How many working days a week has.
-    #[must_use]
-    pub fn per_week(self) -> u32 {
-        u32::try_from(self.per_week).unwrap_or(5)
-    }
-
-    /// Whether `day` is a working day.
-    #[must_use]
-    pub fn is_working(self, day: Day) -> bool {
-        (day.days_since_epoch() - MONDAY).rem_euclid(7) < self.per_week
-    }
-
-    /// The working day number of `day` read as a beginning: a day off
-    /// counts as the next working day.
-    #[must_use]
-    pub fn begin_index(self, day: Day) -> i64 {
-        let n = day.days_since_epoch() - MONDAY;
-        n.div_euclid(7) * self.per_week + n.rem_euclid(7).min(self.per_week)
-    }
-
-    /// The working day number of `day` read as an end: a day off counts
-    /// as the working day before it.
-    #[must_use]
-    pub fn end_index(self, day: Day) -> i64 {
-        let n = day.days_since_epoch() - MONDAY;
-        n.div_euclid(7) * self.per_week + n.rem_euclid(7).min(self.per_week - 1)
-    }
-
-    /// The day of working day number `index`.
-    pub fn day(self, index: i64) -> Result<Day, DayError> {
-        let weeks = index.div_euclid(self.per_week);
-        let rest = index.rem_euclid(self.per_week);
-        Day::from_days_since_epoch(MONDAY + weeks * 7 + rest)
-    }
-
-    /// How many working days `begin..=end` holds; at least one.
-    #[must_use]
-    pub fn length(self, begin: Day, end: Day) -> i64 {
-        (self.end_index(end) - self.begin_index(begin) + 1).max(1)
-    }
-}
 
 /// What the method needs of one task.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,7 +35,7 @@ pub struct Work {
     pub included: bool,
 }
 
-/// One task's times, as working day numbers (see [`WorkWeek`]).
+/// One task's times, as working day numbers (see [`crate::workdays`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Timing {
     /// The earliest working day it can begin.
@@ -237,7 +169,9 @@ pub fn critical_path(graph: &Graph, work: &[Work], begin: i64, end: Option<i64>)
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+    use crate::day::Day;
     use crate::schedule::Dependency;
+    use crate::workdays::Calendar;
 
     fn day(s: &str) -> Day {
         s.parse().unwrap()
@@ -278,7 +212,7 @@ mod tests {
 
     #[test]
     fn working_days_skip_the_weekend() {
-        let week = WorkWeek::default();
+        let week = Calendar::default();
         // Friday 27 November 2026, then Saturday, Sunday and Monday.
         assert!(week.is_working(day("2026-11-27")));
         assert!(!week.is_working(day("2026-11-28")));
@@ -299,7 +233,7 @@ mod tests {
         assert_eq!(week.length(day("2026-11-23"), day("2026-12-04")), 10);
         // A weekend only still lasts a day.
         assert_eq!(week.length(day("2026-11-28"), day("2026-11-29")), 1);
-        let all = WorkWeek::new(7);
+        let all = Calendar::first_days(7);
         assert_eq!(all.length(day("2026-11-23"), day("2026-12-04")), 12);
         for d in 0..30 {
             let x = day("2026-11-01").add_days(d).unwrap();

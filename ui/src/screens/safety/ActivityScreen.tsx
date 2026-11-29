@@ -313,6 +313,7 @@ function FeedRow({
         {entry.reverted_by !== undefined && <span className={classes("faint", styles.small)}>{t("history-was-reverted")}</span>}
         {entry.approved_by_person === true && entry.entity !== "proposal" && <span className={classes("faint", styles.small)}>{t("history-approved-by-you")}</span>}
         {entry.imported_from !== undefined && <span className="chip hue-grey" data-imported={entry.imported_from}>{t("activity-imported-from", { source: entry.imported_from })}</span>}
+        {entry.moved_by_scheduling === true && <span className={classes("faint", styles.small)} data-testid="history-scheduled">{t("history-moved-by-scheduling")}</span>}
       </span>
       <span role="cell" className={classes(styles.cell, "muted")}>{project?.path ?? ""}</span>
       <span role="cell" className={styles.cell}>

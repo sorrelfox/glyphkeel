@@ -1581,6 +1581,41 @@ fn write(
                 params![b(id), b(folder)],
             )?;
         }
+        let work_days = p
+            .work_days
+            .as_ref()
+            .and_then(|v| {
+                serde_json::from_value::<Vec<gk_api::ops::recurrence::Weekday>>(v.clone()).ok()
+            })
+            .filter(|d| !d.is_empty())
+            .and_then(|d| serde_json::to_string(&d).ok());
+        tx.execute(
+            "UPDATE projects SET auto_schedule = ?2, work_days = ?3 WHERE id = ?1",
+            params![b(id), p.schedule_automatically, work_days],
+        )?;
+        for h in &proj.file.holidays {
+            if h.day.parse::<gk_core::Day>().is_err()
+                || !matches!(h.created_by_kind.as_str(), "user" | "agent" | "automation")
+            {
+                continue;
+            }
+            tx.execute(
+                "INSERT OR IGNORE INTO holidays (id, project_id, day, name, created_at,
+                                                 created_by_kind, created_by_name)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    // A holiday is named by its day; it gets a new ID, so a
+                    // copy of the project keeps its holidays too.
+                    b(Id::generate()),
+                    b(id),
+                    h.day,
+                    h.name.chars().take(200).collect::<String>(),
+                    h.created_at,
+                    h.created_by_kind,
+                    h.created_by_name
+                ],
+            )?;
+        }
         for alias in &proj.file.key_aliases {
             if alias != key && !key_taken(tx, alias)? && ProjectKey::new(alias).is_ok() {
                 tx.execute(
@@ -1865,6 +1900,10 @@ fn write(
                 t.version,
                 plan.opt(t.series_id.as_ref()),
             ])?;
+            if t.pinned {
+                tx.prepare_cached("UPDATE tasks SET schedule_pinned = 1 WHERE id = ?1")?
+                    .execute([b(tid)])?;
+            }
             tick(1);
         }
         for (ti, t) in proj.tasks.iter().enumerate() {

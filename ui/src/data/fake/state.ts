@@ -35,6 +35,7 @@ import {
   type Settings,
   type TrashEntry,
   type Via,
+  type Weekday,
 } from "../../generated/ops";
 import { type FakeDashboard } from "./dashboards";
 import { type FakeBaseline } from "./baselines";
@@ -97,6 +98,10 @@ export interface FakeProject {
   agentRules?: AgentRules | undefined;
   /** The folder a top-level project is in, by ID; none when left out. */
   folder?: string | undefined;
+  /** Moves dependents on working days when a task's dates change; off when left out. */
+  scheduleAutomatically?: boolean | undefined;
+  /** Its own working days of the week; left out: the workspace's. */
+  workDays?: Weekday[] | undefined;
 }
 
 export interface FakeTask {
@@ -390,6 +395,8 @@ export interface FakeState {
   calendarFeeds?: CalendarFeed[];
   /** Versions (releases) of the projects; none until one is made. */
   versions?: FakeVersion[];
+  /** Holidays: the workspace's (no project) and projects' own; none until one is added. */
+  holidays?: { id: string; day: string; name: string; projectId?: string | undefined }[];
   /** Sprints of the projects; none until one is made. */
   sprints?: FakeSprint[];
   /** Custom fields, in order; none until one is made. */

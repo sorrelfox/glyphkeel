@@ -13,12 +13,12 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use gk_api::ops::common::Hue;
-use gk_api::ops::settings::{Settings, WeekStart};
+use gk_api::ops::settings::WeekStart;
 use gk_api::ops::workload::{
     ReportWorkload, WorkloadGroup, WorkloadGroupBy, WorkloadInput, WorkloadOutside, WorkloadReport,
     WorkloadSegment, WorkloadTask, WorkloadWeek,
 };
-use gk_core::critical::WorkWeek;
+use gk_core::workdays::Calendar;
 use gk_core::{Day, Id, Weekday, fold, worklog};
 use gk_query::{Compiled, SqlEnv};
 use serde_json::Value;
@@ -51,28 +51,34 @@ pub(super) fn register(r: &mut Registry) {
 /// The workspace's working time: which days are worked and for how many
 /// minutes. Everything that needs capacity asks this, so that a calendar
 /// with days off plugs in here and nowhere else.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct WorkingTime {
-    week: WorkWeek,
+    week: Calendar,
     minutes_per_day: i64,
 }
 
 impl WorkingTime {
     /// The working time the settings give: `days_per_week` days from
     /// Monday, `hours_per_day` hours each.
+    #[cfg(test)]
     pub(crate) fn new(hours_per_day: u32, days_per_week: u32) -> Self {
         Self {
-            week: WorkWeek::new(days_per_week),
+            week: Calendar::first_days(days_per_week),
             minutes_per_day: i64::from(hours_per_day.clamp(1, 24)) * 60,
         }
     }
 
-    pub(crate) fn of(settings: &Settings) -> Self {
-        Self::new(settings.hours_per_day, settings.days_per_week)
+    /// The working time of a working-day calendar (its days of the week
+    /// and holidays), `hours_per_day` hours each working day.
+    pub(crate) fn on(calendar: Calendar, hours_per_day: u32) -> Self {
+        Self {
+            week: calendar,
+            minutes_per_day: i64::from(hours_per_day.clamp(1, 24)) * 60,
+        }
     }
 
     /// The working minutes of `day`; 0 on a day off.
-    pub(crate) fn minutes_on(self, day: Day) -> i64 {
+    pub(crate) fn minutes_on(&self, day: Day) -> i64 {
         if self.week.is_working(day) {
             self.minutes_per_day
         } else {
@@ -81,7 +87,7 @@ impl WorkingTime {
     }
 
     /// The capacity of `from..=to`, in minutes, and its working days.
-    pub(crate) fn capacity(self, from: Day, to: Day) -> (i64, u32) {
+    pub(crate) fn capacity(&self, from: Day, to: Day) -> (i64, u32) {
         let (mut minutes, mut days) = (0, 0);
         let mut day = from;
         while day <= to {
@@ -121,7 +127,7 @@ fn days(from: Day, to: Day) -> impl Iterator<Item = Day> {
 /// Plans `remaining` minutes of a task with these dates, from `today` on,
 /// by the rules in `gk_api::ops::workload`.
 pub(crate) fn spread(
-    time: WorkingTime,
+    time: &WorkingTime,
     today: Day,
     start: Option<Day>,
     due: Option<Day>,
@@ -254,7 +260,11 @@ fn workload(q: &QueryCtx<'_>, input: &WorkloadInput) -> Result<WorkloadReport, F
     let zone = &q.env.zone;
     let today = zone.day_of(q.now);
     let settings = super::settings::load(tx)?;
-    let time = WorkingTime::of(&settings);
+    // The workspace's calendar: its working days of the week and holidays.
+    let time = WorkingTime::on(
+        super::workdays::Calendars::load(tx)?.workspace().clone(),
+        settings.hours_per_day,
+    );
     let weeks = input.weeks.unwrap_or(WEEKS_DEFAULT);
     if !(1..=WEEKS_MAX).contains(&weeks) {
         return Err(messages::invalid(
@@ -428,7 +438,7 @@ fn workload(q: &QueryCtx<'_>, input: &WorkloadInput) -> Result<WorkloadReport, F
         if remaining <= 0.0 {
             continue;
         }
-        match spread(time, today, t.start, t.due, remaining) {
+        match spread(&time, today, t.start, t.due, remaining) {
             Plan::Unscheduled => unscheduled.push((i, remaining)),
             Plan::Overdue => overdue.push((i, remaining)),
             Plan::Days(parts) => {
@@ -662,7 +672,7 @@ mod tests {
         let time = WorkingTime::new(8, 5);
         // Monday 23 November 2026.
         match spread(
-            time,
+            &time,
             day("2026-11-23"),
             start.map(day),
             due.map(day),
@@ -729,11 +739,18 @@ mod tests {
     fn without_dates_or_past_due_the_work_is_apart() {
         let time = WorkingTime::new(8, 5);
         let today = day("2026-11-23");
-        assert_eq!(spread(time, today, None, None, 60.0), Plan::Unscheduled);
+        assert_eq!(spread(&time, today, None, None, 60.0), Plan::Unscheduled);
         assert_eq!(
-            spread(time, today, None, Some(day("2026-11-20")), 60.0),
+            spread(&time, today, None, Some(day("2026-11-20")), 60.0),
             Plan::Overdue
         );
+    }
+
+    #[test]
+    fn capacity_leaves_out_holidays() {
+        let cal = Calendar::default().with_holidays([day("2026-11-26")]);
+        let (m, d) = WorkingTime::on(cal, 8).capacity(day("2026-11-23"), day("2026-11-29"));
+        assert_eq!((m, d), (4 * 8 * 60, 4));
     }
 
     #[test]

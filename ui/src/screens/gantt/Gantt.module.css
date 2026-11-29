@@ -381,6 +381,11 @@
   fill: var(--gantt-weekend);
 }
 
+/* A holiday on a working day of the week: darker than a weekend, so the two tell apart. */
+.weekend.holiday {
+  fill: color-mix(in srgb, var(--warning) 14%, var(--gantt-weekend));
+}
+
 .groupBand {
   fill: var(--sunken);
 }
@@ -852,6 +857,25 @@
   color: var(--fg-muted);
   font-size: var(--fs-small);
   font-weight: 600;
+}
+
+/* On a timeline of several projects, a bar takes its project's colour. */
+.bar.hued .body {
+  fill: color-mix(in srgb, var(--h) 55%, var(--surface));
+}
+
+.projectHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  padding-inline-start: 4px;
+}
+
+.fold {
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
 }
 
 /* The strip under the timeline (the workload), kept in view at the bottom. */

@@ -35,6 +35,7 @@ const schedule: Schedule = {
   unscheduled_total: 0,
   dependencies: [{ id: "d1", from: "TM-1", to: "TM-2", violated: false }],
   problems: [],
+  calendar: { work_days: ["mon", "tue", "wed", "thu", "fri"] },
 };
 
 const colours = Object.fromEntries(["surface", "sunken", "border", "fg", "muted", "accent", "bar", "progress", "today", "warning", "danger", "milestone", "overdueBar", "startBar"].map((name) => [name, `var-${name}`])) as unknown as Palette;

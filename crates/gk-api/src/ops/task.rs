@@ -125,6 +125,10 @@ pub struct Task {
     /// Progress set by hand, 0 to 100.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<u8>,
+    /// Scheduled by hand: automatic scheduling never moves it, and refuses
+    /// a change that would have to.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pinned: bool,
     /// Logged time in minutes.
     pub spent_minutes: i64,
     /// The description's checklist.
@@ -525,6 +529,10 @@ pub struct TaskUpdateInput {
     /// Progress set by hand, 0 to 100.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<u8>,
+    /// Schedule it by hand (`true`): automatic scheduling never moves it.
+    /// `false` lets it move again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned: Option<bool>,
     /// Custom field values to set, by field name, query name or ID: a
     /// string, a number, `true`/`false`, a list of options for a
     /// multi-select field, or `null` to clear the value.
@@ -541,7 +549,8 @@ pub struct TaskUpdateInput {
     /// (through `blocks` links, and theirs in turn) later, as far as each
     /// must to begin after its blockers end. Their lengths stay, nothing
     /// moves earlier, and closed tasks stay where they are. One change in
-    /// history with this one.
+    /// history with this one. In a project that schedules automatically
+    /// this always happens, on working days.
     #[serde(default)]
     pub move_dependents: bool,
 }

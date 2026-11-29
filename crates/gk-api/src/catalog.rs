@@ -11,7 +11,7 @@ use crate::ops::{
     agent, backup, board, bulk, comment, csv_import, dashboard, date, description, draft, field,
     file, history, link, planning, project, query, report, rules, schedule, search, settings,
     sprint, task, time, today, tool_import, transfer, trash, version, view, wiki, wiki_mirror,
-    workspace,
+    workdays, workspace,
 };
 use crate::ops::{
     automation, baseline, calendar, digest, folder, git, proposal, recurrence, start, task_context,
@@ -304,6 +304,11 @@ pub static CATALOG: &[OpDescriptor] = &[
     baseline::BASELINE_CREATE,
     baseline::BASELINE_RENAME,
     baseline::BASELINE_DELETE,
+    workdays::WORKDAYS_GET,
+    workdays::HOLIDAY_ADD,
+    workdays::HOLIDAY_DELETE,
+    workdays::HOLIDAY_IMPORT,
+    workdays::SCHEDULE_RESCHEDULE,
     git::GIT_GET,
     git::REPOSITORY_ADD,
     git::REPOSITORY_UPDATE,
