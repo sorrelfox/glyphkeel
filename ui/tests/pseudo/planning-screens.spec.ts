@@ -144,6 +144,7 @@ const SCREENS: Screen[] = [
   { name: "burn-up report", open: reportTab(4), data: ["svg text", "[data-plan-project]"] },
   // The outliers' titles and types, and the groups' type names, are the sample data's own.
   { name: "estimate accuracy report", open: reportTab(5), data: ["svg text", "[data-flow-table=outliers] td", "[data-group] th"] },
+  { name: "workload report", open: reportTab(6), data: ["svg text", "[data-load-task] td"] },
   {
     name: "estimate hint",
     open: async (page) => {

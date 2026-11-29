@@ -1,0 +1,146 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   Copyright (C) 2026 Glyphkeel contributors */
+
+/* The workload: its chart's weeks, the dashboard meter and the Gantt strip. */
+
+.week {
+  cursor: pointer;
+}
+
+.capacity {
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.dashSwatch {
+  block-size: 0;
+  border-block-start: 2px dashed var(--fg);
+  background: none;
+}
+
+.overText {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.dateButton {
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* The dashboard widget. */
+
+.widget {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.widgetFigure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--fs-title);
+}
+
+.widgetFigure > span:last-child {
+  font-size: var(--fs-small);
+}
+
+.meter {
+  position: relative;
+  block-size: 12px;
+  border-radius: var(--r-s);
+  background: var(--sunken);
+  outline: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.meterFill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--hue-blue);
+}
+
+.meterOver {
+  position: absolute;
+  inset-block: 0;
+  background: repeating-linear-gradient(45deg, var(--hue-red) 0 3px, transparent 3px 6px);
+  outline: 1px solid var(--hue-red);
+}
+
+.meterMark {
+  position: absolute;
+  inset-block: -2px;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--fg);
+}
+
+.widgetTasks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.widgetTasks li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.widgetTasks li > :first-child {
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+/* The Gantt chart's strip: one block per week, on the chart's days. */
+
+.stripWeek {
+  position: absolute;
+  inset-block: 4px;
+  box-sizing: border-box;
+  border-inline-end: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.stripBar {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 2px;
+  background: color-mix(in srgb, var(--hue-blue) 45%, transparent);
+}
+
+.stripOver .stripBar {
+  background: repeating-linear-gradient(45deg, var(--hue-red) 0 3px, color-mix(in srgb, var(--hue-red) 25%, transparent) 3px 6px);
+}
+
+.stripCapacity {
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: 2px dashed var(--fg);
+}
+
+.stripText {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 4px;
+  max-inline-size: calc(100% - 8px);
+  overflow: hidden;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+
+.stripOver .stripText {
+  font-weight: 600;
+}

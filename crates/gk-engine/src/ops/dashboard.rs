@@ -31,6 +31,7 @@ use gk_api::ops::report::FlowReportInput;
 use gk_api::ops::sprint::SprintBurndownInput;
 use gk_api::ops::time::{TimeGroupBy, TimeReportInput};
 use gk_api::ops::version::{VersionListInput, VersionStatus};
+use gk_api::ops::workload::WorkloadInput;
 use gk_core::{Id, Rank, fold};
 use gk_store::StoreError;
 use gk_store::rusqlite::{OptionalExtension, Transaction, params};
@@ -1124,6 +1125,7 @@ fn blank(widget: Widget) -> WidgetValue {
         burnup: None,
         velocity: None,
         estimates: None,
+        workload: None,
         versions: None,
         activity: None,
         runs: None,
@@ -1469,6 +1471,15 @@ fn compute(
                 ..EstimatesInput::default()
             };
             out.estimates = Some(super::planning::estimates_report(q, &input)?);
+        }
+        WidgetKind::Workload => {
+            let input = WorkloadInput {
+                weeks: Some(1),
+                project: scope_key(q, record, stored)?,
+                query: s.query.clone().filter(|q| !q.trim().is_empty()),
+                ..WorkloadInput::default()
+            };
+            out.workload = Some(super::workload::workload_report(q, &input)?);
         }
         WidgetKind::VersionProgress => {
             let Some(project) = scope_key(q, record, stored)? else {

@@ -13,6 +13,7 @@ import {
   type BurnupReport,
   type CreatedClosedReport,
   type EstimatesReport,
+  type WorkloadReport,
   type VelocityReport,
   type CumulativeFlowReport,
   type CycleTimeReport,
@@ -523,6 +524,11 @@ function compute(host: DashboardHost, board: FakeDashboard, widget: FakeWidget, 
       const from = new Date(`${to}T00:00:00Z`);
       from.setUTCDate(from.getUTCDate() - ((s.days ?? 90) - 1));
       value.estimates = host.read("report.estimates", { from: from.toISOString().slice(0, 10), group_by: "type", ...some("project", project), ...some("query", s.query) }) as EstimatesReport;
+      return;
+    }
+    case "workload": {
+      const project = scopeKey(host, board, widget);
+      value.workload = host.read("report.workload", { weeks: 1, ...some("project", project), ...some("query", s.query) }) as WorkloadReport;
       return;
     }
     case "version_progress": {

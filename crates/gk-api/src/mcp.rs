@@ -1445,6 +1445,23 @@ Example: get_estimate_accuracy {\"project\": \"TM\", \"group_by\": \"type\"}",
         idempotent: true,
     },
     McpTool {
+        name: "get_workload",
+        toolset: Toolset::Time,
+        title: "Workload per week",
+        description: "Week by week from the week holding `from` (default today), for `weeks` \
+weeks (default 6): the remaining estimated work (estimate less logged time) of open tasks, \
+spread over the working days from their start (or today) to their due date, against the week's \
+`capacity_hours` (hours per day on its working days from today on, from the settings). A week \
+with `over: true` has more planned than it can hold. Each week lists its `tasks` with their \
+hours in it; with only a due date the work goes on the days just before it; tasks without dates \
+are `unscheduled`, those due before today `overdue`. `group_by`: `project` or `label` splits \
+each week into `segments`. Narrow it with `project` or `query`. \
+Example: get_workload {\"project\": \"TM\", \"weeks\": 4}",
+        main: "report.workload",
+        covers: &["report.workload"],
+        idempotent: true,
+    },
+    McpTool {
         name: "start_timer",
         toolset: Toolset::Time,
         title: "Start the timer",
@@ -1692,7 +1709,8 @@ its place in the grid (`1` is the first). Example: get_dashboard_widget {\"dashb
 `settings`}. Kinds: query_count, query_list, tasks_by_field (`field`: status, priority, type, \
 label or cf.<name>), due_soon, overdue, created_closed, cumulative_flow, cycle_time, time_report, \
 burndown, version_progress, burnup (`version`, else the active sprint), velocity, \
-estimate_accuracy, activity, automation_failures, note (`text` in Markdown). Settings: \
+estimate_accuracy, workload (this week's planned work against capacity), activity, \
+automation_failures, note (`text` in Markdown). Settings: \
 `query`, `project`, `field`, `limit`, `days`, `bucket`, `group_by`, `actor_kind`, `text`, \
 `measure`, `version`; each kind takes only its own. Only make dashboards the person asked for. \
 Example: create_dashboard {\"name\": \"Bugs\", \"project\": \"TM\", \"widgets\": [{\"kind\": \
@@ -2418,6 +2436,7 @@ mod tests {
                 "get_velocity",
                 "get_burnup",
                 "get_estimate_accuracy",
+                "get_workload",
                 "get_reminders",
                 "get_today",
                 "get_board",

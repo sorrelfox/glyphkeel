@@ -7436,7 +7436,7 @@ export type WidgetBar = {
 };
 
 /** What a widget shows. */
-export type WidgetKind = "query_count" | "query_list" | "created_closed" | "cumulative_flow" | "cycle_time" | "time_report" | "burndown" | "version_progress" | "burnup" | "velocity" | "estimate_accuracy" | "tasks_by_field" | "due_soon" | "overdue" | "activity" | "automation_failures" | "note";
+export type WidgetKind = "query_count" | "query_list" | "created_closed" | "cumulative_flow" | "cycle_time" | "time_report" | "burndown" | "version_progress" | "burnup" | "velocity" | "estimate_accuracy" | "workload" | "tasks_by_field" | "due_soon" | "overdue" | "activity" | "automation_failures" | "note";
 
 /** One setting of a widget. */
 export type WidgetSetting = "query" | "project" | "field" | "limit" | "days" | "bucket" | "group_by" | "actor_kind" | "text" | "measure" | "version";
@@ -7531,6 +7531,8 @@ export type WidgetValue = {
   versions?: Version[];
   /** The widget. */
   widget: Widget;
+  /** `workload`: this week. */
+  workload?: WorkloadReport;
 };
 
 /** A page changed, with the history group of the change. */
@@ -8067,6 +8069,137 @@ export type WorkKindUpdateInput = {
   name?: string | null;
 };
 
+/** A group of the report: a project or a label. */
+export type WorkloadGroup = {
+  /** Its hours over all the weeks (two decimals). */
+  hours: number;
+  /** Its colour. */
+  hue?: Hue;
+  /** A project's key or a label's folded name; empty for tasks without a label. */
+  key: string;
+  /** The name to show; empty like `key`. */
+  name: string;
+};
+
+/** How a week's planned work is split. */
+export type WorkloadGroupBy = "none" | "project" | "label";
+
+/** Which weeks and which tasks the workload covers. */
+export type WorkloadInput = {
+  /** Also return the weeks as CSV text. */
+  csv?: boolean;
+  /** A day in the first week: `YYYY-MM-DD`, `today` or `yesterday`; default today. */
+  from?: string | null;
+  /** `none` (default), `project` or `label`. */
+  group_by?: WorkloadGroupBy | null;
+  /** Only this project (key or ID) and its sub-projects. */
+  project?: string | null;
+  /** Only open tasks that match this query. */
+  query?: string | null;
+  /** The first day of each week; default the workspace's (a chart drawn with the reader's own weeks passes theirs). */
+  week_start?: WeekStart | null;
+  /** How many weeks, 1 to 26; default 6. */
+  weeks?: number | null;
+};
+
+/** Open tasks with remaining work that the weeks don't hold. */
+export type WorkloadOutside = {
+  /** How many. */
+  count: number;
+  /** Their remaining work, in hours (two decimals). */
+  hours: number;
+  /** The first 200, the most work first. */
+  tasks: WorkloadTask[];
+};
+
+/** The workload, week by week. */
+export type WorkloadReport = {
+  /** The capacity over all the weeks, in hours. */
+  capacity_hours: number;
+  /** One line per week as CSV text, when asked for. */
+  csv?: string;
+  /** Working days in a week, from the workspace settings. */
+  days_per_week: number;
+  /** The first day of the first week. */
+  from: string;
+  /** How the weeks' work is split. */
+  group_by: WorkloadGroupBy;
+  /** The groups with work in the weeks, the most hours first; tasks without a label last. */
+  groups: WorkloadGroup[];
+  /** Working hours in a day, from the workspace settings. */
+  hours_per_day: number;
+  /** How many weeks are over capacity. */
+  over_weeks: number;
+  /** Open tasks with remaining work due before today. */
+  overdue: WorkloadOutside;
+  /** The work planned over all the weeks, in hours. */
+  planned_hours: number;
+  /** The last day of the last week. */
+  to: string;
+  /** Today, in the personal time zone: no work is planned before it. */
+  today: string;
+  /** Open tasks with remaining work and no dates. */
+  unscheduled: WorkloadOutside;
+  /** The first day of the weeks: as asked, else from the workspace settings. */
+  week_start: WeekStart;
+  /** The weeks, in order. */
+  weeks: WorkloadWeek[];
+  /** Open tasks with dates in the weeks but no estimate, left out. */
+  without_estimate: number;
+};
+
+/** One group's part of a week's work. */
+export type WorkloadSegment = {
+  /** Its hours in the week (two decimals). */
+  hours: number;
+  /** The group's key, as in the report's `groups`. */
+  key: string;
+};
+
+/** One open task's part in a week, or outside the weeks. */
+export type WorkloadTask = {
+  /** Its due date. */
+  due_date?: string;
+  /** The part of it planned in this week, in hours (two decimals); the same as `remaining_hours` outside the weeks. */
+  hours: number;
+  /** The task's key. */
+  key: string;
+  /** Its project's key. */
+  project: string;
+  /** Its remaining work, in hours (two decimals). */
+  remaining_hours: number;
+  /** Its start date. */
+  start_date?: string;
+  /** Its title. */
+  title: string;
+  /** The task's version, for `expected_version` when moving its dates. */
+  version: number;
+};
+
+/** One week. */
+export type WorkloadWeek = {
+  /** Their working hours. */
+  capacity_hours: number;
+  /** Its last day. */
+  end: string;
+  /** Whether the planned work is more than the capacity. */
+  over: boolean;
+  /** The planned work beyond the capacity, in hours; 0 when it fits. */
+  over_hours: number;
+  /** The work planned in it, in hours (two decimals). */
+  planned_hours: number;
+  /** The planned work by group, in the order of the report's `groups`; only groups with work in the week; empty without `group_by`. */
+  segments: WorkloadSegment[];
+  /** Its first day. */
+  start: string;
+  /** How many tasks have work in it. */
+  task_count: number;
+  /** Those tasks, the most hours first; the first 200. */
+  tasks: WorkloadTask[];
+  /** Its working days from today on. */
+  working_days: number;
+};
+
 /** No input. */
 export type WorkspaceGetInput = Record<string, never>;
 
@@ -8209,6 +8342,7 @@ export interface OpMap {
   "report.velocity": { input: VelocityInput; output: VelocityReport; safety: "read"; kind: "query" };
   "report.burnup": { input: BurnupInput; output: BurnupReport; safety: "read"; kind: "query" };
   "report.estimates": { input: EstimatesInput; output: EstimatesReport; safety: "read"; kind: "query" };
+  "report.workload": { input: WorkloadInput; output: WorkloadReport; safety: "read"; kind: "query" };
   "timer.get": { input: TimerGetInput; output: TimerStatus; safety: "read"; kind: "query" };
   "timer.start": { input: TimerStartInput; output: TimerChange; safety: "write"; kind: "command" };
   "timer.pause": { input: TimerPauseInput; output: TimerChange; safety: "write"; kind: "command" };
@@ -8440,6 +8574,7 @@ export const OP_SAFETY = {
   "report.velocity": "read",
   "report.burnup": "read",
   "report.estimates": "read",
+  "report.workload": "read",
   "timer.get": "read",
   "timer.start": "write",
   "timer.pause": "write",
@@ -8881,6 +9016,8 @@ export function makeOps(call: Call) {
       burnup: (input: OpMap["report.burnup"]["input"] = {}) => call("report.burnup", input),
       /** Estimate accuracy: for tasks closed over a range of days with an estimate and logged time, the median ratio of spent to estimated time, the share within 20 %, and the outliers, overall and by type, label, project, kind of work or month. (read) */
       estimates: (input: OpMap["report.estimates"]["input"] = {}) => call("report.estimates", input),
+      /** The workload per week: the remaining estimated work of open tasks, spread over the working days from their start to their due date, against the capacity of each week (hours per day on its working days), with the weeks over capacity, the tasks in each week, and the unscheduled and overdue work apart. (read) */
+      workload: (input: OpMap["report.workload"]["input"] = {}) => call("report.workload", input),
     },
     rules: {
       /** Change a project's status rules (fields set, cleared or required when a task enters a status, fields read-only in it, the timer and claims) and its rules for agents (statuses they may not move tasks into, fields they may not change). (app) */

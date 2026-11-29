@@ -69,6 +69,7 @@ fn kind_title(kind: &str, w: &Value) -> String {
         "burnup" => "cli-widget-burnup",
         "velocity" => "cli-widget-velocity",
         "estimate_accuracy" => "cli-widget-estimate-accuracy",
+        "workload" => "cli-widget-workload",
         "tasks_by_field" => "cli-widget-tasks-by-field",
         "due_soon" => "cli-widget-due-soon",
         "overdue" => "cli-widget-overdue",
@@ -370,6 +371,32 @@ fn widget_text(out: &mut String, place: usize, value: &Value) {
                     ],
                 ),
             );
+        }
+    }
+    if let Some(r) = value.get("workload") {
+        for w in r["weeks"].as_array().map_or(&[][..], Vec::as_slice) {
+            line(
+                out,
+                text(
+                    "cli-dashboard-workload",
+                    &[
+                        ("start", str_of(w, "start").to_owned()),
+                        ("end", str_of(w, "end").to_owned()),
+                        ("planned", num(&w["planned_hours"])),
+                        ("capacity", num(&w["capacity_hours"])),
+                        ("count", num(&w["task_count"])),
+                    ],
+                ),
+            );
+            if w["over"] == true {
+                line(
+                    out,
+                    text(
+                        "cli-dashboard-workload-over",
+                        &[("over", num(&w["over_hours"]))],
+                    ),
+                );
+            }
         }
     }
     if let Some(versions) = value["versions"].as_array() {

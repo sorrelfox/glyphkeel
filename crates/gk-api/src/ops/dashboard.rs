@@ -25,6 +25,7 @@ use crate::ops::sprint::SprintBurndown;
 use crate::ops::task::StatusRef;
 use crate::ops::time::{TimeGroupBy, TimeReport};
 use crate::ops::version::Version;
+use crate::ops::workload::WorkloadReport;
 
 /// What a widget shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -52,6 +53,8 @@ pub enum WidgetKind {
     Velocity,
     /// How closed tasks' logged time compared with their estimates.
     EstimateAccuracy,
+    /// This week's planned work against its capacity.
+    Workload,
     /// Open tasks counted by a field: status, priority, type, label or a
     /// custom select or yes/no field.
     TasksByField,
@@ -69,7 +72,7 @@ pub enum WidgetKind {
 
 impl WidgetKind {
     /// Every kind, in the order the app offers them.
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::QueryCount,
         Self::QueryList,
         Self::TasksByField,
@@ -84,6 +87,7 @@ impl WidgetKind {
         Self::Burnup,
         Self::Velocity,
         Self::EstimateAccuracy,
+        Self::Workload,
         Self::Activity,
         Self::AutomationFailures,
         Self::Note,
@@ -104,6 +108,7 @@ impl WidgetKind {
             Self::Burnup => "burnup",
             Self::Velocity => "velocity",
             Self::EstimateAccuracy => "estimate_accuracy",
+            Self::Workload => "workload",
             Self::TasksByField => "tasks_by_field",
             Self::DueSoon => "due_soon",
             Self::Overdue => "overdue",
@@ -130,6 +135,7 @@ impl WidgetKind {
             Self::Burnup => &[Project, Version, Measure, Field],
             Self::Velocity => &[Project, Measure, Field],
             Self::EstimateAccuracy => &[Query, Project, Days],
+            Self::Workload => &[Query, Project],
             Self::TasksByField => &[Field, Query, Project],
             Self::DueSoon => &[Query, Project, Days, Limit],
             Self::Overdue => &[Query, Project, Limit],
@@ -433,6 +439,9 @@ pub struct WidgetValue {
     /// `estimate_accuracy`, grouped by type.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub estimates: Option<EstimatesReport>,
+    /// `workload`: this week.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workload: Option<WorkloadReport>,
     /// `version_progress`: the project's open and locked versions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub versions: Option<Vec<Version>>,

@@ -33,6 +33,7 @@ import { presetRange, startOfWeek } from "../time/TimeReport";
 import { bandColour, CLOSED, CREATED, CreatedClosedChart, CumulativeFlowChart, CycleTimeChart, OPEN, Swatch } from "./charts";
 import { QueryInput } from "../list/QueryInput";
 import { BurnupPanel, EstimatesPanel, VelocityPanel } from "./PlanningReports";
+import { WorkloadPanel } from "./Workload";
 import styles from "./FlowReports.module.css";
 
 /** The list's key for "all projects", "any type", "any label" and "any version"; no name has this form. */
@@ -40,10 +41,10 @@ const ANY = "*";
 /** The most tasks the cycle time table lists; the export has them all. */
 const TASK_ROWS = 500;
 
-type Tab = "created-closed" | "cumulative" | "cycle" | "velocity" | "burnup" | "estimates";
-const TABS: readonly Tab[] = ["created-closed", "cumulative", "cycle", "velocity", "burnup", "estimates"];
+type Tab = "created-closed" | "cumulative" | "cycle" | "velocity" | "burnup" | "estimates" | "workload";
+const TABS: readonly Tab[] = ["created-closed", "cumulative", "cycle", "velocity", "burnup", "estimates", "workload"];
 /** The tabs of the planning reports, which have their own controls. */
-const PLANNING: readonly Tab[] = ["velocity", "burnup", "estimates"];
+const PLANNING: readonly Tab[] = ["velocity", "burnup", "estimates", "workload"];
 
 const route = getRouteApi("/shell/reports");
 type Actor = "" | "me" | "agent";
@@ -209,6 +210,7 @@ export function FlowReportsScreen() {
     velocity: "plan-tab-velocity",
     burnup: "plan-tab-burnup",
     estimates: "plan-tab-estimates",
+    workload: "plan-tab-workload",
   };
 
   return (
@@ -405,6 +407,9 @@ export function FlowReportsScreen() {
         </TabPanel>
         <TabPanel id="estimates" className={classes(styles.panel)}>
           <EstimatesPanel project={search.project} asTable={asTable} />
+        </TabPanel>
+        <TabPanel id="workload" className={classes(styles.panel)}>
+          <WorkloadPanel project={search.project} asTable={asTable} />
         </TabPanel>
       </Tabs>
       {saveFile.dialog}
