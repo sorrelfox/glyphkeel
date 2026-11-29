@@ -98,6 +98,16 @@ to install the web view when Windows lacks it. It is not linked with \
 Glyphkeel: aggregation, which the GPL allows.\
 """
 
+[[exception]]
+kind = "component"
+name = "Git"
+allow = ["GPL-2.0-only"]
+reason = """
+The `git` program the Flatpak carries, because the sandbox can't see the \
+host's git. It is a separate program that Glyphkeel runs, not linked with it: \
+aggregation, which the GPL allows. Its source is the freedesktop SDK's.\
+"""
+
 # A licence for a package whose metadata names none or names it wrongly. The
 # package's own licence file was read to decide.
 [[override]]
@@ -219,3 +229,18 @@ A separate program by Microsoft Corporation, distributed under Microsoft's \
 licence terms for the WebView2 Runtime. It is not part of Glyphkeel and is \
 not covered by Glyphkeel's licence.\
 """
+
+[[component]]
+name = "Git"
+licence = "GPL-2.0-only AND BSD-3-Clause AND MIT"
+source = "https://git.kernel.org/pub/scm/git/git.git (2.56.0, as built by the freedesktop SDK 26.08: https://gitlab.com/freedesktop-sdk/freedesktop-sdk)"
+used = """
+The Flatpak only: the `git` program, copied from the Flatpak SDK, that reads \
+linked repositories and makes task branches inside the sandbox. A separate \
+program, not linked with Glyphkeel and not covered by Glyphkeel's licence. \
+Its licence (GPL version 2 only) and the licences of the reftable library \
+(BSD-3-Clause) and the SHA-1 collision detection (MIT) compiled into it are \
+reproduced below.\
+"""
+copyright = "2005-2026 Linus Torvalds, Junio C Hamano and the Git contributors; 2020 Google LLC (reftable); 2017 Marc Stevens, Dan Shumow (SHA-1 collision detection)"
+texts = ["third_party/git/COPYING", "third_party/git/reftable/LICENSE", "third_party/git/sha1dc/LICENSE.txt"]

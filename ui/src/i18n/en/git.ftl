@@ -27,6 +27,10 @@ git-scanned =
     }
 git-scan-failed = The last scan failed: { $error }
 git-scan-now = Scan now
+# A toast, once a session, when the window comes to the front and git isn't
+# installed; the scan is not tried again until the app starts again.
+git-missing-toast = Commits can't be read: git isn't installed.
+git-missing-toast-detail = Install git, then choose Scan now in the project's Git settings.
 git-web-kind = Web home
 git-web-address = The repository's web address
 # A hint in the empty field: what the address looks like.

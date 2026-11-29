@@ -3244,6 +3244,8 @@ export type GitGetInput = {
 
 /** What a scan did. */
 export type GitScan = {
+  /** The `git` program could not be started on this computer: no repository was read, and each one's `error` says so. Left out when git ran. */
+  git_missing?: boolean;
   /** The repositories scanned. */
   items: ScannedRepository[];
   /** How many commits mentioning tasks were added in all. */

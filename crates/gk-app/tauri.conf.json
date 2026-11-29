@@ -53,7 +53,8 @@
         ],
         "recommends": [
           "libayatana-appindicator3-1",
-          "hunspell-en-us"
+          "hunspell-en-us",
+          "git"
         ],
         "files": {
           "/usr/share/metainfo/io.github.sorrelfox.Glyphkeel.metainfo.xml": "packaging/io.github.sorrelfox.Glyphkeel.metainfo.xml",
@@ -69,7 +70,8 @@
         ],
         "recommends": [
           "libayatana-appindicator-gtk3",
-          "hunspell-en-US"
+          "hunspell-en-US",
+          "git"
         ],
         "files": {
           "/usr/share/metainfo/io.github.sorrelfox.Glyphkeel.metainfo.xml": "packaging/io.github.sorrelfox.Glyphkeel.metainfo.xml",

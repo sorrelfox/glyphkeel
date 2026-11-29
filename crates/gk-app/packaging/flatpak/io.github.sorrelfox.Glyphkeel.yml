@@ -127,6 +127,13 @@ modules:
       - cargo --offline build --locked --profile dist --package gk-app --features tauri/custom-protocol
       - install -Dm755 target/dist/glyphkeel-app /app/bin/glyphkeel-app
       - install -Dm755 target/dist/glyphkeel /app/bin/glyphkeel
+      # git, for reading linked repositories and `glyphkeel start`: the
+      # sandbox can't see the host's git. The SDK's git is one program
+      # (every command used is built in), and the libraries it needs are in
+      # the runtime.
+      - install -Dm755 /usr/libexec/git-core/git /app/bin/git
+      - install -Dm644 third_party/git/COPYING
+        /app/share/licenses/io.github.sorrelfox.Glyphkeel/git/COPYING
       # The command line's completions and man page, which it writes itself.
       - mkdir -p cli-files
       - target/dist/glyphkeel completions bash > cli-files/glyphkeel.bash

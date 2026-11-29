@@ -40,6 +40,7 @@ makedepends=(
 optdepends=(
   'libayatana-appindicator: the tray icon in background mode'
   'hunspell-en_us: spell checking in English'
+  'git: the commits of linked repositories, glyphkeel start and the commit hooks'
 )
 # makepkg's LTO flags turn the bundled SQLite into GCC bitcode, which Rust's
 # linker can't read; Cargo's own profile does the link-time optimisation.

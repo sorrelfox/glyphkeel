@@ -88038,6 +88038,10 @@
         "additionalProperties": false,
         "description": "What a scan did.",
         "properties": {
+          "git_missing": {
+            "description": "The `git` program could not be started on this computer: no\nrepository was read, and each one's `error` says so. Left out when\ngit ran.",
+            "type": "boolean"
+          },
           "items": {
             "description": "The repositories scanned.",
             "items": {
