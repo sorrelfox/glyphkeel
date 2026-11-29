@@ -16,7 +16,7 @@ import { useDurations } from "../../data/time";
 import { useToday } from "../../data/zone";
 import { type TimeGroupBy, type TimeReportCsv, type TimeReportInput, type TimeReportRow, type WeekStart } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
-import { saveExport } from "../../ipc/exportFile";
+import { useSaveExport } from "../safety/SaveExport";
 import { isoDay } from "../board/model";
 import styles from "./TimeReport.module.css";
 
@@ -90,6 +90,7 @@ export function TimeReportScreen() {
   const navigate = useNavigate();
   const call = useCall();
   const toasts = useToasts();
+  const saveFile = useSaveExport();
   const durations = useDurations();
   const settings = useOp("settings.get", {});
   const projects = useOp("project.list", {});
@@ -126,7 +127,7 @@ export function TimeReportScreen() {
     call("time.report", { ...input, csv: kind })
       .then((answer) => {
         const name = plain(t(kind === "entries" ? "report-file-entries" : "report-file-groups", { from, to }));
-        return saveExport(`${name}.csv`, answer.csv ?? "", "text/csv").then((done) => {
+        return saveFile.save(`${name}.csv`, answer.csv ?? "", "text/csv").then((done) => {
           if (done) {
             toasts.show({ tone: "info", text: t("report-exported") });
           }
@@ -295,6 +296,7 @@ export function TimeReportScreen() {
           </tfoot>
         </table>
       )}
+      {saveFile.dialog}
     </section>
   );
 }

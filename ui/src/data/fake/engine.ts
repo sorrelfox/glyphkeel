@@ -4969,17 +4969,18 @@ export class FakeWorkspace {
       this.movePage(page, parent, { before, after, at: at ?? (parent !== page.parentId && !placed ? "bottom" : undefined) });
       return { output: { page: this.wikiOut(page) }, changes: [{ entity: "wiki_page", id: page.id, fields: ["parent", "rank"], project: project.key }] };
     },
-    "wiki.export": ({ page: ref, project: projectRef, subpages, path, format }) => {
+    "wiki.export": ({ page: ref, project: projectRef, subpages, path, format, encrypt }) => {
       // The sample workspace writes nothing: it says what an export would hold.
+      const sealed = encrypt === true ? { encrypted: true } : {};
       if (ref === null || ref === undefined) {
         const project = this.project(projectRef ?? "");
         const pages = (this.state.wiki ?? []).filter((page) => page.projectId === project.id);
-        return { path: `exports/${path ?? `${project.key.toLowerCase()}-wiki.zip`}`, format: format ?? "zip", pages: pages.length, attachments: 0, size: pages.reduce((sum, one) => sum + one.body.length, 0) };
+        return { path: `exports/${path ?? `${project.key.toLowerCase()}-wiki.zip`}`, format: format ?? "zip", pages: pages.length, attachments: 0, size: pages.reduce((sum, one) => sum + one.body.length, 0), ...sealed };
       }
       const page = this.wikiPage(ref, projectRef);
       const pages = subpages === true ? subtree(this.state.wiki ?? [], page) : [page];
       const name = path ?? `${page.slug}.zip`;
-      return { path: `exports/${name}`, format: format ?? "zip", pages: pages.length, attachments: 0, size: pages.reduce((sum, one) => sum + one.body.length, 0) };
+      return { path: `exports/${name}`, format: format ?? "zip", pages: pages.length, attachments: 0, size: pages.reduce((sum, one) => sum + one.body.length, 0), ...sealed };
     },
     "transfer.import_csv": (input) => {
       const project = this.writable(input.project);

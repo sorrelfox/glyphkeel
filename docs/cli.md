@@ -98,10 +98,13 @@ glyphkeel backup create
 glyphkeel backup list
 glyphkeel export --path home.zip --projects HOME
 glyphkeel import --dry-run home.zip
+# A plain copy of an export an encrypted workspace saved
+glyphkeel decrypt-export tasks.csv.encrypted     # writes tasks.csv
 ```
 
-See [Backup and restore](backup-and-restore.md) and
-[Export and import](guide/export-import.md).
+See [Backup and restore](backup-and-restore.md),
+[Export and import](guide/export-import.md) and
+[Encryption](guide/encryption-and-lock.md#exports-and-imports).
 
 ### Opening the app
 

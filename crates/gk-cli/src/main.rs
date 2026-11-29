@@ -17,6 +17,7 @@
 mod board;
 mod commands;
 mod dashboard;
+mod decrypt;
 mod git;
 mod input;
 mod launch;
@@ -325,6 +326,10 @@ fn run(ops: &[OpCommand], matches: &ArgMatches, out: Out) -> Result<(), OpError>
             };
             print_local(git::run_git(word, sub, workspace, tz)?, out)
         }
+        Some((decrypt::DECRYPT_EXPORT, m)) => match decrypt::run(m)? {
+            Some(printed) => print_local(printed, out),
+            None => Ok(()),
+        },
         Some((git::START, m)) => print_local(git::start(m, workspace, tz)?, out),
         Some((git::DONE, m)) => print_local(git::done(m, false, workspace, tz)?, out),
         Some((git::STOP, m)) => print_local(git::done(m, true, workspace, tz)?, out),

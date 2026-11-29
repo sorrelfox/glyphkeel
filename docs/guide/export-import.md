@@ -103,3 +103,7 @@ import of their own: see [Importing from other tools](importing.md).
 - **The Gantt chart** exports a PNG image or a PDF
   ([Gantt chart](calendar-and-gantt.md#export)).
 - **Reports** export CSV ([Time tracking and reports](time.md)).
+
+In an encrypted workspace these exports are encrypted unless you turn off
+**Encrypt this export** for one of them
+([Encryption](encryption-and-lock.md#exports-and-imports)).

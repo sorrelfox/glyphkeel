@@ -37,6 +37,7 @@ pub(crate) const BUILT_IN: &[&str] = &[
     COMPLETIONS,
     MAN,
     HELP,
+    crate::decrypt::DECRYPT_EXPORT,
     crate::git::START,
     crate::git::DONE,
     crate::git::STOP,
@@ -189,6 +190,7 @@ pub(crate) fn build(ops: &[OpCommand]) -> Command {
         .collect();
     let root = root
         .subcommands(crate::git::top_commands())
+        .subcommand(crate::decrypt::command())
         .subcommand(
             Command::new(OPEN).about(text("cli-open-about", &[])).arg(
                 Arg::new("links")

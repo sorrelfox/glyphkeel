@@ -13,6 +13,7 @@ import { useCall } from "../../data/hooks";
 import { skippedReason, useFailureToast } from "../../data/safety";
 import { type WikiImportResult } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
+import { useLock } from "../../ipc/lock";
 import { chooseWikiFolder, choosesFiles, importWikiFolder, type ImportSource } from "../../ipc/transfer";
 import { useExportPage } from "./exportPage";
 import styles from "./Wiki.module.css";
@@ -40,9 +41,14 @@ export function ExportPageDialog({ page, scope: initial = "page", onClose }: { p
   const exportPage = useExportPage();
   const [scope, setScope] = useState<Scope>(initial === "subpages" && !page.hasChildren ? "page" : initial);
   const [format, setFormat] = useState<Format>("markdown");
+  // An encrypted workspace encrypts its exports unless the person turns it off.
+  const encrypted = useLock().data?.encryption?.encrypted === true;
+  const [plain, setPlain] = useState(false);
+  const encrypt = encrypted && !plain;
   const start = () => {
     const html = format === "html";
-    exportPage(scope === "wiki" ? { project: page.project, html } : { page, subpages: scope === "subpages", html });
+    const sealed = encrypted ? { encrypt } : {};
+    exportPage(scope === "wiki" ? { project: page.project, html, ...sealed } : { page, subpages: scope === "subpages", html, ...sealed });
     onClose();
   };
   return (
@@ -86,6 +92,22 @@ export function ExportPageDialog({ page, scope: initial = "page", onClose }: { p
           ]}
         />
         <p className={classes("faint", styles.small)}>{t(format === "html" ? "wiki-export-html-about" : "wiki-export-markdown-about")}</p>
+        {encrypted && (
+          <>
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                className="check"
+                checked={encrypt}
+                onChange={(event) => {
+                  setPlain(!event.target.checked);
+                }}
+              />
+              <span>{t("transfer-encrypt")}</span>
+            </label>
+            <p className={classes("faint", styles.small)}>{t(encrypt ? "wiki-export-encrypt-about" : "wiki-export-plain-about")}</p>
+          </>
+        )}
       </div>
     </Dialog>
   );

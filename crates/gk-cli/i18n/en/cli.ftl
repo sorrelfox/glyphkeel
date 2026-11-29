@@ -151,6 +151,23 @@ cli-passphrase-mismatch = The two passphrases differ.
 cli-passphrase-empty = The passphrase is empty.
 cli-passphrase-empty-hint = Type a passphrase, or pipe one line into the command.
 cli-passphrase-unreadable = The passphrase could not be read: { $error }
+cli-passphrase-export-wrong = That passphrase does not open the export.
+
+# `glyphkeel decrypt-export`
+cli-decrypt-export-about = Write the plain content of an encrypted export
+cli-decrypt-export-long = Opens an export that an encrypted workspace saved (a CSV or JSON file, a chart, or an archive) with the passphrase of the workspace it came from, taken from GLYPHKEEL_PASSPHRASE or asked on the terminal. The plain content goes to a new file: the one --output names, else the export's name without ".encrypted". With --output -, or for a name without that ending, it goes to standard output. Anyone who can read the plain copy sees its content.
+cli-decrypt-export-file-value = FILE
+cli-decrypt-export-file-help = The encrypted export
+cli-decrypt-export-output-value = PATH
+cli-decrypt-export-output-help = Write the plain content to this new file ("-": standard output)
+cli-decrypt-export-done = Decrypted to { $path }.
+cli-decrypt-export-not-encrypted = { $path } is not an encrypted export.
+cli-decrypt-export-unreadable = { $path } could not be read: { $error }
+cli-decrypt-export-exists = { $path } exists already. Choose a new file.
+cli-decrypt-export-damaged = The encrypted export { $path } is damaged or was changed.
+cli-decrypt-export-failed = The plain content could not be written: { $error }
+cli-decrypt-export-terminal = The plain content is not shown on the terminal.
+cli-decrypt-export-terminal-hint = Add --output with a new file, or send the output to a file or another program.
 cli-link-invalid = '{ $link }' is neither a task key nor a glyphkeel:// link.
 cli-link-invalid-hint = Give a key such as TM-41, or a link such as glyphkeel://open/TM-41.
 cli-app-missing = The desktop app ({ $app }) is neither next to this program nor on PATH.

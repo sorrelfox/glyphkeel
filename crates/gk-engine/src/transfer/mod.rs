@@ -36,6 +36,7 @@ pub(crate) mod dated;
 mod export;
 mod import;
 mod model;
+pub mod single_file;
 mod sink;
 mod source;
 mod tools;
@@ -400,13 +401,20 @@ pub(crate) fn export_seal(
             &[],
         ));
     }
+    Ok(Some(seal_with(layout, key)))
+}
+
+/// How an encrypted workspace seals an export: with its passphrase when
+/// this program knows it, so the export opens elsewhere with that
+/// passphrase, else with its file key `key`.
+fn seal_with(layout: &gk_store::WorkspaceLayout, key: gk_store::FileKey) -> sink::Seal {
     let passphrase = gk_store::workspace_passphrase(&layout.database())
         .ok()
         .flatten();
-    Ok(Some(match passphrase {
+    match passphrase {
         Some(p) => sink::Seal::Passphrase(p),
         None => sink::Seal::Key(key),
-    }))
+    }
 }
 
 /// The archive path of project `key`'s folder: the key, with a `_` in

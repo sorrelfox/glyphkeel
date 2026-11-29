@@ -27,7 +27,7 @@ import {
   type WeekStart,
 } from "../../generated/ops";
 import { useT, type Translate } from "../../i18n/I18n";
-import { saveExport } from "../../ipc/exportFile";
+import { useSaveExport } from "../safety/SaveExport";
 import { isoDay } from "../board/model";
 import { presetRange, startOfWeek } from "../time/TimeReport";
 import { bandColour, CLOSED, CREATED, CreatedClosedChart, CumulativeFlowChart, CycleTimeChart, OPEN, Swatch } from "./charts";
@@ -132,6 +132,7 @@ export function FlowReportsScreen() {
   const t = useT();
   const call = useCall();
   const toasts = useToasts();
+  const saveFile = useSaveExport();
   const settings = useOp("settings.get", {});
   const projects = useOp("project.list", {});
   const today = useToday();
@@ -188,7 +189,7 @@ export function FlowReportsScreen() {
           : call("report.cycle_time", { ...withActor, csv: true });
     const file = tab === "created-closed" ? "flow-file-created-closed" : tab === "cumulative" ? "flow-file-cumulative" : "flow-file-cycle";
     answer
-      .then((report) => saveExport(`${plain(t(file, { from: report.from, to: report.to }))}.csv`, report.csv ?? "", "text/csv"))
+      .then((report) => saveFile.save(`${plain(t(file, { from: report.from, to: report.to }))}.csv`, report.csv ?? "", "text/csv"))
       .then((done) => {
         if (done) {
           toasts.show({ tone: "info", text: t("flow-exported") });
@@ -411,6 +412,7 @@ export function FlowReportsScreen() {
           <WorkloadPanel project={search.project} asTable={asTable} />
         </TabPanel>
       </Tabs>
+      {saveFile.dialog}
     </section>
   );
 }
