@@ -93,6 +93,7 @@
       "get_velocity",
       "get_burnup",
       "get_estimate_accuracy",
+      "get_workload",
       "start_timer",
       "pause_timer",
       "stop_timer",
@@ -174,6 +175,7 @@
       "get_velocity",
       "get_burnup",
       "get_estimate_accuracy",
+      "get_workload",
       "get_reminders",
       "get_today",
       "get_board",
@@ -283,6 +285,7 @@
       "get_velocity",
       "get_burnup",
       "get_estimate_accuracy",
+      "get_workload",
       "start_timer",
       "pause_timer",
       "stop_timer",
@@ -62449,6 +62452,554 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Workload per week"
+      },
+      "covers": [
+        "report.workload"
+      ],
+      "description": "Week by week from the week holding `from` (default today), for `weeks` weeks (default 6): the remaining estimated work (estimate less logged time) of open tasks, spread over the working days from their start (or today) to their due date, against the week's `capacity_hours` (hours per day on its working days from today on, from the settings). A week with `over: true` has more planned than it can hold. Each week lists its `tasks` with their hours in it; with only a due date the work goes on the days just before it; tasks without dates are `unscheduled`, those due before today `overdue`. `group_by`: `project` or `label` splits each week into `segments`. Narrow it with `project` or `query`. Example: get_workload {\"project\": \"TM\", \"weeks\": 4}",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Which weeks and which tasks the workload covers.",
+        "properties": {
+          "csv": {
+            "default": false,
+            "description": "Also return the weeks as CSV text.",
+            "type": "boolean"
+          },
+          "from": {
+            "description": "A day in the first week: `YYYY-MM-DD`, `today` or `yesterday`;\ndefault today.",
+            "type": "string"
+          },
+          "group_by": {
+            "description": "`none` (default), `project` or `label`.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "Not split.",
+                "type": "string"
+              },
+              {
+                "const": "project",
+                "description": "By project.",
+                "type": "string"
+              },
+              {
+                "const": "label",
+                "description": "By label; a task with several labels splits its work evenly\nbetween them.",
+                "type": "string"
+              }
+            ]
+          },
+          "project": {
+            "description": "Only this project (key or ID) and its sub-projects.",
+            "type": "string"
+          },
+          "query": {
+            "description": "Only open tasks that match this query.",
+            "type": "string"
+          },
+          "week_start": {
+            "description": "The first day of each week; default the workspace's (a chart drawn\nwith the reader's own weeks passes theirs).",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
+          "weeks": {
+            "description": "How many weeks, 1 to 26; default 6.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "title": "WorkloadInput",
+        "type": "object"
+      },
+      "name": "get_workload",
+      "outputSchema": {
+        "additionalProperties": false,
+        "description": "The workload, week by week.",
+        "properties": {
+          "capacity_hours": {
+            "description": "The capacity over all the weeks, in hours.",
+            "type": "number"
+          },
+          "csv": {
+            "description": "One line per week as CSV text, when asked for.",
+            "type": "string"
+          },
+          "days_per_week": {
+            "description": "Working days in a week, from the workspace settings.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "from": {
+            "description": "The first day of the first week.",
+            "type": "string"
+          },
+          "group_by": {
+            "description": "How the weeks' work is split.",
+            "oneOf": [
+              {
+                "const": "none",
+                "description": "Not split.",
+                "type": "string"
+              },
+              {
+                "const": "project",
+                "description": "By project.",
+                "type": "string"
+              },
+              {
+                "const": "label",
+                "description": "By label; a task with several labels splits its work evenly\nbetween them.",
+                "type": "string"
+              }
+            ]
+          },
+          "groups": {
+            "description": "The groups with work in the weeks, the most hours first; tasks\nwithout a label last.",
+            "items": {
+              "additionalProperties": false,
+              "description": "A group of the report: a project or a label.",
+              "properties": {
+                "hours": {
+                  "description": "Its hours over all the weeks (two decimals).",
+                  "type": "number"
+                },
+                "hue": {
+                  "description": "Its colour.",
+                  "oneOf": [
+                    {
+                      "const": "red",
+                      "description": "Red.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "orange",
+                      "description": "Orange.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "yellow",
+                      "description": "Yellow.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "green",
+                      "description": "Green.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "teal",
+                      "description": "Teal.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "blue",
+                      "description": "Blue.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "purple",
+                      "description": "Purple.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "pink",
+                      "description": "Pink.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "grey",
+                      "description": "Grey.",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "key": {
+                  "description": "A project's key or a label's folded name; empty for tasks without a\nlabel.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "The name to show; empty like `key`.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "hours"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hours_per_day": {
+            "description": "Working hours in a day, from the workspace settings.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "over_weeks": {
+            "description": "How many weeks are over capacity.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "overdue": {
+            "additionalProperties": false,
+            "description": "Open tasks with remaining work due before today.",
+            "properties": {
+              "count": {
+                "description": "How many.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "hours": {
+                "description": "Their remaining work, in hours (two decimals).",
+                "type": "number"
+              },
+              "tasks": {
+                "description": "The first 200, the most work first.",
+                "items": {
+                  "additionalProperties": false,
+                  "description": "One open task's part in a week, or outside the weeks.",
+                  "properties": {
+                    "due_date": {
+                      "description": "Its due date.",
+                      "type": "string"
+                    },
+                    "hours": {
+                      "description": "The part of it planned in this week, in hours (two decimals); the\nsame as `remaining_hours` outside the weeks.",
+                      "type": "number"
+                    },
+                    "key": {
+                      "description": "The task's key.",
+                      "type": "string"
+                    },
+                    "project": {
+                      "description": "Its project's key.",
+                      "type": "string"
+                    },
+                    "remaining_hours": {
+                      "description": "Its remaining work, in hours (two decimals).",
+                      "type": "number"
+                    },
+                    "start_date": {
+                      "description": "Its start date.",
+                      "type": "string"
+                    },
+                    "title": {
+                      "description": "Its title.",
+                      "type": "string"
+                    },
+                    "version": {
+                      "description": "The task's version, for `expected_version` when moving its dates.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "project",
+                    "remaining_hours",
+                    "hours",
+                    "version"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "count",
+              "hours",
+              "tasks"
+            ],
+            "type": "object"
+          },
+          "planned_hours": {
+            "description": "The work planned over all the weeks, in hours.",
+            "type": "number"
+          },
+          "to": {
+            "description": "The last day of the last week.",
+            "type": "string"
+          },
+          "today": {
+            "description": "Today, in the personal time zone: no work is planned before it.",
+            "type": "string"
+          },
+          "unscheduled": {
+            "additionalProperties": false,
+            "description": "Open tasks with remaining work and no dates.",
+            "properties": {
+              "count": {
+                "description": "How many.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "hours": {
+                "description": "Their remaining work, in hours (two decimals).",
+                "type": "number"
+              },
+              "tasks": {
+                "description": "The first 200, the most work first.",
+                "items": {
+                  "additionalProperties": false,
+                  "description": "One open task's part in a week, or outside the weeks.",
+                  "properties": {
+                    "due_date": {
+                      "description": "Its due date.",
+                      "type": "string"
+                    },
+                    "hours": {
+                      "description": "The part of it planned in this week, in hours (two decimals); the\nsame as `remaining_hours` outside the weeks.",
+                      "type": "number"
+                    },
+                    "key": {
+                      "description": "The task's key.",
+                      "type": "string"
+                    },
+                    "project": {
+                      "description": "Its project's key.",
+                      "type": "string"
+                    },
+                    "remaining_hours": {
+                      "description": "Its remaining work, in hours (two decimals).",
+                      "type": "number"
+                    },
+                    "start_date": {
+                      "description": "Its start date.",
+                      "type": "string"
+                    },
+                    "title": {
+                      "description": "Its title.",
+                      "type": "string"
+                    },
+                    "version": {
+                      "description": "The task's version, for `expected_version` when moving its dates.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "project",
+                    "remaining_hours",
+                    "hours",
+                    "version"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "count",
+              "hours",
+              "tasks"
+            ],
+            "type": "object"
+          },
+          "week_start": {
+            "description": "The first day of the weeks: as asked, else from the workspace\nsettings.",
+            "oneOf": [
+              {
+                "const": "monday",
+                "description": "Monday.",
+                "type": "string"
+              },
+              {
+                "const": "saturday",
+                "description": "Saturday.",
+                "type": "string"
+              },
+              {
+                "const": "sunday",
+                "description": "Sunday.",
+                "type": "string"
+              }
+            ]
+          },
+          "weeks": {
+            "description": "The weeks, in order.",
+            "items": {
+              "additionalProperties": false,
+              "description": "One week.",
+              "properties": {
+                "capacity_hours": {
+                  "description": "Their working hours.",
+                  "type": "number"
+                },
+                "end": {
+                  "description": "Its last day.",
+                  "type": "string"
+                },
+                "over": {
+                  "description": "Whether the planned work is more than the capacity.",
+                  "type": "boolean"
+                },
+                "over_hours": {
+                  "description": "The planned work beyond the capacity, in hours; 0 when it fits.",
+                  "type": "number"
+                },
+                "planned_hours": {
+                  "description": "The work planned in it, in hours (two decimals).",
+                  "type": "number"
+                },
+                "segments": {
+                  "description": "The planned work by group, in the order of the report's `groups`;\nonly groups with work in the week; empty without `group_by`.",
+                  "items": {
+                    "additionalProperties": false,
+                    "description": "One group's part of a week's work.",
+                    "properties": {
+                      "hours": {
+                        "description": "Its hours in the week (two decimals).",
+                        "type": "number"
+                      },
+                      "key": {
+                        "description": "The group's key, as in the report's `groups`.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "hours"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "start": {
+                  "description": "Its first day.",
+                  "type": "string"
+                },
+                "task_count": {
+                  "description": "How many tasks have work in it.",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "tasks": {
+                  "description": "Those tasks, the most hours first; the first 200.",
+                  "items": {
+                    "additionalProperties": false,
+                    "description": "One open task's part in a week, or outside the weeks.",
+                    "properties": {
+                      "due_date": {
+                        "description": "Its due date.",
+                        "type": "string"
+                      },
+                      "hours": {
+                        "description": "The part of it planned in this week, in hours (two decimals); the\nsame as `remaining_hours` outside the weeks.",
+                        "type": "number"
+                      },
+                      "key": {
+                        "description": "The task's key.",
+                        "type": "string"
+                      },
+                      "project": {
+                        "description": "Its project's key.",
+                        "type": "string"
+                      },
+                      "remaining_hours": {
+                        "description": "Its remaining work, in hours (two decimals).",
+                        "type": "number"
+                      },
+                      "start_date": {
+                        "description": "Its start date.",
+                        "type": "string"
+                      },
+                      "title": {
+                        "description": "Its title.",
+                        "type": "string"
+                      },
+                      "version": {
+                        "description": "The task's version, for `expected_version` when moving its dates.",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "title",
+                      "project",
+                      "remaining_hours",
+                      "hours",
+                      "version"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "working_days": {
+                  "description": "Its working days from today on.",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "start",
+                "end",
+                "working_days",
+                "capacity_hours",
+                "planned_hours",
+                "over",
+                "over_hours",
+                "segments",
+                "task_count",
+                "tasks"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "without_estimate": {
+            "description": "Open tasks with dates in the weeks but no estimate, left out.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "today",
+          "hours_per_day",
+          "days_per_week",
+          "week_start",
+          "group_by",
+          "groups",
+          "weeks",
+          "planned_hours",
+          "capacity_hours",
+          "over_weeks",
+          "unscheduled",
+          "overdue",
+          "without_estimate"
+        ],
+        "title": "WorkloadReport",
+        "type": "object"
+      },
+      "title": "Workload per week",
+      "toolset": "time"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
         "readOnlyHint": false,
         "title": "Start the timer"
       },
@@ -71243,6 +71794,11 @@
                             "type": "string"
                           },
                           {
+                            "const": "workload",
+                            "description": "This week's planned work against its capacity.",
+                            "type": "string"
+                          },
+                          {
                             "const": "tasks_by_field",
                             "description": "Open tasks counted by a field: status, priority, type, label or a\ncustom select or yes/no field.",
                             "type": "string"
@@ -71631,6 +72187,11 @@
                         {
                           "const": "estimate_accuracy",
                           "description": "How closed tasks' logged time compared with their estimates.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "workload",
+                          "description": "This week's planned work against its capacity.",
                           "type": "string"
                         },
                         {
@@ -74527,6 +75088,11 @@
                           "type": "string"
                         },
                         {
+                          "const": "workload",
+                          "description": "This week's planned work against its capacity.",
+                          "type": "string"
+                        },
+                        {
                           "const": "tasks_by_field",
                           "description": "Open tasks counted by a field: status, priority, type, label or a\ncustom select or yes/no field.",
                           "type": "string"
@@ -74711,6 +75277,467 @@
                     "kind",
                     "width",
                     "settings"
+                  ],
+                  "type": "object"
+                },
+                "workload": {
+                  "additionalProperties": false,
+                  "description": "`workload`: this week.",
+                  "properties": {
+                    "capacity_hours": {
+                      "description": "The capacity over all the weeks, in hours.",
+                      "type": "number"
+                    },
+                    "csv": {
+                      "description": "One line per week as CSV text, when asked for.",
+                      "type": "string"
+                    },
+                    "days_per_week": {
+                      "description": "Working days in a week, from the workspace settings.",
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "from": {
+                      "description": "The first day of the first week.",
+                      "type": "string"
+                    },
+                    "group_by": {
+                      "description": "How the weeks' work is split.",
+                      "oneOf": [
+                        {
+                          "const": "none",
+                          "description": "Not split.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "project",
+                          "description": "By project.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "label",
+                          "description": "By label; a task with several labels splits its work evenly\nbetween them.",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "groups": {
+                      "description": "The groups with work in the weeks, the most hours first; tasks\nwithout a label last.",
+                      "items": {
+                        "additionalProperties": false,
+                        "description": "A group of the report: a project or a label.",
+                        "properties": {
+                          "hours": {
+                            "description": "Its hours over all the weeks (two decimals).",
+                            "type": "number"
+                          },
+                          "hue": {
+                            "description": "Its colour.",
+                            "oneOf": [
+                              {
+                                "const": "red",
+                                "description": "Red.",
+                                "type": "string"
+                              },
+                              {
+                                "const": "orange",
+                                "description": "Orange.",
+                                "type": "string"
+                              },
+                              {
+                                "const": "yellow",
+                                "description": "Yellow.",
+                                "type": "string"
+                              },
+                              {
+                                "const": "green",
+                                "description": "Green.",
+                                "type": "string"
+                              },
+                              {
+                                "const": "teal",
+                                "description": "Teal.",
+                                "type": "string"
+                              },
+                              {
+                                "const": "blue",
+                                "description": "Blue.",
+                                "type": "string"
+                              },
+                              {
+                                "const": "purple",
+                                "description": "Purple.",
+                                "type": "string"
+                              },
+                              {
+                                "const": "pink",
+                                "description": "Pink.",
+                                "type": "string"
+                              },
+                              {
+                                "const": "grey",
+                                "description": "Grey.",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "key": {
+                            "description": "A project's key or a label's folded name; empty for tasks without a\nlabel.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The name to show; empty like `key`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name",
+                          "hours"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "hours_per_day": {
+                      "description": "Working hours in a day, from the workspace settings.",
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "over_weeks": {
+                      "description": "How many weeks are over capacity.",
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "overdue": {
+                      "additionalProperties": false,
+                      "description": "Open tasks with remaining work due before today.",
+                      "properties": {
+                        "count": {
+                          "description": "How many.",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "hours": {
+                          "description": "Their remaining work, in hours (two decimals).",
+                          "type": "number"
+                        },
+                        "tasks": {
+                          "description": "The first 200, the most work first.",
+                          "items": {
+                            "additionalProperties": false,
+                            "description": "One open task's part in a week, or outside the weeks.",
+                            "properties": {
+                              "due_date": {
+                                "description": "Its due date.",
+                                "type": "string"
+                              },
+                              "hours": {
+                                "description": "The part of it planned in this week, in hours (two decimals); the\nsame as `remaining_hours` outside the weeks.",
+                                "type": "number"
+                              },
+                              "key": {
+                                "description": "The task's key.",
+                                "type": "string"
+                              },
+                              "project": {
+                                "description": "Its project's key.",
+                                "type": "string"
+                              },
+                              "remaining_hours": {
+                                "description": "Its remaining work, in hours (two decimals).",
+                                "type": "number"
+                              },
+                              "start_date": {
+                                "description": "Its start date.",
+                                "type": "string"
+                              },
+                              "title": {
+                                "description": "Its title.",
+                                "type": "string"
+                              },
+                              "version": {
+                                "description": "The task's version, for `expected_version` when moving its dates.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "title",
+                              "project",
+                              "remaining_hours",
+                              "hours",
+                              "version"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "hours",
+                        "tasks"
+                      ],
+                      "type": "object"
+                    },
+                    "planned_hours": {
+                      "description": "The work planned over all the weeks, in hours.",
+                      "type": "number"
+                    },
+                    "to": {
+                      "description": "The last day of the last week.",
+                      "type": "string"
+                    },
+                    "today": {
+                      "description": "Today, in the personal time zone: no work is planned before it.",
+                      "type": "string"
+                    },
+                    "unscheduled": {
+                      "additionalProperties": false,
+                      "description": "Open tasks with remaining work and no dates.",
+                      "properties": {
+                        "count": {
+                          "description": "How many.",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "hours": {
+                          "description": "Their remaining work, in hours (two decimals).",
+                          "type": "number"
+                        },
+                        "tasks": {
+                          "description": "The first 200, the most work first.",
+                          "items": {
+                            "additionalProperties": false,
+                            "description": "One open task's part in a week, or outside the weeks.",
+                            "properties": {
+                              "due_date": {
+                                "description": "Its due date.",
+                                "type": "string"
+                              },
+                              "hours": {
+                                "description": "The part of it planned in this week, in hours (two decimals); the\nsame as `remaining_hours` outside the weeks.",
+                                "type": "number"
+                              },
+                              "key": {
+                                "description": "The task's key.",
+                                "type": "string"
+                              },
+                              "project": {
+                                "description": "Its project's key.",
+                                "type": "string"
+                              },
+                              "remaining_hours": {
+                                "description": "Its remaining work, in hours (two decimals).",
+                                "type": "number"
+                              },
+                              "start_date": {
+                                "description": "Its start date.",
+                                "type": "string"
+                              },
+                              "title": {
+                                "description": "Its title.",
+                                "type": "string"
+                              },
+                              "version": {
+                                "description": "The task's version, for `expected_version` when moving its dates.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "title",
+                              "project",
+                              "remaining_hours",
+                              "hours",
+                              "version"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "hours",
+                        "tasks"
+                      ],
+                      "type": "object"
+                    },
+                    "week_start": {
+                      "description": "The first day of the weeks: as asked, else from the workspace\nsettings.",
+                      "oneOf": [
+                        {
+                          "const": "monday",
+                          "description": "Monday.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "saturday",
+                          "description": "Saturday.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "sunday",
+                          "description": "Sunday.",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "weeks": {
+                      "description": "The weeks, in order.",
+                      "items": {
+                        "additionalProperties": false,
+                        "description": "One week.",
+                        "properties": {
+                          "capacity_hours": {
+                            "description": "Their working hours.",
+                            "type": "number"
+                          },
+                          "end": {
+                            "description": "Its last day.",
+                            "type": "string"
+                          },
+                          "over": {
+                            "description": "Whether the planned work is more than the capacity.",
+                            "type": "boolean"
+                          },
+                          "over_hours": {
+                            "description": "The planned work beyond the capacity, in hours; 0 when it fits.",
+                            "type": "number"
+                          },
+                          "planned_hours": {
+                            "description": "The work planned in it, in hours (two decimals).",
+                            "type": "number"
+                          },
+                          "segments": {
+                            "description": "The planned work by group, in the order of the report's `groups`;\nonly groups with work in the week; empty without `group_by`.",
+                            "items": {
+                              "additionalProperties": false,
+                              "description": "One group's part of a week's work.",
+                              "properties": {
+                                "hours": {
+                                  "description": "Its hours in the week (two decimals).",
+                                  "type": "number"
+                                },
+                                "key": {
+                                  "description": "The group's key, as in the report's `groups`.",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "hours"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "start": {
+                            "description": "Its first day.",
+                            "type": "string"
+                          },
+                          "task_count": {
+                            "description": "How many tasks have work in it.",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "tasks": {
+                            "description": "Those tasks, the most hours first; the first 200.",
+                            "items": {
+                              "additionalProperties": false,
+                              "description": "One open task's part in a week, or outside the weeks.",
+                              "properties": {
+                                "due_date": {
+                                  "description": "Its due date.",
+                                  "type": "string"
+                                },
+                                "hours": {
+                                  "description": "The part of it planned in this week, in hours (two decimals); the\nsame as `remaining_hours` outside the weeks.",
+                                  "type": "number"
+                                },
+                                "key": {
+                                  "description": "The task's key.",
+                                  "type": "string"
+                                },
+                                "project": {
+                                  "description": "Its project's key.",
+                                  "type": "string"
+                                },
+                                "remaining_hours": {
+                                  "description": "Its remaining work, in hours (two decimals).",
+                                  "type": "number"
+                                },
+                                "start_date": {
+                                  "description": "Its start date.",
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "description": "Its title.",
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "description": "The task's version, for `expected_version` when moving its dates.",
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "title",
+                                "project",
+                                "remaining_hours",
+                                "hours",
+                                "version"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "working_days": {
+                            "description": "Its working days from today on.",
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "start",
+                          "end",
+                          "working_days",
+                          "capacity_hours",
+                          "planned_hours",
+                          "over",
+                          "over_hours",
+                          "segments",
+                          "task_count",
+                          "tasks"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "without_estimate": {
+                      "description": "Open tasks with dates in the weeks but no estimate, left out.",
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "today",
+                    "hours_per_day",
+                    "days_per_week",
+                    "week_start",
+                    "group_by",
+                    "groups",
+                    "weeks",
+                    "planned_hours",
+                    "capacity_hours",
+                    "over_weeks",
+                    "unscheduled",
+                    "overdue",
+                    "without_estimate"
                   ],
                   "type": "object"
                 }
@@ -77460,6 +78487,11 @@
                     "type": "string"
                   },
                   {
+                    "const": "workload",
+                    "description": "This week's planned work against its capacity.",
+                    "type": "string"
+                  },
+                  {
                     "const": "tasks_by_field",
                     "description": "Open tasks counted by a field: status, priority, type, label or a\ncustom select or yes/no field.",
                     "type": "string"
@@ -77646,6 +78678,467 @@
               "settings"
             ],
             "type": "object"
+          },
+          "workload": {
+            "additionalProperties": false,
+            "description": "`workload`: this week.",
+            "properties": {
+              "capacity_hours": {
+                "description": "The capacity over all the weeks, in hours.",
+                "type": "number"
+              },
+              "csv": {
+                "description": "One line per week as CSV text, when asked for.",
+                "type": "string"
+              },
+              "days_per_week": {
+                "description": "Working days in a week, from the workspace settings.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "from": {
+                "description": "The first day of the first week.",
+                "type": "string"
+              },
+              "group_by": {
+                "description": "How the weeks' work is split.",
+                "oneOf": [
+                  {
+                    "const": "none",
+                    "description": "Not split.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "project",
+                    "description": "By project.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "label",
+                    "description": "By label; a task with several labels splits its work evenly\nbetween them.",
+                    "type": "string"
+                  }
+                ]
+              },
+              "groups": {
+                "description": "The groups with work in the weeks, the most hours first; tasks\nwithout a label last.",
+                "items": {
+                  "additionalProperties": false,
+                  "description": "A group of the report: a project or a label.",
+                  "properties": {
+                    "hours": {
+                      "description": "Its hours over all the weeks (two decimals).",
+                      "type": "number"
+                    },
+                    "hue": {
+                      "description": "Its colour.",
+                      "oneOf": [
+                        {
+                          "const": "red",
+                          "description": "Red.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "orange",
+                          "description": "Orange.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "yellow",
+                          "description": "Yellow.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "green",
+                          "description": "Green.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "teal",
+                          "description": "Teal.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "blue",
+                          "description": "Blue.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "purple",
+                          "description": "Purple.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "pink",
+                          "description": "Pink.",
+                          "type": "string"
+                        },
+                        {
+                          "const": "grey",
+                          "description": "Grey.",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "key": {
+                      "description": "A project's key or a label's folded name; empty for tasks without a\nlabel.",
+                      "type": "string"
+                    },
+                    "name": {
+                      "description": "The name to show; empty like `key`.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "hours"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "hours_per_day": {
+                "description": "Working hours in a day, from the workspace settings.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "over_weeks": {
+                "description": "How many weeks are over capacity.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "overdue": {
+                "additionalProperties": false,
+                "description": "Open tasks with remaining work due before today.",
+                "properties": {
+                  "count": {
+                    "description": "How many.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "hours": {
+                    "description": "Their remaining work, in hours (two decimals).",
+                    "type": "number"
+                  },
+                  "tasks": {
+                    "description": "The first 200, the most work first.",
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One open task's part in a week, or outside the weeks.",
+                      "properties": {
+                        "due_date": {
+                          "description": "Its due date.",
+                          "type": "string"
+                        },
+                        "hours": {
+                          "description": "The part of it planned in this week, in hours (two decimals); the\nsame as `remaining_hours` outside the weeks.",
+                          "type": "number"
+                        },
+                        "key": {
+                          "description": "The task's key.",
+                          "type": "string"
+                        },
+                        "project": {
+                          "description": "Its project's key.",
+                          "type": "string"
+                        },
+                        "remaining_hours": {
+                          "description": "Its remaining work, in hours (two decimals).",
+                          "type": "number"
+                        },
+                        "start_date": {
+                          "description": "Its start date.",
+                          "type": "string"
+                        },
+                        "title": {
+                          "description": "Its title.",
+                          "type": "string"
+                        },
+                        "version": {
+                          "description": "The task's version, for `expected_version` when moving its dates.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "title",
+                        "project",
+                        "remaining_hours",
+                        "hours",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "count",
+                  "hours",
+                  "tasks"
+                ],
+                "type": "object"
+              },
+              "planned_hours": {
+                "description": "The work planned over all the weeks, in hours.",
+                "type": "number"
+              },
+              "to": {
+                "description": "The last day of the last week.",
+                "type": "string"
+              },
+              "today": {
+                "description": "Today, in the personal time zone: no work is planned before it.",
+                "type": "string"
+              },
+              "unscheduled": {
+                "additionalProperties": false,
+                "description": "Open tasks with remaining work and no dates.",
+                "properties": {
+                  "count": {
+                    "description": "How many.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "hours": {
+                    "description": "Their remaining work, in hours (two decimals).",
+                    "type": "number"
+                  },
+                  "tasks": {
+                    "description": "The first 200, the most work first.",
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One open task's part in a week, or outside the weeks.",
+                      "properties": {
+                        "due_date": {
+                          "description": "Its due date.",
+                          "type": "string"
+                        },
+                        "hours": {
+                          "description": "The part of it planned in this week, in hours (two decimals); the\nsame as `remaining_hours` outside the weeks.",
+                          "type": "number"
+                        },
+                        "key": {
+                          "description": "The task's key.",
+                          "type": "string"
+                        },
+                        "project": {
+                          "description": "Its project's key.",
+                          "type": "string"
+                        },
+                        "remaining_hours": {
+                          "description": "Its remaining work, in hours (two decimals).",
+                          "type": "number"
+                        },
+                        "start_date": {
+                          "description": "Its start date.",
+                          "type": "string"
+                        },
+                        "title": {
+                          "description": "Its title.",
+                          "type": "string"
+                        },
+                        "version": {
+                          "description": "The task's version, for `expected_version` when moving its dates.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "title",
+                        "project",
+                        "remaining_hours",
+                        "hours",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "count",
+                  "hours",
+                  "tasks"
+                ],
+                "type": "object"
+              },
+              "week_start": {
+                "description": "The first day of the weeks: as asked, else from the workspace\nsettings.",
+                "oneOf": [
+                  {
+                    "const": "monday",
+                    "description": "Monday.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "saturday",
+                    "description": "Saturday.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "sunday",
+                    "description": "Sunday.",
+                    "type": "string"
+                  }
+                ]
+              },
+              "weeks": {
+                "description": "The weeks, in order.",
+                "items": {
+                  "additionalProperties": false,
+                  "description": "One week.",
+                  "properties": {
+                    "capacity_hours": {
+                      "description": "Their working hours.",
+                      "type": "number"
+                    },
+                    "end": {
+                      "description": "Its last day.",
+                      "type": "string"
+                    },
+                    "over": {
+                      "description": "Whether the planned work is more than the capacity.",
+                      "type": "boolean"
+                    },
+                    "over_hours": {
+                      "description": "The planned work beyond the capacity, in hours; 0 when it fits.",
+                      "type": "number"
+                    },
+                    "planned_hours": {
+                      "description": "The work planned in it, in hours (two decimals).",
+                      "type": "number"
+                    },
+                    "segments": {
+                      "description": "The planned work by group, in the order of the report's `groups`;\nonly groups with work in the week; empty without `group_by`.",
+                      "items": {
+                        "additionalProperties": false,
+                        "description": "One group's part of a week's work.",
+                        "properties": {
+                          "hours": {
+                            "description": "Its hours in the week (two decimals).",
+                            "type": "number"
+                          },
+                          "key": {
+                            "description": "The group's key, as in the report's `groups`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "hours"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "start": {
+                      "description": "Its first day.",
+                      "type": "string"
+                    },
+                    "task_count": {
+                      "description": "How many tasks have work in it.",
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "tasks": {
+                      "description": "Those tasks, the most hours first; the first 200.",
+                      "items": {
+                        "additionalProperties": false,
+                        "description": "One open task's part in a week, or outside the weeks.",
+                        "properties": {
+                          "due_date": {
+                            "description": "Its due date.",
+                            "type": "string"
+                          },
+                          "hours": {
+                            "description": "The part of it planned in this week, in hours (two decimals); the\nsame as `remaining_hours` outside the weeks.",
+                            "type": "number"
+                          },
+                          "key": {
+                            "description": "The task's key.",
+                            "type": "string"
+                          },
+                          "project": {
+                            "description": "Its project's key.",
+                            "type": "string"
+                          },
+                          "remaining_hours": {
+                            "description": "Its remaining work, in hours (two decimals).",
+                            "type": "number"
+                          },
+                          "start_date": {
+                            "description": "Its start date.",
+                            "type": "string"
+                          },
+                          "title": {
+                            "description": "Its title.",
+                            "type": "string"
+                          },
+                          "version": {
+                            "description": "The task's version, for `expected_version` when moving its dates.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "title",
+                          "project",
+                          "remaining_hours",
+                          "hours",
+                          "version"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "working_days": {
+                      "description": "Its working days from today on.",
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "start",
+                    "end",
+                    "working_days",
+                    "capacity_hours",
+                    "planned_hours",
+                    "over",
+                    "over_hours",
+                    "segments",
+                    "task_count",
+                    "tasks"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "without_estimate": {
+                "description": "Open tasks with dates in the weeks but no estimate, left out.",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "today",
+              "hours_per_day",
+              "days_per_week",
+              "week_start",
+              "group_by",
+              "groups",
+              "weeks",
+              "planned_hours",
+              "capacity_hours",
+              "over_weeks",
+              "unscheduled",
+              "overdue",
+              "without_estimate"
+            ],
+            "type": "object"
           }
         },
         "required": [
@@ -77668,7 +79161,7 @@
       "covers": [
         "dashboard.create"
       ],
-      "description": "Makes a dashboard for the whole workspace or pinned to a `project`, with `starter: true` for the starter widgets and/or `widgets`, each {`kind`, `title`, `width`, `settings`}. Kinds: query_count, query_list, tasks_by_field (`field`: status, priority, type, label or cf.<name>), due_soon, overdue, created_closed, cumulative_flow, cycle_time, time_report, burndown, version_progress, burnup (`version`, else the active sprint), velocity, estimate_accuracy, activity, automation_failures, note (`text` in Markdown). Settings: `query`, `project`, `field`, `limit`, `days`, `bucket`, `group_by`, `actor_kind`, `text`, `measure`, `version`; each kind takes only its own. Only make dashboards the person asked for. Example: create_dashboard {\"name\": \"Bugs\", \"project\": \"TM\", \"widgets\": [{\"kind\": \"query_count\", \"title\": \"Open bugs\", \"settings\": {\"query\": \"is:open label:bug\"}}]}",
+      "description": "Makes a dashboard for the whole workspace or pinned to a `project`, with `starter: true` for the starter widgets and/or `widgets`, each {`kind`, `title`, `width`, `settings`}. Kinds: query_count, query_list, tasks_by_field (`field`: status, priority, type, label or cf.<name>), due_soon, overdue, created_closed, cumulative_flow, cycle_time, time_report, burndown, version_progress, burnup (`version`, else the active sprint), velocity, estimate_accuracy, workload (this week's planned work against capacity), activity, automation_failures, note (`text` in Markdown). Settings: `query`, `project`, `field`, `limit`, `days`, `bucket`, `group_by`, `actor_kind`, `text`, `measure`, `version`; each kind takes only its own. Only make dashboards the person asked for. Example: create_dashboard {\"name\": \"Bugs\", \"project\": \"TM\", \"widgets\": [{\"kind\": \"query_count\", \"title\": \"Open bugs\", \"settings\": {\"query\": \"is:open label:bug\"}}]}",
       "inputSchema": {
         "additionalProperties": false,
         "description": "A new dashboard.",
@@ -77751,6 +79244,11 @@
                     {
                       "const": "estimate_accuracy",
                       "description": "How closed tasks' logged time compared with their estimates.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "workload",
+                      "description": "This week's planned work against its capacity.",
                       "type": "string"
                     },
                     {
@@ -78089,6 +79587,11 @@
                           "type": "string"
                         },
                         {
+                          "const": "workload",
+                          "description": "This week's planned work against its capacity.",
+                          "type": "string"
+                        },
+                        {
                           "const": "tasks_by_field",
                           "description": "Open tasks counted by a field: status, priority, type, label or a\ncustom select or yes/no field.",
                           "type": "string"
@@ -78362,6 +79865,11 @@
                   {
                     "const": "estimate_accuracy",
                     "description": "How closed tasks' logged time compared with their estimates.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "workload",
+                    "description": "This week's planned work against its capacity.",
                     "type": "string"
                   },
                   {
@@ -78765,6 +80273,11 @@
                           "type": "string"
                         },
                         {
+                          "const": "workload",
+                          "description": "This week's planned work against its capacity.",
+                          "type": "string"
+                        },
+                        {
                           "const": "tasks_by_field",
                           "description": "Open tasks counted by a field: status, priority, type, label or a\ncustom select or yes/no field.",
                           "type": "string"
@@ -79038,6 +80551,11 @@
                   {
                     "const": "estimate_accuracy",
                     "description": "How closed tasks' logged time compared with their estimates.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "workload",
+                    "description": "This week's planned work against its capacity.",
                     "type": "string"
                   },
                   {
@@ -79410,6 +80928,11 @@
                           "type": "string"
                         },
                         {
+                          "const": "workload",
+                          "description": "This week's planned work against its capacity.",
+                          "type": "string"
+                        },
+                        {
                           "const": "tasks_by_field",
                           "description": "Open tasks counted by a field: status, priority, type, label or a\ncustom select or yes/no field.",
                           "type": "string"
@@ -79683,6 +81206,11 @@
                   {
                     "const": "estimate_accuracy",
                     "description": "How closed tasks' logged time compared with their estimates.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "workload",
+                    "description": "This week's planned work against its capacity.",
                     "type": "string"
                   },
                   {
@@ -79972,6 +81500,11 @@
                   {
                     "const": "estimate_accuracy",
                     "description": "How closed tasks' logged time compared with their estimates.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "workload",
+                    "description": "This week's planned work against its capacity.",
                     "type": "string"
                   },
                   {
@@ -80309,6 +81842,11 @@
                           "type": "string"
                         },
                         {
+                          "const": "workload",
+                          "description": "This week's planned work against its capacity.",
+                          "type": "string"
+                        },
+                        {
                           "const": "tasks_by_field",
                           "description": "Open tasks counted by a field: status, priority, type, label or a\ncustom select or yes/no field.",
                           "type": "string"
@@ -80582,6 +82120,11 @@
                   {
                     "const": "estimate_accuracy",
                     "description": "How closed tasks' logged time compared with their estimates.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "workload",
+                    "description": "This week's planned work against its capacity.",
                     "type": "string"
                   },
                   {
@@ -81175,6 +82718,11 @@
                           "type": "string"
                         },
                         {
+                          "const": "workload",
+                          "description": "This week's planned work against its capacity.",
+                          "type": "string"
+                        },
+                        {
                           "const": "tasks_by_field",
                           "description": "Open tasks counted by a field: status, priority, type, label or a\ncustom select or yes/no field.",
                           "type": "string"
@@ -81448,6 +82996,11 @@
                   {
                     "const": "estimate_accuracy",
                     "description": "How closed tasks' logged time compared with their estimates.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "workload",
+                    "description": "This week's planned work against its capacity.",
                     "type": "string"
                   },
                   {
@@ -81825,6 +83378,11 @@
                           "type": "string"
                         },
                         {
+                          "const": "workload",
+                          "description": "This week's planned work against its capacity.",
+                          "type": "string"
+                        },
+                        {
                           "const": "tasks_by_field",
                           "description": "Open tasks counted by a field: status, priority, type, label or a\ncustom select or yes/no field.",
                           "type": "string"
@@ -82098,6 +83656,11 @@
                   {
                     "const": "estimate_accuracy",
                     "description": "How closed tasks' logged time compared with their estimates.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "workload",
+                    "description": "This week's planned work against its capacity.",
                     "type": "string"
                   },
                   {

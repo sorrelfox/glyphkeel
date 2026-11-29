@@ -133,6 +133,7 @@ import { assignLanes } from "./swimlanes";
 import { addSprintTasks, completeSprint, createSprint, deleteSprint, find as findSprint, getSprint, listSprints, refOf, removeSprintTasks, sprintBurndown, sprintForTask, sprintRef, startSprint, updateSprint, type SprintHost } from "./sprints";
 import { createVersion, deleteVersion, find as findVersion, getVersion, listVersions, updateVersion, versionForTask, versionRef, visibleVersions, type VersionHost } from "./versions";
 import { burnupReport, estimatesReport, velocityReport, type PlanningHost } from "./planning";
+import { workloadReport, type WorkloadHost } from "./workload";
 import { createView, deleteView, listViews, matchingKeys, parseQuery, queryError, renameInQuery, searchTasks, updateView, type GroupInfo, type QueryNames, type TaskHistory } from "./query";
 import { createdClosed, cumulativeFlow, cycleTime, defaultFrom, flowPeriods, type FlowEvent, type FlowInput, type FlowStatus, type FlowTask } from "./reports";
 import { addDays, csvOf, localDay, MAX_ENTRY_MINUTES, momentOf, reminderAt, reminderOut, sortDue, timeEntryOut, timerElapsedMs, timerOut, unitsOf, weekStart, workDay } from "./time";
@@ -3215,6 +3216,24 @@ export class FakeWorkspace {
     fail: (code, message, path, messageId) => fail(code, message, { details: { path, ...(messageId === undefined ? {} : { message_id: messageId }) } }),
   };
 
+  /** What the workload report needs of this workspace. */
+  private readonly workloadHost: WorkloadHost = {
+    project: (ref) => this.project(ref),
+    subtree: (project) => [project, ...this.descendants(project)],
+    tasks: () => this.state.tasks,
+    open: (task) => {
+      const category = this.statusIn(this.projectOf(task), task.statusId).category;
+      return category === "todo" || category === "in_progress";
+    },
+    keyOf: (task) => this.keyOf(task),
+    projectOf: (task) => this.projectOf(task),
+    labels: (task) => this.labelRefs(task),
+    matching: (query) => this.planningHost.matching(query),
+    settings: () => this.settingsNow(),
+    today: () => localDay(this.today()),
+    fail: (code, message, path, messageId) => fail(code, message, { details: { path, ...(messageId === undefined ? {} : { message_id: messageId }) } }),
+  };
+
   /** What the versions need of this workspace. */
   private readonly versionHost: VersionHost = {
     versions: () => (this.state.versions ??= []),
@@ -4950,17 +4969,18 @@ export class FakeWorkspace {
       this.movePage(page, parent, { before, after, at: at ?? (parent !== page.parentId && !placed ? "bottom" : undefined) });
       return { output: { page: this.wikiOut(page) }, changes: [{ entity: "wiki_page", id: page.id, fields: ["parent", "rank"], project: project.key }] };
     },
-    "wiki.export": ({ page: ref, project: projectRef, subpages, path, format }) => {
+    "wiki.export": ({ page: ref, project: projectRef, subpages, path, format, encrypt }) => {
       // The sample workspace writes nothing: it says what an export would hold.
+      const sealed = encrypt === true ? { encrypted: true } : {};
       if (ref === null || ref === undefined) {
         const project = this.project(projectRef ?? "");
         const pages = (this.state.wiki ?? []).filter((page) => page.projectId === project.id);
-        return { path: `exports/${path ?? `${project.key.toLowerCase()}-wiki.zip`}`, format: format ?? "zip", pages: pages.length, attachments: 0, size: pages.reduce((sum, one) => sum + one.body.length, 0) };
+        return { path: `exports/${path ?? `${project.key.toLowerCase()}-wiki.zip`}`, format: format ?? "zip", pages: pages.length, attachments: 0, size: pages.reduce((sum, one) => sum + one.body.length, 0), ...sealed };
       }
       const page = this.wikiPage(ref, projectRef);
       const pages = subpages === true ? subtree(this.state.wiki ?? [], page) : [page];
       const name = path ?? `${page.slug}.zip`;
-      return { path: `exports/${name}`, format: format ?? "zip", pages: pages.length, attachments: 0, size: pages.reduce((sum, one) => sum + one.body.length, 0) };
+      return { path: `exports/${name}`, format: format ?? "zip", pages: pages.length, attachments: 0, size: pages.reduce((sum, one) => sum + one.body.length, 0), ...sealed };
     },
     "transfer.import_csv": (input) => {
       const project = this.writable(input.project);
@@ -6269,6 +6289,7 @@ export class FakeWorkspace {
     "report.velocity": (input) => velocityReport(this.planningHost, input),
     "report.burnup": (input) => burnupReport(this.planningHost, input),
     "report.estimates": (input) => estimatesReport(this.planningHost, input),
+    "report.workload": (input) => workloadReport(this.workloadHost, input),
     "report.cycle_time": (input) => {
       const { tasks, statuses, range } = this.flowScope(input);
       return cycleTime(tasks, statuses, range, this.state.settings.week_start, input.tasks === true, input.csv === true);

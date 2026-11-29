@@ -136,3 +136,46 @@ glyphkeel report estimates --project TM --group-by type
 
 Agents have the same through MCP: `get_velocity`, `get_burnup` and
 `get_estimate_accuracy`.
+
+## Workload
+
+The **Workload** tab of **Reports** shows, week by week, whether the planned
+work fits. Each week's bar is the estimated work still to do on open tasks
+planned in it; a line marks the week's **capacity**, the working hours there
+are: **Hours per day** on each working day (**Days per week**, from Monday),
+both from the workspace settings. A week with more work than capacity says
+**Over by** so many hours and is drawn with a hatched part above the line.
+
+How a task's work is planned:
+
+- The work still to do is the estimate less the time logged on it, never less
+  than nothing.
+- Work is planned only from today on. The current week's capacity counts the
+  working days left in it, today included; past weeks have none.
+- With a start and a due date, the work is spread evenly over the working
+  days between them; a 16-hour task from Friday to Monday puts 8 hours on
+  each, none on the weekend.
+- With only a due date, the work goes on the days just before it: the due day
+  first, then backwards, a full working day at a time. What doesn't fit
+  between today and the due day goes on the first of those days.
+- With only a start date, the same, forwards from the start.
+- A task whose subtasks have estimates of their own counts only through
+  them: its own estimate and the time logged on it are left out, so the work
+  isn't counted twice. A task whose subtasks have no estimates counts as any
+  other.
+- Tasks with work but no dates are listed as **Unscheduled**, and tasks due
+  before today as **Overdue**, under the weeks. Dated tasks without an
+  estimate are counted.
+
+Group the weeks **By project** or **By label** to see each bar in stacked
+parts; a task with two labels gives half its hours to each. Choose a week to
+list its tasks with their hours in that week, and **Move dates** on a task to
+change its start and due dates there. **Show as a table** shows the same
+figures, and **Export as CSV** saves them. The Gantt chart can show the same
+weeks as a strip under its timeline: **Workload** in its toolbar.
+
+```sh
+glyphkeel report workload --weeks 8 --project TM --group-by label
+```
+
+Agents read it through MCP with `get_workload`.

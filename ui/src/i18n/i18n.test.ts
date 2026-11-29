@@ -30,14 +30,15 @@ describe("messages", () => {
     expect(missing).toEqual([]);
   });
 
-  it("are the same in every language as in English, without duplicates", () => {
+  // A message a translation lacks shows in English, and new English text
+  // comes before its translations: `cargo xtask check-text` lists those.
+  it("are only English's in every language, without duplicates", () => {
     const ids = (sources: readonly string[]) => sources.flatMap((source) => [...new FluentResource(source).body].map((entry) => entry.id));
     const english = ids(MESSAGES.en ?? []);
     expect(english.length).toBeGreaterThan(500);
     expect(english.filter((id, index) => english.indexOf(id) !== index)).toEqual([]);
     for (const [language, sources] of Object.entries(MESSAGES)) {
       const theirs = new Set(ids(sources));
-      expect(english.filter((id) => !theirs.has(id)), `missing in ${language}`).toEqual([]);
       expect([...theirs].filter((id) => !english.includes(id)), `only in ${language}`).toEqual([]);
     }
   });
@@ -69,6 +70,75 @@ describe("messages", () => {
   it("fall back to English for languages without messages", () => {
     expect(messageLanguage("de-DE")).toBe("en");
     expect(messageLanguage("en-GB")).toBe("en");
+  });
+
+  it("are loaded from every file of every language, with the files English has", () => {
+    const files = import.meta.glob<string>("./*/*.ftl", { query: "?raw", import: "default", eager: true });
+    const english = Object.keys(files)
+      .filter((path) => path.startsWith("./en/"))
+      .map((path) => path.slice("./en/".length));
+    for (const language of Object.keys(MESSAGES).filter((tag) => tag !== "en")) {
+      const theirs = Object.keys(files).filter((path) => path.startsWith(`./${language}/`));
+      expect(theirs.map((path) => path.slice(language.length + 3)).sort(), language).toEqual([...english].sort());
+      const loaded = MESSAGES[language] ?? [];
+      expect(theirs.filter((path) => !loaded.includes(files[path] ?? "")), language).toEqual([]);
+    }
+  });
+
+  it("have the placeables English has, in every language", () => {
+    const placeables = (sources: readonly string[]) =>
+      new Map(
+        sources.flatMap((source) =>
+          source
+            .split(/\n(?=[a-z])/)
+            .map((entry) => [entry.split(" =")[0]?.trim() ?? "", [...new Set(entry.match(/\$[a-zA-Z_][\w-]*/g) ?? [])].sort().join()] as const),
+        ),
+      );
+    const english = placeables(MESSAGES.en ?? []);
+    for (const [language, sources] of Object.entries(MESSAGES)) {
+      const differ = [...placeables(sources)].filter(([id, names]) => english.has(id) && english.get(id) !== names).map(([id]) => id);
+      expect(differ, language).toEqual([]);
+    }
+  });
+
+  it("render in Russian with Russian plurals", () => {
+    const bundle = createBundle("ru");
+    const tasks = (count: number) => {
+      const message = bundle.getMessage("status-tasks");
+      return message?.value ? bundle.formatPattern(message.value, { count }) : "";
+    };
+    expect([0, 1, 2, 5, 21, 22, 25].map(tasks).map((text) => text.replace(/[\u2068\u2069]/g, ""))).toEqual([
+      "Нет задач",
+      "Одна задача",
+      "2 задачи",
+      "5 задач",
+      "21 задача",
+      "22 задачи",
+      "25 задач",
+    ]);
+    expect(messageLanguage("ru-RU")).toBe("ru");
+  });
+
+  it("render every Russian message with numbers as arguments, without errors", () => {
+    const bundle = createBundle("ru");
+    const problems: string[] = [];
+    // Every variable any message names, as a number: a message that names
+    // another gets that one's variables too.
+    const names = [...new Set((MESSAGES.ru ?? []).flatMap((source) => source.match(/\$[a-zA-Z_][\w-]*/g) ?? []))];
+    for (const source of MESSAGES.ru ?? []) {
+      for (const entry of new FluentResource(source).body) {
+        const message = bundle.getMessage(entry.id);
+        if (!message?.value) {
+          continue;
+        }
+        for (const n of [0, 1, 2, 5, 21]) {
+          const errors: Error[] = [];
+          bundle.formatPattern(message.value, Object.fromEntries(names.map((name) => [name.slice(1), n])), errors);
+          problems.push(...errors.map((e) => `${entry.id}: ${e.message}`));
+        }
+      }
+    }
+    expect(problems).toEqual([]);
   });
 });
 

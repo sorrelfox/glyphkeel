@@ -203,6 +203,8 @@ transfer-encrypted-damaged = The encrypted export { $path } is damaged or was ch
 transfer-encrypt-plain-workspace = Only an encrypted workspace can encrypt an export.
 transfer-encrypt-folder = An encrypted export is one .zip file, not a folder.
 transfer-encrypt-folder-hint = Choose a .zip file, or turn encryption off for this export.
+transfer-file-write-failed = { $path } could not be written: { $error }
+transfer-file-exists = { $path } exists already. Choose another name for the encrypted export.
 transfer-bad-path = The archive's entry "{ $path }" has an unsafe path.
 transfer-link = The archive's entry "{ $path }" is a link or a special file.
 transfer-duplicate = The archive holds "{ $path }" twice.
@@ -1413,6 +1415,7 @@ planning-field-unused = A field is named only with the measure "field".
 # $field is the custom field's name.
 planning-field-not-number = Field "{ $field }" doesn't hold numbers; choose a whole-number or decimal field.
 planning-last = Show 1 to { $max } sprints.
+workload-weeks = Show 1 to { $max } weeks.
 burnup-version-or-sprint = Name a version or a sprint, one of the two.
 burnup-sprint-not-started = Sprint "{ $sprint }" hasn't started yet, so it has no burn-up.
 

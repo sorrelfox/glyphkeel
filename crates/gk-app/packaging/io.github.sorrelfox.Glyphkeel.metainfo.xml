@@ -88,6 +88,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.14" date="2026-11-29">
+      <description>
+        <p>Calendar feeds and automatic backups, importers for Trello, Todoist, GitHub issues and Markdown that keep original dates, related tasks, page templates and a Markdown folder mirror for the wiki, and a git workflow with a commit-message hook, start and done, commits shown on tasks and links to Forgejo, Gitea, GitLab and GitHub.</p>
+      </description>
+    </release>
     <release version="0.1.13" date="2026-11-28">
       <description>
         <p>A My work board across all projects, search inside attached files, velocity, burn-up and estimate accuracy reports, the critical path and baselines on the Gantt, everything about a task in one call for agents, and clearer project counts in the sidebar.</p>

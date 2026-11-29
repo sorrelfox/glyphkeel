@@ -9,7 +9,10 @@
 const MESSAGES_FTL: &str = include_str!("../i18n/en/app.ftl");
 
 /// The app's messages, in English and the languages they are translated to.
-const MESSAGES: gk_engine::Messages = gk_engine::Messages::new(MESSAGES_FTL);
+const MESSAGES: gk_engine::Messages = gk_engine::Messages::with_translations(
+    MESSAGES_FTL,
+    &[("ru", include_str!("../i18n/ru/app.ftl"))],
+);
 
 /// Message `id` in the app's language (the one chosen in Preferences, else
 /// the system's; see [`follow_preferences`]) with its placeables filled in:

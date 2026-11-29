@@ -5,6 +5,66 @@ Conventional Commits, and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-11-29
+
+### Features
+
+- **Calendar feeds:** Preferences > Calendar feeds writes a standard
+  .ics file to a folder you choose, so a calendar app can subscribe to
+  your tasks' dates: all-day or start-to-due events, with alarms from
+  reminders, and optionally milestones, versions, sprints and recently
+  closed tasks, or no titles at all. Each feed belongs to the person
+  who made it, and an encrypted workspace asks before writing titles to
+  a plain file.
+- **Automatic backups:** daily or weekly at a chosen time, keeping a
+  chosen number of daily, weekly and monthly copies. A backup missed
+  while the app was closed is made at the next start, each one is
+  checked before it replaces anything, and a failure is reported once.
+  `backup run --scheduled` serves a system timer.
+- **Importers:** Trello board exports, Todoist backups, GitHub issues
+  exported with `gh`, and Markdown checklists or outlines
+  (`import trello`, `import todoist`, `import github`,
+  `import markdown`). Each shows a preview first, stays within size and
+  count limits, and is one change that a single undo takes back.
+  Importing the same GitHub file again updates the tasks it made, and a
+  Markdown import can write the new keys back into the notes, keeping a
+  .bak copy.
+- **Original dates in imports:** imported tasks keep when they were
+  created, entered each status and closed. The activity marks them as
+  imported, and reports and `was:`/`changed:` queries see that history.
+  The CSV importer and its Jira and Redmine presets map date columns
+  too.
+- **Wiki:** a Related tasks panel on each page lists the tasks that
+  link to it, the tasks it mentions and those from its task lists.
+  Page templates stay out of lists and search, fill in the date, title,
+  project and version, and four come built in: meeting notes, decision,
+  runbook and retrospective.
+- **Wiki as Markdown files:** a project's wiki can be mirrored into a
+  folder on this computer, one way or both ways (`wiki mirror`,
+  `wiki sync`). Edits made in the folder merge into their pages,
+  clashes become conflict copies, a deleted file trashes its page only
+  after you confirm, and the mirror never follows symbolic links or
+  touches files it didn't write.
+- **Git workflow:** `git install-hooks` adds a commit-msg hook that puts
+  the task key from the branch into each message; it keeps and runs a
+  hook that was there before and never blocks a commit. `start TASK`
+  makes the branch, sets the status and starts the timer as one change,
+  and `done` and `stop` finish it. Agents get `start_task` and
+  `finish_task`, which never touch your timer.
+- **Commits on tasks:** commits that name a task are read from linked
+  local repositories and shown on the task, with `has:commits` and
+  `commit:<hash>` in queries and an automation trigger. Only the system
+  git is run, locally; nothing is fetched or pushed.
+- **Links to code hosts:** commits, branches, comparisons and pull
+  requests link to Forgejo, Gitea, GitLab and GitHub, built from the
+  address you set for the repository.
+
+### Fixes
+
+- The app's check of the paths an agent may give now treats the
+  sidebar's folder inputs as names, and the calendar feed folder as a
+  chosen path.
+
 ## [0.1.13] - 2026-11-28
 
 ### Features

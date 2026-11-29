@@ -20,7 +20,7 @@ import { useBaselines, useGanttLayout, useSchedule } from "../../data/schedule";
 import { markersOf, useVersions } from "../../data/versions";
 import { type GanttGrouping, type QueryProblem, type ReadOnlyReason, type SavedView, type Schedule, type ScheduleDependency } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
-import { saveExport } from "../../ipc/exportFile";
+import { useSaveExport } from "../safety/SaveExport";
 import { loadGanttShown, saveGanttShown, type GanttShown } from "../../prefs/store";
 import { useScreenActions, useStatus, useTimerTask } from "../../shell/context";
 import { isoDay } from "../board/model";
@@ -30,6 +30,7 @@ import { chartSvg, exportSpan, lightPalette, printSvg, svgToPng } from "./export
 import { DEFAULT_TABLE, Gantt, groupText, headerText, noteOf, useFormats, type GanttHandle, type Movable } from "./Gantt";
 import { BaselineMenu, RemovedPanel } from "./Baselines";
 import { MilestonesButton } from "./Milestones";
+import { GanttWorkloadStrip, GanttWorkloadTable, loadGanttWorkload, saveGanttWorkload, useGanttWorkload } from "../reports/Workload";
 import { GROUPINGS, layoutFrom, layoutUpdate, type Column, type GanttLayout } from "./layout";
 import { datesUpdate, endsLater, undatedQuery, type Dates, type GroupOrder } from "./model";
 import { ZOOMS, chartSpan, weekendDays, type Zoom } from "./scale";
@@ -206,6 +207,16 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
   ]);
 
   const [range, setRange] = useState<{ from: Day; to: Day } | null>(null);
+  // The workload strip under the timeline: the person's own, per project.
+  const [workloadOwn, setWorkloadOwn] = useState<{ project: string | undefined; on: boolean }>({ project: undefined, on: false });
+  const workloadOn = workloadOwn.project === projectId || projectId === undefined ? workloadOwn.on : loadGanttWorkload(projectId);
+  const setWorkloadOn = (on: boolean) => {
+    setWorkloadOwn({ project: projectId, on });
+    if (projectId !== undefined) {
+      saveGanttWorkload(projectId, on);
+    }
+  };
+  const workload = useGanttWorkload(project, range, firstDayOfWeek(locale), workloadOn).data;
   const rangeFormat = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const rangeText = range ? rangeFormat.formatRange(asDate(range.from), asDate(range.to)) : "";
 
@@ -215,6 +226,7 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
   const relate = useCommand("relation.add");
   const unrelate = useCommand("relation.remove");
   const toasts = useToasts();
+  const saveFile = useSaveExport();
   const { undo } = useUndo();
   const full = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -355,7 +367,7 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
     // A file name, without the marks that keep a placeable's direction on screen.
     const file = t("gantt-export-file", { project, date: isoDay(new Date()) }).replace(/[\u2068\u2069]/g, "");
     svgToPng(svg, width, height)
-      .then((bytes) => saveExport(file, bytes, "image/png"))
+      .then((bytes) => saveFile.save(file, bytes, "image/png"))
       .then((saved) => {
         if (saved) {
           toasts.show({ tone: "info", text: t("gantt-exported", { file }) });
@@ -442,6 +454,11 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
         <div className={styles.toolbarItem}>
           <Switch isSelected={critical} onChange={setCritical}>
             {t("gantt-critical-path")}
+          </Switch>
+        </div>
+        <div className={styles.toolbarItem}>
+          <Switch isSelected={workloadOn} onChange={setWorkloadOn}>
+            {t("load-gantt-switch")}
           </Switch>
         </div>
         <div className={styles.toolbarItem}>
@@ -537,10 +554,13 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
             versions={versionMarkers}
             critical={critical}
             baseline={shownBaseline !== undefined && schedule.baseline !== undefined}
+            strip={workloadOn && workload ? { label: t("load-strip"), render: ({ x, dayWidth }) => <GanttWorkloadStrip report={workload} x={x} dayWidth={dayWidth} /> } : undefined}
           />
+          {workloadOn && workload && <GanttWorkloadTable report={workload} />}
         </>
       )}
       {viewCommands.dialog}
+      {saveFile.dialog}
     </div>
   );
 }

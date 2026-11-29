@@ -245,6 +245,12 @@ transfer-encrypt = Encrypt this export
 transfer-encrypt-about = An encrypted export is one .zip file. It opens only in Glyphkeel, with this workspace's passphrase.
 transfer-exported-encrypted = The export is encrypted with this workspace's passphrase.
 transfer-import-encrypted = { $name } is an encrypted export. Enter the passphrase of the workspace it came from.
+# Saving an export the window makes (a list or report as CSV or JSON, a chart as a picture) in an encrypted workspace.
+export-file-title = Save the export
+export-file-encrypt-about = An encrypted file opens only in Glyphkeel, with this workspace's passphrase: in the import dialog, or with "glyphkeel decrypt-export".
+export-file-plain-about = The file is saved unencrypted. Anyone who can read it sees its content.
+export-file-download = Download
+export-file-encrypt-browser = Only the desktop app can encrypt an export. Turn "Encrypt this export" off to download it unencrypted.
 transfer-import-passphrase = Passphrase
 transfer-import-passphrase-wrong = That passphrase does not open the export.
 transfer-import-open = Open

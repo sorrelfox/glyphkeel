@@ -18,8 +18,8 @@ import { useDurationUnits } from "../../data/time";
 import { useToday } from "../../data/zone";
 import { type BurnupReport, type EstimateGroup, type EstimateGroupBy, type EstimatesReport, type EstimateTask, type PlanMeasure, type VelocityReport } from "../../generated/ops";
 import { useT, type Translate } from "../../i18n/I18n";
-import { saveExport } from "../../ipc/exportFile";
 import { QueryInput } from "../list/QueryInput";
+import { useSaveExport, type SaveExport } from "../safety/SaveExport";
 import { BurnupChart, COMMITTED, COMPLETED, AVERAGE, DashedSwatch, HistogramChart, SCOPE, Swatch, VelocityChart } from "./charts";
 import { daysBetween } from "./chartMath";
 import styles from "./FlowReports.module.css";
@@ -71,9 +71,9 @@ function LegendItem({ colour, line = false, dashed = false, children }: { colour
   );
 }
 
-function exported(t: Translate, toasts: ReturnType<typeof useToasts>, file: string, csv: Promise<string | undefined>) {
+function exported(t: Translate, toasts: ReturnType<typeof useToasts>, save: SaveExport, file: string, csv: Promise<string | undefined>) {
   csv
-    .then((text) => saveExport(`${plain(file)}.csv`, text ?? "", "text/csv"))
+    .then((text) => save(`${plain(file)}.csv`, text ?? "", "text/csv"))
     .then((done) => {
       if (done) {
         toasts.show({ tone: "info", text: t("flow-exported") });
@@ -150,6 +150,7 @@ export function VelocityPanel({ project: asked, asTable }: { project: string | u
   const t = useT();
   const call = useCall();
   const toasts = useToasts();
+  const { save, dialog } = useSaveExport();
   const [project, setProject] = useStartProject(asked);
   const [choice, setChoice] = useState<MeasureChoice>(() => loadMeasure(project));
   const input = { project, measure: choice.measure, ...(choice.field === undefined ? {} : { field: choice.field }) };
@@ -177,7 +178,7 @@ export function VelocityPanel({ project: asked, asTable }: { project: string | u
           className="btn flat"
           isDisabled={!report.data}
           onPress={() => {
-            exported(t, toasts, t("plan-file-velocity", { project }), call("report.velocity", { ...input, csv: true }).then((r) => r.csv));
+            exported(t, toasts, save, t("plan-file-velocity", { project }), call("report.velocity", { ...input, csv: true }).then((r) => r.csv));
           }}
         >
           <Download className="ic" aria-hidden="true" />
@@ -190,6 +191,7 @@ export function VelocityPanel({ project: asked, asTable }: { project: string | u
         </p>
       )}
       {report.data && <Velocity report={report.data} asTable={asTable} />}
+      {dialog}
     </>
   );
 }
@@ -286,6 +288,7 @@ export function BurnupPanel({ project: asked, version, sprint, asTable }: { proj
   const t = useT();
   const call = useCall();
   const toasts = useToasts();
+  const { save, dialog } = useSaveExport();
   const [project, setProject] = useStartProject(asked);
   const versions = useOp("version.list", { project }, { enabled: project !== "" });
   const sprints = useOp("sprint.list", { project }, { enabled: project !== "" });
@@ -331,7 +334,7 @@ export function BurnupPanel({ project: asked, version, sprint, asTable }: { proj
           isDisabled={!report.data}
           onPress={() => {
             const name = report.data?.version?.name ?? report.data?.sprint?.name ?? "";
-            exported(t, toasts, t("plan-file-burnup", { name }), call("report.burnup", { ...input, csv: true }).then((r) => r.csv));
+            exported(t, toasts, save, t("plan-file-burnup", { name }), call("report.burnup", { ...input, csv: true }).then((r) => r.csv));
           }}
         >
           <Download className="ic" aria-hidden="true" />
@@ -345,6 +348,7 @@ export function BurnupPanel({ project: asked, version, sprint, asTable }: { proj
         </p>
       )}
       {report.data && <Burnup report={report.data} asTable={asTable} />}
+      {dialog}
     </>
   );
 }
@@ -459,6 +463,7 @@ export function EstimatesPanel({ project: asked, asTable }: { project: string | 
   const t = useT();
   const call = useCall();
   const toasts = useToasts();
+  const { save, dialog } = useSaveExport();
   const today = useToday();
   const projects = useOp("project.list", {});
   const [project, setProject] = useState(asked ?? "");
@@ -535,7 +540,7 @@ export function EstimatesPanel({ project: asked, asTable }: { project: string | 
           className="btn flat"
           isDisabled={!report.data}
           onPress={() => {
-            exported(t, toasts, t("plan-file-estimates", { from: range.from, to: range.to }), call("report.estimates", { ...input, csv: true }).then((r) => r.csv));
+            exported(t, toasts, save, t("plan-file-estimates", { from: range.from, to: range.to }), call("report.estimates", { ...input, csv: true }).then((r) => r.csv));
           }}
         >
           <Download className="ic" aria-hidden="true" />
@@ -548,6 +553,7 @@ export function EstimatesPanel({ project: asked, asTable }: { project: string | 
         </p>
       )}
       {report.data && <Estimates report={report.data} asTable={asTable} />}
+      {dialog}
     </>
   );
 }

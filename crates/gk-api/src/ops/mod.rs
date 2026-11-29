@@ -66,4 +66,5 @@ pub mod version;
 pub mod view;
 pub mod wiki;
 pub mod wiki_mirror;
+pub mod workload;
 pub mod workspace;

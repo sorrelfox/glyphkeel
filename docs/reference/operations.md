@@ -119,6 +119,7 @@ The safety class decides who may run an operation:
 | `report.velocity` | read | app, command line, MCP | `get_velocity` | `glyphkeel report velocity <project>` |
 | `report.burnup` | read | app, command line, MCP | `get_burnup` | `glyphkeel report burnup` |
 | `report.estimates` | read | app, command line, MCP | `get_estimate_accuracy` | `glyphkeel report estimates` |
+| `report.workload` | read | app, command line, MCP | `get_workload` | `glyphkeel report workload` |
 | `timer.get` | read | app, command line, MCP | `get_workspace` | `glyphkeel timer status` |
 | `timer.start` | write | app, command line, MCP | `start_timer` | `glyphkeel timer start <key>` |
 | `timer.pause` | write | app, command line, MCP | `pause_timer` | `glyphkeel timer pause` |
@@ -875,6 +876,12 @@ Input: `BurnupInput`. Output: `BurnupReport`. Schemas: [catalog.schema.json](cat
 Estimate accuracy: for tasks closed over a range of days with an estimate and logged time, the median ratio of spent to estimated time, the share within 20 %, and the outliers, overall and by type, label, project, kind of work or month.
 
 Input: `EstimatesInput`. Output: `EstimatesReport`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `report.workload`
+
+The workload per week: the remaining estimated work of open tasks, spread over the working days from their start to their due date, against the capacity of each week (hours per day on its working days), with the weeks over capacity, the tasks in each week, and the unscheduled and overdue work apart.
+
+Input: `WorkloadInput`. Output: `WorkloadReport`. Schemas: [catalog.schema.json](catalog.schema.json).
 
 ## `timer.get`
 

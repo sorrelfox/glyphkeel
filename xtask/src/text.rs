@@ -107,6 +107,11 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "an invariant: the operation is in the catalog",
     ),
     (
+        "crates/gk-engine/src/transfer/tools/mod.rs",
+        "an import operation is not in the catalog",
+        "an invariant: the operation is in the catalog",
+    ),
+    (
         "crates/gk-engine/src/transfer/import.rs",
         "no import",
         "an invariant: the operation is in the catalog",

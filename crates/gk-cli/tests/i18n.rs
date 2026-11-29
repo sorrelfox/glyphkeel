@@ -215,3 +215,83 @@ fn numbers_and_days_follow_the_language() {
     assert!(german.contains(&shown), "{shown} not in {german}");
     assert!(!german.contains(created), "{german}");
 }
+
+/// Lines of `help` with words but no Cyrillic: English left over, other
+/// than option lines (`-w, --workspace <NAME|PATH>`).
+fn english_lines(help: &str) -> Vec<String> {
+    help.lines()
+        .map(str::trim)
+        .filter(|l| !l.starts_with('-'))
+        .filter(|l| l.split_whitespace().filter(|w| w.len() > 2).count() > 1)
+        .filter(|l| !l.chars().any(|c| ('\u{400}'..='\u{4ff}').contains(&c)))
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn help_in_russian_is_russian_except_the_names_of_options() {
+    let home = tempfile::tempdir().unwrap();
+    let home = home.path();
+    let top = help(home, &[], &["--lang", "ru"]);
+    assert!(
+        top.starts_with("Glyphkeel, локальный менеджер задач"),
+        "{top}"
+    );
+    assert_eq!(english_lines(&top), Vec::<String>::new(), "{top}");
+    for command in [
+        &["task", "create"][..],
+        &["task", "list"],
+        &["report", "cycle-time"],
+    ] {
+        let mut args = command.to_vec();
+        args.extend(["--lang", "ru"]);
+        let text = help(home, &[], &args);
+        assert_eq!(english_lines(&text), Vec::<String>::new(), "{text}");
+    }
+    // The system's Russian locale chooses it too.
+    if cfg!(not(windows)) {
+        let system = help(home, &[("LANG", "ru_RU.UTF-8")], &[]);
+        assert!(system.starts_with("Glyphkeel, локальный"), "{system}");
+    }
+}
+
+#[test]
+fn output_and_errors_in_russian() {
+    let ws = Workspace::new();
+    let out = ws.run(&["--lang", "ru", "task", "show", "ZZ-1"]);
+    assert_eq!(code(&out), 2);
+    let err = stderr(&out);
+    assert!(
+        err.chars().any(|c| ('\u{400}'..='\u{4ff}').contains(&c)),
+        "{err}"
+    );
+    assert_eq!(
+        plain_words(&err, &["glyphkeel", "ZZ"]),
+        Vec::<String>::new(),
+        "{err}"
+    );
+    // As JSON the message stays English.
+    let out = ws.run(&["--lang", "ru", "--json", "task", "show", "ZZ-1"]);
+    let json: serde_json::Value = serde_json::from_str(&stderr(&out)).unwrap();
+    assert!(json["message"].as_str().unwrap().is_ascii(), "{json}");
+
+    ws.ok(&["project", "create", "--key", "ZZ", "--name", "Zed"]);
+    ws.ok(&[
+        "task",
+        "create",
+        "--project",
+        "ZZ",
+        "--title",
+        "Due",
+        "--due-date",
+        "2026-11-27",
+    ]);
+    let shown = ws.ok(&["--lang", "ru", "task", "show", "ZZ-1"]);
+    assert!(shown.contains("27 нояб. 2026"), "{shown}");
+    // A plain line for people (a table's column names are machine text).
+    let lines = ws.ok(&["--lang", "ru", "workspace", "list"]);
+    assert!(
+        lines.chars().any(|c| ('\u{400}'..='\u{4ff}').contains(&c)),
+        "{lines}"
+    );
+}

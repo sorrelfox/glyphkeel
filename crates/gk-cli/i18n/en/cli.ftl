@@ -151,6 +151,23 @@ cli-passphrase-mismatch = The two passphrases differ.
 cli-passphrase-empty = The passphrase is empty.
 cli-passphrase-empty-hint = Type a passphrase, or pipe one line into the command.
 cli-passphrase-unreadable = The passphrase could not be read: { $error }
+cli-passphrase-export-wrong = That passphrase does not open the export.
+
+# `glyphkeel decrypt-export`
+cli-decrypt-export-about = Write the plain content of an encrypted export
+cli-decrypt-export-long = Opens an export that an encrypted workspace saved (a CSV or JSON file, a chart, or an archive) with the passphrase of the workspace it came from, taken from GLYPHKEEL_PASSPHRASE or asked on the terminal. The plain content goes to a new file: the one --output names, else the export's name without ".encrypted". With --output -, or for a name without that ending, it goes to standard output. Anyone who can read the plain copy sees its content.
+cli-decrypt-export-file-value = FILE
+cli-decrypt-export-file-help = The encrypted export
+cli-decrypt-export-output-value = PATH
+cli-decrypt-export-output-help = Write the plain content to this new file ("-": standard output)
+cli-decrypt-export-done = Decrypted to { $path }.
+cli-decrypt-export-not-encrypted = { $path } is not an encrypted export.
+cli-decrypt-export-unreadable = { $path } could not be read: { $error }
+cli-decrypt-export-exists = { $path } exists already. Choose a new file.
+cli-decrypt-export-damaged = The encrypted export { $path } is damaged or was changed.
+cli-decrypt-export-failed = The plain content could not be written: { $error }
+cli-decrypt-export-terminal = The plain content is not shown on the terminal.
+cli-decrypt-export-terminal-hint = Add --output with a new file, or send the output to a file or another program.
 cli-link-invalid = '{ $link }' is neither a task key nor a glyphkeel:// link.
 cli-link-invalid-hint = Give a key such as TM-41, or a link such as glyphkeel://open/TM-41.
 cli-app-missing = The desktop app ({ $app }) is neither next to this program nor on PATH.
@@ -262,6 +279,13 @@ cli-dashboard-estimates = { $count ->
         [one] 1 task
        *[other] { $count } tasks
     }: median { $median }× the estimate, { $share }% within 20%
+# A week of the workload: its days, the hours planned in it against its capacity, and its tasks.
+cli-dashboard-workload = { $start } to { $end }: { $planned } of { $capacity } hours planned, { $count ->
+        [one] 1 task
+       *[other] { $count } tasks
+    }
+# A week with more work planned than it can hold.
+cli-dashboard-workload-over = Over capacity by { $over } hours
 cli-dashboard-version = { $name }: { $closed } of { $total } tasks closed ({ $percent }%)
 # One change of the activity: when, who, the operation and the item.
 cli-dashboard-change = { $at }  { $actor }  { $op }  { $item }
@@ -283,6 +307,7 @@ cli-widget-version-progress = Version progress
 cli-widget-burnup = Burn-up
 cli-widget-velocity = Sprint velocity
 cli-widget-estimate-accuracy = Estimate accuracy
+cli-widget-workload = This week's load
 cli-widget-tasks-by-field = Tasks by field
 cli-widget-due-soon = Due soon
 cli-widget-overdue = Overdue
