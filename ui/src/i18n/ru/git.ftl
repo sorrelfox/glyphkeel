@@ -30,6 +30,8 @@ git-scanned =
     }
 git-scan-failed = Последнее чтение не удалось: { $error }
 git-scan-now = Прочитать сейчас
+git-missing-toast = Не удаётся прочитать коммиты: git не установлен.
+git-missing-toast-detail = Установите git, затем нажмите «Прочитать сейчас» в настройках Git проекта.
 git-web-kind = Веб-сайт
 git-web-address = Веб-адрес репозитория
 # A hint in the empty field: what the address looks like.

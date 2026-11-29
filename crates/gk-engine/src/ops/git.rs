@@ -825,6 +825,8 @@ struct Scanned {
     error: Option<String>,
     /// It has no folder on this computer: nothing is written for it.
     elsewhere: bool,
+    /// The `git` program could not be started.
+    git_missing: bool,
     first: bool,
     default_branch: Option<String>,
     origin_base: Option<String>,
@@ -939,6 +941,7 @@ fn read_repository(t: &Target, known: &[String], full: bool) -> Scanned {
         id: t.id,
         error: None,
         elsewhere: false,
+        git_missing: false,
         first: !t.scanned,
         default_branch: None,
         origin_base: None,
@@ -1012,12 +1015,36 @@ fn read_repository(t: &Target, known: &[String], full: bool) -> Scanned {
         Ok(())
     })();
     if let Err(e) = result {
-        out.error = Some(e.to_string());
+        out.error = Some(match e {
+            gk_git::GitError::Missing(error) => {
+                out.git_missing = true;
+                messages::text("git-missing", &[("error", error)])
+            }
+            e => e.to_string(),
+        });
         out.found.clear();
         out.on_branch.clear();
         out.removed.clear();
     }
     out
+}
+
+/// Repository `t`, unread: git could not be started for another one, and
+/// it would fail the same way, with `error`.
+fn without_git(t: &Target, error: &str) -> Scanned {
+    Scanned {
+        id: t.id,
+        error: Some(error.to_owned()),
+        elsewhere: false,
+        git_missing: true,
+        first: !t.scanned,
+        default_branch: None,
+        origin_base: None,
+        branches: BTreeMap::new(),
+        found: Vec::new(),
+        on_branch: Vec::new(),
+        removed: Vec::new(),
+    }
 }
 
 /// The task a key names now, if it exists.
@@ -1152,11 +1179,21 @@ fn scan(engine: &Engine, ctx: &Context, input: GitScanInput) -> Result<GitScan, 
         })
         .map_err(OpError::from)?;
     let full = input.full;
-    let scanned: Arc<Vec<(Scanned, Target)>> = Arc::new(
-        list.into_iter()
-            .map(|t| (read_repository(&t, &known, full), t))
-            .collect(),
-    );
+    // Once git can't be started, it isn't tried again for the others.
+    let mut missing: Option<String> = None;
+    let mut read = Vec::with_capacity(list.len());
+    for t in list {
+        let s = match &missing {
+            Some(error) if t.path.is_some() => without_git(&t, error),
+            _ => read_repository(&t, &known, full),
+        };
+        if s.git_missing && missing.is_none() {
+            missing.clone_from(&s.error);
+        }
+        read.push((s, t));
+    }
+    let git_missing = missing.is_some();
+    let scanned: Arc<Vec<(Scanned, Target)>> = Arc::new(read);
     let value = to_json(&input)?;
     let f: CommandFn = Arc::new(move |w, _| {
         let mut items = Vec::new();
@@ -1182,6 +1219,7 @@ fn scan(engine: &Engine, ctx: &Context, input: GitScanInput) -> Result<GitScan, 
         encode(&GitScan {
             items,
             new_commits: total,
+            git_missing,
         })
     });
     run_command::<GitScanOp>(engine, ctx, value, f)

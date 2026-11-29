@@ -292,6 +292,11 @@ pub struct GitScan {
     pub items: Vec<ScannedRepository>,
     /// How many commits mentioning tasks were added in all.
     pub new_commits: u64,
+    /// The `git` program could not be started on this computer: no
+    /// repository was read, and each one's `error` says so. Left out when
+    /// git ran.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub git_missing: bool,
 }
 
 /// Which task's commits.

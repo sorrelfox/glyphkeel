@@ -19,6 +19,28 @@ built from the address you give, and open in your browser when you click them.
 Only commit messages and their details (hash, author, date, branches) are kept,
 never code. In an encrypted workspace they are encrypted with the rest.
 
+## Git on this computer
+
+The git features run the `git` program; everything else works without it.
+
+- **deb and rpm:** the packages recommend `git`, so `apt` and `dnf` install it
+  with Glyphkeel unless you turn weak dependencies off.
+- **Arch Linux:** `git` is an optional dependency: `pacman -S git`.
+- **Flatpak:** the sandbox can't see the host's git, so the Flatpak brings its
+  own (the one from the Flatpak SDK). Your own git configuration
+  (`~/.gitconfig`) is not visible to it; the repository's own `.git/config` is.
+  The commit hooks call `glyphkeel`, which git on the host can't find in the
+  Flatpak: install the hooks from the deb, rpm or Arch package's command line,
+  or leave them out.
+- **Windows:** install [Git for Windows](https://gitforwindows.org/), with
+  `git` on the `PATH`.
+
+Without git, the command line says "Git could not be started" and exits with
+status 4. The app says once that commits can't be read, and doesn't try again
+when its window comes to the front until it starts again. **Scan now** in the
+project's Git settings tries at once, and the repository shows the error until
+a scan succeeds.
+
 ## Linking a repository to a project
 
 Open the project's settings and choose **Git**.
