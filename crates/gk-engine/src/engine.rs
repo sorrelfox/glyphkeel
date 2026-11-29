@@ -22,6 +22,7 @@ use gk_store::{
     CheckpointOutcome, CheckpointPolicy, CheckpointSchedule, Checkpointer, LockFile, RequestKey,
     SCHEMA_VERSION, SchemaState, Store, StoreConfig, WatcherHandle, WorkspaceLayout,
 };
+use serde_json::value::RawValue;
 use serde_json::{Value, json};
 
 use crate::backup::{BackupFolder, default_folder};
@@ -30,7 +31,7 @@ use crate::events::{self, Bus};
 use crate::failure::{Failure, store_error};
 use crate::messages;
 use crate::ops::{history as history_ops, proposal as proposal_ops, settings};
-use crate::registry::{CommandFn, Entry, Env, Handler, QueryCtx, QueryFn, Registry};
+use crate::registry::{Answer, CommandFn, Entry, Env, Form, Handler, QueryCtx, QueryFn, Registry};
 use crate::time::{Clock, system_clock};
 use crate::write::{CommandMeta, WriteCtx};
 
@@ -411,13 +412,40 @@ impl Engine {
     /// Runs operation `op` with JSON `input` for `ctx`. `null` input counts
     /// as `{}`.
     pub fn call(&self, ctx: &Context, op: &str, input: Value) -> Result<Value, OpError> {
+        self.call_in(ctx, op, input, Form::Value)?
+            .into_value()
+            .map_err(OpError::from)
+    }
+
+    /// Runs operation `op` like [`Engine::call`], answering with JSON text
+    /// instead of a value. For callers that pass the answer on without
+    /// reading it: a query writes its output straight to text, which for a
+    /// large board or list takes a fraction of the memory of a value.
+    pub fn call_json(
+        &self,
+        ctx: &Context,
+        op: &str,
+        input: Value,
+    ) -> Result<Box<RawValue>, OpError> {
+        self.call_in(ctx, op, input, Form::Text)?
+            .into_text()
+            .map_err(OpError::from)
+    }
+
+    fn call_in(
+        &self,
+        ctx: &Context,
+        op: &str,
+        input: Value,
+        form: Form,
+    ) -> Result<Answer, OpError> {
         let entry = self.registry.get(op).ok_or_else(|| {
             let names = self.registry.names();
             messages::with("engine-no-operation", &[("op", op.to_owned())], |m| {
                 OpError::not_found(m, &names)
             })
         })?;
-        let result = self.call_entry(ctx, entry, input);
+        let result = self.call_entry(ctx, entry, input, form);
         if let Err(e) = &result
             && e.code == ErrorCode::WorkspaceUpgraded
         {
@@ -444,7 +472,13 @@ impl Engine {
         })
     }
 
-    fn call_entry(&self, ctx: &Context, entry: &Entry, input: Value) -> Result<Value, OpError> {
+    fn call_entry(
+        &self,
+        ctx: &Context,
+        entry: &Entry,
+        input: Value,
+        form: Form,
+    ) -> Result<Answer, OpError> {
         if self.must_exit() {
             return Err(messages::hint(
                 messages::error(
@@ -480,7 +514,7 @@ impl Engine {
         }
 
         match &entry.handler {
-            Handler::Query(f) => self.run_query(ctx, profile, f, input),
+            Handler::Query(f) => self.run_query(ctx, profile, f, input, form),
             Handler::Command(f) => {
                 let request = request_key(entry.desc, ctx, &input);
                 let f = if ctx.approved.is_some() {
@@ -489,11 +523,11 @@ impl Engine {
                     Arc::clone(f)
                 };
                 self.execute_once(ctx, entry.desc.id, f, input, request)
-                    .map(|(output, _)| output)
+                    .map(|(output, _)| Answer::Value(output))
             }
             Handler::Engine(f) => {
                 if ctx.approved.is_none() {
-                    return f(self, ctx, input);
+                    return f(self, ctx, input).map(Answer::Value);
                 }
                 // Claimed first, so no other program runs it too; given
                 // back when it fails, marked approved when it ran.
@@ -501,7 +535,7 @@ impl Engine {
                 match f(self, ctx, input) {
                     Ok(output) => {
                         proposal_ops::settle_after(self, ctx, &output)?;
-                        Ok(output)
+                        Ok(Answer::Value(output))
                     }
                     Err(e) => {
                         if let Err(again) = proposal_ops::release(self, ctx, &e) {
@@ -682,7 +716,8 @@ impl Engine {
         profile: Option<Profile>,
         f: &QueryFn,
         input: Value,
-    ) -> Result<Value, OpError> {
+        form: Form,
+    ) -> Result<Answer, OpError> {
         let output = self.store.read(|tx| {
             let _scope = crate::scope::enter(tx, ctx)?;
             f(
@@ -694,6 +729,7 @@ impl Engine {
                     now: (self.clock)(),
                 },
                 input,
+                form,
             )
         })?;
         if let Some(session) = ctx.session {

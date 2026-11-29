@@ -21,6 +21,7 @@ use gk_api::{Changed, EntityChange, OpError, Origin};
 use gk_engine::{ConfirmRequest, Confirmation, Context, Engine, EngineConfig, system_clock};
 use gk_store::{WatcherHandle, WorkspaceLayout};
 use serde_json::Value;
+use serde_json::value::RawValue;
 use tauri::ipc::Channel;
 
 use super::windows::Windows;
@@ -312,6 +313,27 @@ impl Workspace {
         input: Value,
         request_id: Option<String>,
     ) -> Result<Value, OpError> {
+        self.call_with(op, input, request_id, Engine::call)
+    }
+
+    /// Runs `op` like [`Workspace::call`], with the answer as JSON text for
+    /// the page: a large board or list is never held as a tree of values.
+    pub(crate) fn call_json(
+        &self,
+        op: &str,
+        input: Value,
+        request_id: Option<String>,
+    ) -> Result<Box<RawValue>, OpError> {
+        self.call_with(op, input, request_id, Engine::call_json)
+    }
+
+    fn call_with<T>(
+        &self,
+        op: &str,
+        input: Value,
+        request_id: Option<String>,
+        run: impl FnOnce(&Engine, &Context, &str, Value) -> Result<T, OpError>,
+    ) -> Result<T, OpError> {
         self.lock.check()?;
         let result = {
             let engine = self.engine()?;
@@ -323,7 +345,7 @@ impl Workspace {
             }
             let mut ctx = Context::user(Via::App).with_confirmation(self.confirm.clone());
             ctx.request_id = request_id;
-            engine.call(&ctx, op, input)
+            run(&engine, &ctx, op, input)
         };
         // The engine that restored a backup refuses every later call: the
         // workspace opens again, on the restored data.
