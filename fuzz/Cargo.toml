@@ -56,6 +56,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "tool_import"
+path = "fuzz_targets/tool_import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "archive_import"
 path = "fuzz_targets/archive_import.rs"
 test = false

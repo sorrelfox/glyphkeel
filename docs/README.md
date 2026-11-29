@@ -40,6 +40,7 @@ How to use the desktop app.
 | [Encryption and the app lock](guide/encryption-and-lock.md) | Encrypting a workspace with a passphrase, locking the app |
 | [History, undo and the trash](guide/history-and-trash.md) | Undo, the history of a task, the activity log, revert, the trash |
 | [Export and import](guide/export-import.md) | Archives, and tasks from CSV files (Jira and Redmine) |
+| [Importing from other tools](guide/importing.md) | Trello boards, Todoist backups, GitHub issues and Markdown checklists, with their original dates |
 | [Preferences](guide/preferences.md) | Every page of Preferences |
 | [Keyboard shortcuts](guide/keyboard-shortcuts.md) | All default shortcuts |
 | [Languages](guide/languages.md) | The interface language, date formats and translations |

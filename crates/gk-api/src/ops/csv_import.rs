@@ -113,8 +113,11 @@ pub struct CsvColumnMapping {
     /// the other tool, for references), `parent` (a key or ID, of a row of
     /// the file or a task here), `blocks`, `blocked_by`, `relates`,
     /// `duplicates`, `duplicated_by`, `clones`, `cloned_by`, `relations`
-    /// (Redmine's "Blocks #12, Related to #13"), `field.<name>` for a custom
-    /// field, or `ignore`.
+    /// (Redmine's "Blocks #12, Related to #13"), `created`, `closed`,
+    /// `updated` and `status_changed` (when the task was made, closed, last
+    /// changed and moved into its status in the other tool, kept with
+    /// `keep_dates`), `sprint` (a sprint of the project, by name, also a
+    /// completed one), `field.<name>` for a custom field, or `ignore`.
     pub to: String,
     /// For `estimate` and `spent`: the unit of the numbers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -178,6 +181,12 @@ pub struct CsvImportInput {
     /// Only check the file and report what each row would become.
     #[serde(default)]
     pub dry_run: bool,
+    /// Keep the other tool's dates of the columns mapped to `created`,
+    /// `closed`, `updated` and `status_changed`: the tasks get them, with
+    /// their past as history marked as imported, so reports cover it.
+    /// Default true.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_dates: Option<bool>,
 }
 
 /// What was detected about the file, or given.
@@ -300,6 +309,9 @@ pub struct CsvCounts {
     pub time_entries: u64,
     /// Comments.
     pub comments: u64,
+    /// Tasks that kept dates of the other tool.
+    #[serde(default)]
+    pub dated: u64,
 }
 
 /// The result of a CSV import, or of checking one.

@@ -59,8 +59,9 @@ CSV…** in a project's menu.
 3. **Columns:** for each column, choose where it **Goes to**: title,
    description, status, type, priority, labels, version, start or due date,
    estimate, time spent, comment, a custom field, the key in the other tool, a
-   parent task or a link (blocks, relates, duplicates and so on), or **Not
-   imported**. For durations, choose the unit.
+   parent task or a link (blocks, relates, duplicates and so on), when the
+   task was created, closed or last changed in the other tool, when it entered
+   its status, its sprint, or **Not imported**. For durations, choose the unit.
 4. Choose whether to **Create missing statuses, types and labels**, and whether
    to **Leave out rows with errors**.
 
@@ -72,6 +73,13 @@ The import is one change: a single Undo takes it all back. Parent tasks and
 links between the imported rows are kept. Repeating tasks are not read from the
 file; each row becomes one task that doesn't repeat.
 
+The Jira and Redmine presets read `Created`, `Resolved` or `Closed`, and
+`Updated`, so the tasks keep their original dates and the reports show the
+time before the move; see
+[Original dates and history](importing.md#original-dates-and-history).
+`--keep-dates false` on the command line imports them with today's date
+instead.
+
 **Save as preset** keeps your mapping for the next file from the same tool.
 
 From the command line:
@@ -81,6 +89,11 @@ glyphkeel import csv issues.csv --project TM --preset jira --dry-run
 glyphkeel import csv issues.csv --project TM --preset jira
 glyphkeel csv-preset list
 ```
+
+## Other tools
+
+Trello boards, Todoist backups, GitHub issues and Markdown checklists have an
+import of their own: see [Importing from other tools](importing.md).
 
 ## Other exports
 

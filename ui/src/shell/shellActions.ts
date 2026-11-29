@@ -31,6 +31,8 @@ export interface ShellCommands {
   importData: () => void;
   /** Opens the dialog that imports tasks from a CSV file, into the open project when there is one. */
   importCsv: () => void;
+  /** Opens the dialog that imports another tool's export, into the open project when there is one. */
+  importTool: () => void;
   /** Locks the app; null when there is no passphrase to unlock with. */
   lock: (() => void) | null;
   /** Opens the development gallery; absent in release builds. */
@@ -75,6 +77,7 @@ export function shellActions(commands: ShellCommands): Action[] {
     action("app.backup", "action-backup", "app", commands.backUp),
     action("app.import", "action-import", "app", commands.importData),
     action("app.importCsv", "action-import-csv", "app", commands.importCsv),
+    action("app.importTool", "action-import-tool", "app", commands.importTool),
     action("app.export", "action-export", "app", commands.exportData),
     action("help.shortcuts", "action-shortcuts", "app", commands.showShortcuts),
     action("app.preferences", "action-preferences", "app", commands.openPreferences),

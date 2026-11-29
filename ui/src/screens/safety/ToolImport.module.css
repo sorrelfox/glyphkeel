@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   Copyright (C) 2026 Glyphkeel contributors */
+
+.paste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.paste textarea {
+  inline-size: 100%;
+  min-block-size: 7rem;
+  font-family: var(--font-mono, monospace);
+  resize: vertical;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.tree {
+  max-block-size: 22rem;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding-block: 3px;
+  border-block-end: 1px solid var(--border);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.closed {
+  text-decoration: line-through;
+  color: var(--fg-muted);
+}
+
+.skipped {
+  border-inline-start: 3px solid var(--border);
+}
+
+.itemProblems,
+.problems {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font-size: var(--fs-small);
+}
+
+.newChip {
+  margin-inline-start: 6px;
+}
+
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

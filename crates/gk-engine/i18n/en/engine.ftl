@@ -1048,12 +1048,54 @@ csv-row-start-after-due = The start date { $start } is after the due date { $due
 csv-row-unknown-status = { $project } has no status "{ $value }".
 csv-row-unknown-type = { $project } has no task type "{ $value }".
 csv-row-unknown-label = { $project } has no label "{ $value }".
+csv-row-unknown-sprint = { $project } has no sprint "{ $value }"; the task is in none.
 csv-row-parent-not-found = The parent "{ $value }" is neither a row of the file nor a task here; the task stays at the top.
 csv-row-link-not-found = The linked task "{ $value }" is neither a row of the file nor a task here; the link is left out.
 csv-row-duplicate-key = The key "{ $value }" is also the key of the row on line { $line }; references go to that row.
 csv-preset-not-found = There is no CSV import preset named "{ $name }".
 csv-preset-name = A preset's name is 1 to { $max } characters, on one line.
 csv-preset-built-in = "{ $name }" is a built-in preset and can't be changed.
+
+## Importing from other tools
+
+import-unreadable = The file can't be read: { $detail }
+import-not-a-file = The path names no file.
+import-too-large = The file is larger than { $max } MB.
+import-not-utf8 = The file is not UTF-8 text (at byte { $offset }).
+import-bad-json = The file is not the JSON this import reads (line { $line }): { $detail }
+import-bad-zip = The file is no ZIP archive this import reads: { $detail }
+import-zip-too-many = The archive holds more than { $max } files.
+import-zip-too-large = The archive's files are larger than { $max } MB together.
+import-too-many-items = { $max ->
+        [one] An import takes at most one item.
+       *[other] An import takes at most { $max } items.
+    }
+import-no-file = Name the exported file to import.
+import-path-and-text = Give either a file or the text, not both.
+import-text-markdown-only = Only a Markdown import takes pasted text.
+import-write-back-files = Only a Markdown import of files can write the keys back.
+import-project-and-new-key = Give either a project to import into or a key for a new one, not both.
+import-trello-not-a-board = The file has no lists and no cards: it is no Trello board export.
+import-todoist-no-projects = The archive holds no CSV file of a Todoist project.
+import-todoist-columns = The file has no TYPE and CONTENT columns: it is no Todoist export.
+import-todoist-note-without-task = The note on line { $line } of { $file } comes before any task; it is left out.
+import-markdown-too-many-files = The folder holds more than { $max } Markdown files.
+import-write-back-failed = The keys couldn't be written back into the file: { $detail }
+import-item-archived = Archived; it is left out.
+import-item-pull-request = A pull request; it is left out.
+import-item-already-imported = It starts with the key of a task here, so it was imported before; it is left out.
+import-item-no-title = The item has no title; it is left out.
+import-item-unread-date = "{ $value }" is no date this program reads; it is kept in the description.
+import-item-unread-recurrence = "{ $value }" is no repeat this program reads; it is kept in the description.
+import-source-line = { $file }, line { $line }
+import-comment-by-on = { $author } wrote on { $date }:
+import-comment-by = { $author } wrote:
+import-comment-on = Written on { $date }:
+import-attachments-heading = Attachments
+import-github-link = GitHub issue #{ $number }
+import-original-date = Due date in the other tool: { $value }
+import-original-repeat = Repeats in the other tool: { $value }
+import-markdown-project = Notes
 csv-preset-too-many = A workspace keeps at most { $max } presets.
 csv-preset-too-many-columns = A preset maps at most { $max } columns.
 

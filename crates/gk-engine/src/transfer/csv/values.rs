@@ -134,6 +134,53 @@ pub(crate) fn parse_date(text: &str, order: CsvDateOrder) -> Option<Day> {
     Day::new(year_of(y)?, m.parse().ok()?, d.parse().ok()?).ok()
 }
 
+/// The time of day after a date (`3:45 PM`, `15:45`, `15:45:10`), in
+/// minutes after midnight; `Some(0)` when there is none.
+fn time_of_day(text: &str) -> Option<u32> {
+    let t = text.trim();
+    let rest = match t.find(['T', ' ']) {
+        Some(i) if t[i + 1..].contains(':') => {
+            // The last part with a colon and what follows it.
+            let from = t[..t.find(':')?].rfind([' ', 'T']).map_or(0, |j| j + 1);
+            &t[from..]
+        }
+        _ => return Some(0),
+    };
+    let lower = rest.trim().to_ascii_lowercase();
+    let (clock, half) = if let Some(c) = lower.strip_suffix("pm") {
+        (c.trim(), Some(12))
+    } else if let Some(c) = lower.strip_suffix("am") {
+        (c.trim(), Some(0))
+    } else {
+        (lower.as_str(), None)
+    };
+    let mut parts = clock.split(':');
+    let h: u32 = parts.next()?.trim().parse().ok()?;
+    let m: u32 = parts.next()?.trim().get(..2)?.parse().ok()?;
+    let h = match half {
+        Some(add) if (1..=12).contains(&h) => h % 12 + add,
+        Some(_) => return None,
+        None => h,
+    };
+    (h < 24 && m < 60).then_some(h * 60 + m)
+}
+
+/// A moment written as Jira (`15/Jan/24 3:45 PM`), Redmine (`2024-01-15
+/// 15:45`), RFC 3339 or a plain date (its start) writes it, read in the
+/// zone `zone`; milliseconds since the epoch.
+pub(crate) fn parse_moment(
+    text: &str,
+    order: CsvDateOrder,
+    zone: &crate::time::Zone,
+) -> Option<i64> {
+    if let Some(at) = zone.parse_moment(text) {
+        return Some(at);
+    }
+    let day = parse_date(text, order)?;
+    let minute = time_of_day(text)?;
+    Some(zone.moment(day, minute))
+}
+
 /// A number written with a decimal point, or a comma when `comma`.
 fn number(text: &str, comma: bool) -> Option<f64> {
     let t = text.trim();
@@ -270,6 +317,36 @@ pub(crate) fn guess_category(name: &str) -> gk_api::ops::common::Category {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn times_of_day() {
+        assert_eq!(time_of_day("15/Jan/24 3:45 PM"), Some(15 * 60 + 45));
+        assert_eq!(time_of_day("15/Jan/24 12:05 AM"), Some(5));
+        assert_eq!(time_of_day("2024-01-15 09:30"), Some(9 * 60 + 30));
+        assert_eq!(time_of_day("2024-01-15 09:30:59"), Some(9 * 60 + 30));
+        assert_eq!(time_of_day("2024-01-15"), Some(0));
+        assert_eq!(time_of_day("15 Jan 2024"), Some(0));
+        assert_eq!(time_of_day("2024-01-15 25:00"), None);
+        assert_eq!(time_of_day("2024-01-15 13:00 PM"), None);
+    }
+
+    #[test]
+    fn moments() {
+        let utc = crate::time::Zone::new(Some("UTC"));
+        assert_eq!(
+            parse_moment("2024-01-15T10:00:00Z", CsvDateOrder::Dmy, &utc),
+            Some(1_705_312_800_000)
+        );
+        assert_eq!(
+            parse_moment("15/Jan/24 10:00 AM", CsvDateOrder::Dmy, &utc),
+            Some(1_705_312_800_000)
+        );
+        assert_eq!(
+            parse_moment("01/15/2024 10:00", CsvDateOrder::Mdy, &utc),
+            Some(1_705_312_800_000)
+        );
+        assert_eq!(parse_moment("soon", CsvDateOrder::Dmy, &utc), None);
+    }
 
     fn d(s: &str) -> Day {
         s.parse().expect("day")

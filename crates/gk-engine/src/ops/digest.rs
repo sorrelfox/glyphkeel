@@ -53,6 +53,10 @@ use crate::registry::{QueryCtx, Registry};
 use crate::time::{Zone, rfc3339};
 use crate::write::WriteCtx;
 
+/// Leaves out the history an import brought from another tool with its
+/// original times: the digest tells what happened here.
+const LIVE: &str = "json_type(a.changes, '$.imported_from') IS NULL";
+
 /// The person at this computer, as marks name them. There are no accounts
 /// yet; a workspace shared by several people would name each.
 const PERSON: &str = "me";
@@ -254,7 +258,7 @@ fn touched(
            FROM activity a
            JOIN tasks t ON t.id = ({TASK_OF_ROW})
            JOIN projects p ON p.id = t.project_id
-          WHERE a.at >= ? AND a.at <= ?{project} AND {filter}
+          WHERE a.at >= ? AND a.at <= ?{project} AND {LIVE} AND {filter}
           GROUP BY t.id ORDER BY last DESC"
     ))?;
     let mut tasks = Vec::new();
@@ -282,7 +286,7 @@ fn sessions(tx: &Transaction<'_>, w: &Window) -> Result<Vec<DigestSession>, Fail
                 sum(a.reverted_by IS NOT NULL), max(a.at),
                 s.display_name, s.client_id, s.started_at, s.ended_at
            FROM activity a JOIN agent_sessions s ON s.id = a.session_id
-          WHERE a.at >= ? AND a.at <= ?{project}
+          WHERE a.at >= ? AND a.at <= ?{project} AND {LIVE}
             AND a.actor_kind = 'agent' AND a.session_id IS NOT NULL
           GROUP BY a.session_id ORDER BY max(a.at) DESC, a.session_id"
     ))?;
@@ -530,7 +534,7 @@ fn by_person(tx: &Transaction<'_>, w: &Window, via: &str) -> Result<DigestCli, F
     let (changes, group_count, last): (i64, i64, Option<i64>) = tx.query_row(
         &format!(
             "SELECT count(*), count(DISTINCT a.group_id), max(a.at) FROM activity a
-              WHERE a.at >= ? AND a.at <= ?{project} AND {filter}"
+              WHERE a.at >= ? AND a.at <= ?{project} AND {LIVE} AND {filter}"
         ),
         params_from_iter(args.iter()),
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
@@ -540,7 +544,7 @@ fn by_person(tx: &Transaction<'_>, w: &Window, via: &str) -> Result<DigestCli, F
     }
     let mut stmt = tx.prepare_cached(&format!(
         "SELECT a.group_id FROM activity a
-          WHERE a.at >= ? AND a.at <= ?{project} AND {filter}
+          WHERE a.at >= ? AND a.at <= ?{project} AND {LIVE} AND {filter}
           GROUP BY a.group_id ORDER BY max(a.seq) DESC LIMIT {DIGEST_MAX_GROUPS}"
     ))?;
     let groups = stmt

@@ -1738,6 +1738,9 @@ op-history-feed--cursor = `next_cursor` of the previous page.
 op-history-feed--from = Only changes on or after this day: `YYYY-MM-DD`, or a natural form
     such as `today`, `yesterday` or `-7d`, in the caller's time zone.
 op-history-feed--group = Only the changes of this history group.
+op-history-feed--imported = `false`: leave out the changes an import brought from another tool
+    or an archive, with their original times; `true`: only those. Left
+    out: both.
 op-history-feed--limit = At most this many changes (default 50, at most 200).
 op-history-feed--project = Only changes in this project and its sub-projects: a key or ID.
 op-history-feed--session = Only changes of this agent session; `"current"` is the caller's own.
@@ -1840,6 +1843,10 @@ op-transfer-import-csv--create-missing = Create the statuses, types and labels t
     error.
 op-transfer-import-csv--dry-run = Only check the file and report what each row would become.
 op-transfer-import-csv--format = How to read the file, where detection is not wanted.
+op-transfer-import-csv--keep-dates = Keep the other tool's dates of the columns mapped to `created`,
+    `closed`, `updated` and `status_changed`: the tasks get them, with
+    their past as history marked as imported, so reports cover it.
+    Default true.
 op-transfer-import-csv--only-problems = List only the rows with problems, not every row.
 op-transfer-import-csv--path = The CSV file. For agents, a plain name is a file in the workspace's
     `exports` folder; other paths must be inside a folder agents may
@@ -1868,6 +1875,146 @@ op-csv-preset-save--values = How values become values here.
 
 op-csv-preset-delete = Delete a CSV import preset of the workspace.
 op-csv-preset-delete--name = Its name.
+
+## glyphkeel import trello <path>
+
+op-transfer-import-trello = Import a Trello board from its JSON export (Menu, Print and export, Export as JSON): lists become statuses, cards tasks with their labels, checklists, comments and dates; attachments become links. A dry run reports every card's outcome; the import is one change that Undo takes back. The file is read offline.
+op-transfer-import-trello--archived = Trello: also import archived cards and the cards of archived lists,
+    as closed tasks. Left out: they are skipped.
+op-transfer-import-trello--categories = The category of each status the import makes, by the file's name,
+    over the guess (a Trello list named Done, or the board's last list,
+    is done).
+op-transfer-import-trello--dry-run = Only check the file and report what would be made.
+op-transfer-import-trello--headings-as = Markdown: what headings become.
+op-transfer-import-trello--keep-dates = Keep the other tool's dates (made, moved, closed), with the past as
+    history marked as imported. Default true.
+op-transfer-import-trello--members = Trello: record the people on each card (Trello's members) in a
+    multi-select field "Trello people" of the project. Left out: they
+    are skipped.
+op-transfer-import-trello--new-key = The key of the new project when `project` is left out.
+op-transfer-import-trello--path = The exported file: a Trello board's `.json`, a Todoist backup `.zip`
+    or one project's `.csv`, the `.json` of `gh issue list`, or a `.md`
+    file or folder of them. For agents, a plain name is a file in the
+    workspace's `exports` folder.
+op-transfer-import-trello--priorities = Markdown: how priorities are written.
+op-transfer-import-trello--project = The project the tasks go to (key or ID). For a Todoist backup with
+    several projects, each becomes a sub-project of this one. Left out:
+    a new project, named after the board, repository or file, with
+    `new_key` or a key made from its name.
+op-transfer-import-trello--pull-requests = GitHub: also import pull requests, when the file has them.
+op-transfer-import-trello--sections-as = Todoist: what sections become.
+op-transfer-import-trello--statuses = Which status each of the file's lists, sections, states or headings
+    becomes, by name, over the matching by name: the file's name to a
+    status here. A status that doesn't exist is made.
+op-transfer-import-trello--text = Markdown only: the note itself, pasted, instead of `path`.
+op-transfer-import-trello--write-back = Markdown files only: after the import, put each new task's key at
+    the start of its item in the file, keeping a copy of the file as it
+    was next to it (`.bak`). Off by default.
+
+## glyphkeel import todoist <path>
+
+op-transfer-import-todoist = Import Todoist projects from a backup (the .zip of Settings, Backups) or one project's .csv export: sections become statuses or labels, tasks keep their nesting, priorities, labels, dates, repeats and notes. A dry run lists dates and repeats it couldn't read; the import is one change that Undo takes back.
+op-transfer-import-todoist--archived = Trello: also import archived cards and the cards of archived lists,
+    as closed tasks. Left out: they are skipped.
+op-transfer-import-todoist--categories = The category of each status the import makes, by the file's name,
+    over the guess (a Trello list named Done, or the board's last list,
+    is done).
+op-transfer-import-todoist--dry-run = Only check the file and report what would be made.
+op-transfer-import-todoist--headings-as = Markdown: what headings become.
+op-transfer-import-todoist--keep-dates = Keep the other tool's dates (made, moved, closed), with the past as
+    history marked as imported. Default true.
+op-transfer-import-todoist--members = Trello: record the people on each card (Trello's members) in a
+    multi-select field "Trello people" of the project. Left out: they
+    are skipped.
+op-transfer-import-todoist--new-key = The key of the new project when `project` is left out.
+op-transfer-import-todoist--path = The exported file: a Trello board's `.json`, a Todoist backup `.zip`
+    or one project's `.csv`, the `.json` of `gh issue list`, or a `.md`
+    file or folder of them. For agents, a plain name is a file in the
+    workspace's `exports` folder.
+op-transfer-import-todoist--priorities = Markdown: how priorities are written.
+op-transfer-import-todoist--project = The project the tasks go to (key or ID). For a Todoist backup with
+    several projects, each becomes a sub-project of this one. Left out:
+    a new project, named after the board, repository or file, with
+    `new_key` or a key made from its name.
+op-transfer-import-todoist--pull-requests = GitHub: also import pull requests, when the file has them.
+op-transfer-import-todoist--sections-as = Todoist: what sections become.
+op-transfer-import-todoist--statuses = Which status each of the file's lists, sections, states or headings
+    becomes, by name, over the matching by name: the file's name to a
+    status here. A status that doesn't exist is made.
+op-transfer-import-todoist--text = Markdown only: the note itself, pasted, instead of `path`.
+op-transfer-import-todoist--write-back = Markdown files only: after the import, put each new task's key at
+    the start of its item in the file, keeping a copy of the file as it
+    was next to it (`.bak`). Off by default.
+
+## glyphkeel import github <path>
+
+op-transfer-import-github = Import a repository's issues from the JSON file `gh issue list --json` writes: labels, milestones as versions, comments, dates and a "GitHub #" field. Importing the file again updates the tasks it made instead of making new ones. The file is read offline; the import is one change that Undo takes back.
+op-transfer-import-github--archived = Trello: also import archived cards and the cards of archived lists,
+    as closed tasks. Left out: they are skipped.
+op-transfer-import-github--categories = The category of each status the import makes, by the file's name,
+    over the guess (a Trello list named Done, or the board's last list,
+    is done).
+op-transfer-import-github--dry-run = Only check the file and report what would be made.
+op-transfer-import-github--headings-as = Markdown: what headings become.
+op-transfer-import-github--keep-dates = Keep the other tool's dates (made, moved, closed), with the past as
+    history marked as imported. Default true.
+op-transfer-import-github--members = Trello: record the people on each card (Trello's members) in a
+    multi-select field "Trello people" of the project. Left out: they
+    are skipped.
+op-transfer-import-github--new-key = The key of the new project when `project` is left out.
+op-transfer-import-github--path = The exported file: a Trello board's `.json`, a Todoist backup `.zip`
+    or one project's `.csv`, the `.json` of `gh issue list`, or a `.md`
+    file or folder of them. For agents, a plain name is a file in the
+    workspace's `exports` folder.
+op-transfer-import-github--priorities = Markdown: how priorities are written.
+op-transfer-import-github--project = The project the tasks go to (key or ID). For a Todoist backup with
+    several projects, each becomes a sub-project of this one. Left out:
+    a new project, named after the board, repository or file, with
+    `new_key` or a key made from its name.
+op-transfer-import-github--pull-requests = GitHub: also import pull requests, when the file has them.
+op-transfer-import-github--sections-as = Todoist: what sections become.
+op-transfer-import-github--statuses = Which status each of the file's lists, sections, states or headings
+    becomes, by name, over the matching by name: the file's name to a
+    status here. A status that doesn't exist is made.
+op-transfer-import-github--text = Markdown only: the note itself, pasted, instead of `path`.
+op-transfer-import-github--write-back = Markdown files only: after the import, put each new task's key at
+    the start of its item in the file, keeping a copy of the file as it
+    was next to it (`.bak`). Off by default.
+
+## glyphkeel import markdown <path>
+
+op-transfer-import-markdown = Import tasks from Markdown notes (a file, a folder of them, or pasted text): checklist items and outline items become tasks, nesting subtasks, #tags labels, headings labels or statuses, and due dates, priorities and repeats as Obsidian's Tasks plugin writes them are read. A dry run shows the tree; the import is one change that Undo takes back.
+op-transfer-import-markdown--archived = Trello: also import archived cards and the cards of archived lists,
+    as closed tasks. Left out: they are skipped.
+op-transfer-import-markdown--categories = The category of each status the import makes, by the file's name,
+    over the guess (a Trello list named Done, or the board's last list,
+    is done).
+op-transfer-import-markdown--dry-run = Only check the file and report what would be made.
+op-transfer-import-markdown--headings-as = Markdown: what headings become.
+op-transfer-import-markdown--keep-dates = Keep the other tool's dates (made, moved, closed), with the past as
+    history marked as imported. Default true.
+op-transfer-import-markdown--members = Trello: record the people on each card (Trello's members) in a
+    multi-select field "Trello people" of the project. Left out: they
+    are skipped.
+op-transfer-import-markdown--new-key = The key of the new project when `project` is left out.
+op-transfer-import-markdown--path = The exported file: a Trello board's `.json`, a Todoist backup `.zip`
+    or one project's `.csv`, the `.json` of `gh issue list`, or a `.md`
+    file or folder of them. For agents, a plain name is a file in the
+    workspace's `exports` folder.
+op-transfer-import-markdown--priorities = Markdown: how priorities are written.
+op-transfer-import-markdown--project = The project the tasks go to (key or ID). For a Todoist backup with
+    several projects, each becomes a sub-project of this one. Left out:
+    a new project, named after the board, repository or file, with
+    `new_key` or a key made from its name.
+op-transfer-import-markdown--pull-requests = GitHub: also import pull requests, when the file has them.
+op-transfer-import-markdown--sections-as = Todoist: what sections become.
+op-transfer-import-markdown--statuses = Which status each of the file's lists, sections, states or headings
+    becomes, by name, over the matching by name: the file's name to a
+    status here. A status that doesn't exist is made.
+op-transfer-import-markdown--text = Markdown only: the note itself, pasted, instead of `path`.
+op-transfer-import-markdown--write-back = Markdown files only: after the import, put each new task's key at
+    the start of its item in the file, keeping a copy of the file as it
+    was next to it (`.bak`). Off by default.
 
 ## glyphkeel calendar export
 

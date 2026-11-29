@@ -399,6 +399,28 @@ pub(crate) fn of_project(tx: &Transaction<'_>, project: Id) -> Result<Vec<(Id, R
         .collect::<Result<Vec<_>, _>>()?)
 }
 
+/// The sprint of `project` named `name` (ignoring case), with the moment
+/// it started (or its start day's), for an import that places a task in it.
+pub(crate) fn named_in(
+    tx: &Transaction<'_>,
+    project: Id,
+    name: &str,
+) -> Result<Option<(Id, Option<i64>)>, Failure> {
+    let wanted = gk_core::fold(name.trim());
+    Ok(of_project(tx, project)?
+        .into_iter()
+        .find(|(_, r)| gk_core::fold(&r.name) == wanted)
+        .map(|(id, r)| {
+            let start = r.started_at.or_else(|| {
+                r.start_date
+                    .as_deref()
+                    .and_then(|d| d.parse::<gk_core::Day>().ok())
+                    .map(|d| d.days_since_epoch() * 86_400_000)
+            });
+            (id, start)
+        }))
+}
+
 fn list(tx: &Transaction<'_>, input: &SprintListInput) -> Result<SprintList, Failure> {
     let project = lookup::project(tx, "project", &input.project)?;
     let mut items = Vec::new();
@@ -1146,7 +1168,7 @@ fn pasts(tx: &Transaction<'_>, id: Id) -> Result<Vec<Past>, Failure> {
                     json_extract(changes, '$.fields.estimate.after')
                FROM activity
               WHERE entity_kind = 'task' AND entity_id = ?1
-              ORDER BY seq",
+              ORDER BY at, seq",
         )?;
         let mut rows = stmt.query([b(task)])?;
         while let Some(r) = rows.next()? {

@@ -53,6 +53,24 @@ pub struct WriteCtx<'a> {
     /// Runs of automation rules the command asks for once it is done
     /// (the scheduled and due date rules).
     queued: Vec<crate::ops::automation::Queued>,
+    /// History an import brought from another tool, with that tool's own
+    /// times (see [`WriteCtx::record_imported`]).
+    imported: Vec<ImportedRow>,
+}
+
+/// One history row of the past an import brought from another tool: what
+/// changed on an item, and when the other tool says it did.
+#[derive(Debug, Clone)]
+pub(crate) struct ImportedRow {
+    pub(crate) entity: &'static str,
+    pub(crate) id: Id,
+    pub(crate) project: Option<Id>,
+    /// When, in milliseconds since the epoch; never after the command's
+    /// own time.
+    pub(crate) at: i64,
+    /// The tool, as machine text (`trello`).
+    pub(crate) source: &'static str,
+    pub(crate) fields: BTreeMap<String, FieldChange>,
 }
 
 /// One step back in the record of changes.
@@ -99,7 +117,22 @@ impl<'a> WriteCtx<'a> {
             journal: None,
             automatic: Vec::new(),
             queued: Vec::new(),
+            imported: Vec::new(),
         }
+    }
+
+    /// Records history of the past that an import brought from another
+    /// tool. Only importers call this: the row keeps the tool's time, is
+    /// marked with the tool, and is written with the command's own rows
+    /// (same group, same actor), after them. It has no inverse: reverting
+    /// the import takes back what the import made and leaves this record.
+    /// A time after the command's own is moved back to it.
+    pub(crate) fn record_imported(&mut self, mut row: ImportedRow) {
+        if row.fields.is_empty() {
+            return;
+        }
+        row.at = row.at.min(self.meta.at);
+        self.imported.push(row);
     }
 
     /// Asks for a run of an automation rule once the command is done.
@@ -356,12 +389,14 @@ impl<'a> WriteCtx<'a> {
         f: impl FnOnce(&mut Self) -> Result<T, Failure>,
     ) -> Result<T, Failure> {
         let recorded = self.changes.clone();
+        let imported = self.imported.len();
         self.tx.execute_batch("SAVEPOINT preview")?;
         let result = f(self);
         let undone = self
             .tx
             .execute_batch("ROLLBACK TO preview; RELEASE preview");
         self.changes = recorded;
+        self.imported.truncate(imported);
         self.reindex();
         undone?;
         result
@@ -375,6 +410,7 @@ impl<'a> WriteCtx<'a> {
         f: impl FnOnce(&mut Self) -> Result<T, Failure>,
     ) -> Result<T, Failure> {
         let outer = self.journal.replace(Vec::new());
+        let imported = self.imported.len();
         self.tx.execute_batch("SAVEPOINT attempt")?;
         let result = f(self);
         let journal = std::mem::replace(&mut self.journal, outer).unwrap_or_default();
@@ -388,6 +424,7 @@ impl<'a> WriteCtx<'a> {
             Err(_) => {
                 self.tx
                     .execute_batch("ROLLBACK TO attempt; RELEASE attempt")?;
+                self.imported.truncate(imported);
                 for step in journal.into_iter().rev() {
                     match step {
                         Undo::Pushed => {
@@ -487,6 +524,40 @@ impl<'a> WriteCtx<'a> {
                     project: change.project.map(|p| p.to_string()),
                     fields: change.fields.keys().cloned().collect(),
                 });
+            }
+        }
+        if !self.imported.is_empty() {
+            let mut insert = self.tx.prepare_cached(
+                "INSERT INTO activity (group_id, at, op, actor_kind, actor_name, via, session_id,
+                                       project_id, entity_kind, entity_id, changes, inverse)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL)",
+            )?;
+            for row in &self.imported {
+                let fields: Map<String, Value> = row
+                    .fields
+                    .iter()
+                    .map(|(k, v)| (k.clone(), serde_json::to_value(v).unwrap_or(Value::Null)))
+                    .collect();
+                let mut changes = Map::new();
+                changes.insert("fields".to_owned(), Value::Object(fields));
+                changes.insert(
+                    crate::ops::history::IMPORTED_FROM.to_owned(),
+                    Value::String(row.source.to_owned()),
+                );
+                insert.execute(params![
+                    meta.group.as_bytes().as_slice(),
+                    row.at,
+                    meta.op,
+                    ctx.actor.kind.as_str(),
+                    ctx.actor.name,
+                    ctx.via.as_str(),
+                    ctx.session.map(|s| s.as_bytes().to_vec()),
+                    row.project.map(|p| p.as_bytes().to_vec()),
+                    row.entity,
+                    row.id.as_bytes().as_slice(),
+                    Value::Object(changes).to_string(),
+                ])?;
+                seq = Some(self.tx.last_insert_rowid());
             }
         }
         if let (Some(session), false) = (ctx.session, out.is_empty()) {

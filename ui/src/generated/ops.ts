@@ -49,6 +49,8 @@ export type ActivityEntry = {
   group: string;
   /** The item's ID. */
   id: string;
+  /** Where the change was imported from, with its original time: `archive`, `csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the changes made here, the import itself included. */
+  imported_from?: string;
   /** The operation (`settings.update`). */
   op: string;
   /** The project of the changed item, if any. */
@@ -89,6 +91,8 @@ export type ActivityQuery = {
   from?: string | null;
   /** Only the changes of this history group. */
   group?: string | null;
+  /** `false`: leave out the changes an import brought from another tool or an archive, with their original times; `true`: only those. Left out: both. */
+  imported?: boolean | null;
   /** At most this many changes (default 50, at most 200). */
   limit?: number | null;
   /** Only changes in this project and its sub-projects: a key or ID. */
@@ -1715,7 +1719,7 @@ export type CsvColumn = {
 export type CsvColumnMapping = {
   /** The column's name in the header row, ignoring case. Every column with this name goes to the same place; their values are taken together (Jira writes one `Labels` column per label). */
   column: string;
-  /** The target: `title`, `description`, `status`, `type`, `priority`, `labels`, `fix_version` (an open version of the project, by name), `start_date`, `due_date`, `estimate`, `spent` (time logged on the import day), `comment`, `key` (the row's key or ID in the other tool, for references), `parent` (a key or ID, of a row of the file or a task here), `blocks`, `blocked_by`, `relates`, `duplicates`, `duplicated_by`, `clones`, `cloned_by`, `relations` (Redmine's "Blocks #12, Related to #13"), `field.<name>` for a custom field, or `ignore`. */
+  /** The target: `title`, `description`, `status`, `type`, `priority`, `labels`, `fix_version` (an open version of the project, by name), `start_date`, `due_date`, `estimate`, `spent` (time logged on the import day), `comment`, `key` (the row's key or ID in the other tool, for references), `parent` (a key or ID, of a row of the file or a task here), `blocks`, `blocked_by`, `relates`, `duplicates`, `duplicated_by`, `clones`, `cloned_by`, `relations` (Redmine's "Blocks #12, Related to #13"), `created`, `closed`, `updated` and `status_changed` (when the task was made, closed, last changed and moved into its status in the other tool, kept with `keep_dates`), `sprint` (a sprint of the project, by name, also a completed one), `field.<name>` for a custom field, or `ignore`. */
   to: string;
   /** For `estimate` and `spent`: the unit of the numbers. */
   unit?: CsvUnit | null;
@@ -1727,6 +1731,8 @@ export type CsvCounts = {
   comments: number;
   /** Tasks created, or that would be. */
   created: number;
+  /** Tasks that kept dates of the other tool. */
+  dated: number;
   /** Links between tasks. */
   links: number;
   /** Tasks placed under a parent. */
@@ -1787,6 +1793,8 @@ export type CsvImportInput = {
   dry_run?: boolean;
   /** How to read the file, where detection is not wanted. */
   format?: CsvFormat | null;
+  /** Keep the other tool's dates of the columns mapped to `created`, `closed`, `updated` and `status_changed`: the tasks get them, with their past as history marked as imported, so reports cover it. Default true. */
+  keep_dates?: boolean | null;
   /** List only the rows with problems, not every row. */
   only_problems?: boolean;
   /** The CSV file. For agents, a plain name is a file in the workspace's `exports` folder; other paths must be inside a folder agents may use. */
@@ -3093,6 +3101,9 @@ export type GanttZoom = "day" | "week" | "month" | "quarter";
 /** The shape that shows a task's type. */
 export type Glyph = "task" | "bug" | "feature" | "milestone" | "epic" | "story";
 
+/** What the headings of a Markdown note become. */
+export type HeadingsAs = "labels" | "statuses" | "nothing";
+
 /** The design's nine colours, for projects, statuses, types and labels, in palette order: a new label or project without a colour gets the first one its neighbours don't use yet. */
 export type Hue = "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink" | "grey";
 
@@ -3637,6 +3648,9 @@ export type PlanMeasure = "tasks" | "estimate" | "field";
 
 /** A task's priority. */
 export type Priority = "none" | "low" | "normal" | "high" | "urgent";
+
+/** How priorities are written in a Markdown note, besides the emoji of Obsidian's Tasks plugin, which are always read. */
+export type PriorityMarks = "none" | "bangs" | "letters";
 
 /** What an agent may do. The workspace setting "most an agent may do" caps the profile an agent asks for. */
 export type Profile = "read-only" | "standard" | "full";
@@ -4868,6 +4882,9 @@ export type SearchResult = {
   /** How many results there are. */
   total: number;
 };
+
+/** What the sections of a Todoist project become. */
+export type SectionsAs = "statuses" | "labels";
 
 /** A setting that can be set back to its default. */
 export type SettingKey = "trash_days" | "reminder_time" | "hours_per_day" | "days_per_week" | "week_start" | "file_max_mb" | "timer_reminder_hours";
@@ -6370,6 +6387,141 @@ export type TodayInput = {
   project?: string | null;
 };
 
+/** The counts of an import. */
+export type ToolCounts = {
+  /** Of the tasks made, those closed. */
+  closed: number;
+  /** Comments added. */
+  comments: number;
+  /** Tasks made. */
+  created: number;
+  /** Tasks that kept the other tool's dates. */
+  dated: number;
+  /** Items in the file. */
+  items: number;
+  /** Labels made. */
+  labels: number;
+  /** Items with problems. */
+  problems: number;
+  /** Repeating tasks set up. */
+  recurring: number;
+  /** Items left out. */
+  skipped: number;
+  /** Statuses made. */
+  statuses: number;
+  /** Of the tasks made, those made as subtasks. */
+  subtasks: number;
+  /** Tasks of an earlier import already as the file has them. */
+  unchanged: number;
+  /** Tasks of an earlier import changed. */
+  updated: number;
+  /** Versions made. */
+  versions: number;
+};
+
+/** An import from another tool's file. */
+export type ToolImportInput = {
+  /** Trello: also import archived cards and the cards of archived lists, as closed tasks. Left out: they are skipped. */
+  archived?: boolean;
+  /** The category of each status the import makes, by the file's name, over the guess (a Trello list named Done, or the board's last list, is done). */
+  categories?: Record<string, Category>;
+  /** Only check the file and report what would be made. */
+  dry_run?: boolean;
+  /** Markdown: what headings become. */
+  headings_as?: HeadingsAs | null;
+  /** Keep the other tool's dates (made, moved, closed), with the past as history marked as imported. Default true. */
+  keep_dates?: boolean | null;
+  /** Trello: record the people on each card (Trello's members) in a multi-select field "Trello people" of the project. Left out: they are skipped. */
+  members?: boolean;
+  /** The key of the new project when `project` is left out. */
+  new_key?: string | null;
+  /** The exported file: a Trello board's `.json`, a Todoist backup `.zip` or one project's `.csv`, the `.json` of `gh issue list`, or a `.md` file or folder of them. For agents, a plain name is a file in the workspace's `exports` folder. */
+  path?: string | null;
+  /** Markdown: how priorities are written. */
+  priorities?: PriorityMarks | null;
+  /** The project the tasks go to (key or ID). For a Todoist backup with several projects, each becomes a sub-project of this one. Left out: a new project, named after the board, repository or file, with `new_key` or a key made from its name. */
+  project?: string | null;
+  /** GitHub: also import pull requests, when the file has them. */
+  pull_requests?: boolean;
+  /** Todoist: what sections become. */
+  sections_as?: SectionsAs | null;
+  /** Which status each of the file's lists, sections, states or headings becomes, by name, over the matching by name: the file's name to a status here. A status that doesn't exist is made. */
+  statuses?: Record<string, string>;
+  /** Markdown only: the note itself, pasted, instead of `path`. */
+  text?: string | null;
+  /** Markdown files only: after the import, put each new task's key at the start of its item in the file, keeping a copy of the file as it was next to it (`.bak`). Off by default. */
+  write_back?: boolean;
+};
+
+/** The result of an import from another tool's file, or of checking one. */
+export type ToolImportResult = {
+  /** Markdown with `write_back`: the copy of the file as it was. */
+  backup?: string;
+  /** The counts. */
+  counts: ToolCounts;
+  /** Whether this only checked the file. */
+  dry_run: boolean;
+  /** The history group, for revert and Undo; left out on a dry run. */
+  group?: string;
+  /** Every item, in the file's order, parents before their subtasks. */
+  items: ToolItem[];
+  /** The projects the import makes. */
+  new_projects?: string[];
+  /** Problems of the file as a whole. */
+  problems?: CsvProblem[];
+  /** The projects the tasks go to, by key; new ones too. */
+  projects: string[];
+  /** The tool: `trello`, `todoist`, `github` or `markdown`. */
+  source: string;
+  /** What the file's lists, sections, states or headings become. */
+  statuses?: ToolStatus[];
+};
+
+/** One item of the file and what it becomes. */
+export type ToolItem = {
+  /** Its checklist: items done and in all. */
+  checklist?: number[];
+  /** Whether it is closed. */
+  closed?: boolean;
+  /** How deep it is: 0 for a task, 1 for its subtask. */
+  depth: number;
+  /** Its due date. */
+  due_date?: string;
+  /** The task's key (on a dry run, the key it would get). */
+  key?: string;
+  /** Its labels. */
+  labels?: string[];
+  /** What became of it. */
+  outcome: ToolOutcome;
+  /** What wasn't taken as it is, and why. */
+  problems?: CsvProblem[];
+  /** The project it goes to. */
+  project?: string;
+  /** Where it is in the file: a card's or issue's number or ID, a line. */
+  source: string;
+  /** Its status here. */
+  status?: string;
+  /** Its title. */
+  title: string;
+};
+
+/** What became of one item. */
+export type ToolOutcome = "created" | "updated" | "unchanged" | "skipped";
+
+/** What became of one of the file's statuses (a list, section, state or heading). */
+export type ToolStatus = {
+  /** Its category. */
+  category: Category;
+  /** How many items go to it. */
+  items: number;
+  /** Whether the import makes it. */
+  new?: boolean;
+  /** The file's name. */
+  source: string;
+  /** The status here. */
+  to: string;
+};
+
 /** Estimate and time over a task and all its subtasks. */
 export type Totals = {
   /** The estimates added up, in minutes. */
@@ -7866,6 +8018,10 @@ export interface OpMap {
   "csv_preset.list": { input: CsvPresetListInput; output: CsvPresetList; safety: "read"; kind: "query" };
   "csv_preset.save": { input: CsvPresetSaveInput; output: CsvPresetChange; safety: "write"; kind: "command" };
   "csv_preset.delete": { input: CsvPresetDeleteInput; output: CsvPresetChange; safety: "write"; kind: "command" };
+  "transfer.import_trello": { input: ToolImportInput; output: ToolImportResult; safety: "write"; kind: "command" };
+  "transfer.import_todoist": { input: ToolImportInput; output: ToolImportResult; safety: "write"; kind: "command" };
+  "transfer.import_github": { input: ToolImportInput; output: ToolImportResult; safety: "write"; kind: "command" };
+  "transfer.import_markdown": { input: ToolImportInput; output: ToolImportResult; safety: "write"; kind: "command" };
   "calendar.export": { input: CalendarExportInput; output: CalendarExport; safety: "read"; kind: "query" };
   "calendar.feed.list": { input: CalendarFeedListInput; output: CalendarFeedList; safety: "read"; kind: "query" };
   "calendar.feed.save": { input: CalendarFeedSaveInput; output: CalendarFeedOutput; safety: "app"; kind: "command" };
@@ -8084,6 +8240,10 @@ export const OP_SAFETY = {
   "csv_preset.list": "read",
   "csv_preset.save": "write",
   "csv_preset.delete": "write",
+  "transfer.import_trello": "write",
+  "transfer.import_todoist": "write",
+  "transfer.import_github": "write",
+  "transfer.import_markdown": "write",
   "calendar.export": "read",
   "calendar.feed.list": "read",
   "calendar.feed.save": "app",
@@ -8525,6 +8685,14 @@ export function makeOps(call: Call) {
       import: (input: OpMap["transfer.import"]["input"]) => call("transfer.import", input),
       /** Import tasks from a CSV file into a project, with a column mapping or a preset (Jira and Redmine exports are built in); a dry run reports every row's outcome, and the import is one change that Undo takes back. Status rules hold for each task as for task.create; repeating tasks are not imported. (write) */
       importCsv: (input: OpMap["transfer.import_csv"]["input"]) => call("transfer.import_csv", input),
+      /** Import a Trello board from its JSON export (Menu, Print and export, Export as JSON): lists become statuses, cards tasks with their labels, checklists, comments and dates; attachments become links. A dry run reports every card's outcome; the import is one change that Undo takes back. The file is read offline. (write) */
+      importTrello: (input: OpMap["transfer.import_trello"]["input"] = {}) => call("transfer.import_trello", input),
+      /** Import Todoist projects from a backup (the .zip of Settings, Backups) or one project's .csv export: sections become statuses or labels, tasks keep their nesting, priorities, labels, dates, repeats and notes. A dry run lists dates and repeats it couldn't read; the import is one change that Undo takes back. (write) */
+      importTodoist: (input: OpMap["transfer.import_todoist"]["input"] = {}) => call("transfer.import_todoist", input),
+      /** Import a repository's issues from the JSON file `gh issue list --json` writes: labels, milestones as versions, comments, dates and a "GitHub #" field. Importing the file again updates the tasks it made instead of making new ones. The file is read offline; the import is one change that Undo takes back. (write) */
+      importGithub: (input: OpMap["transfer.import_github"]["input"] = {}) => call("transfer.import_github", input),
+      /** Import tasks from Markdown notes (a file, a folder of them, or pasted text): checklist items and outline items become tasks, nesting subtasks, #tags labels, headings labels or statuses, and due dates, priorities and repeats as Obsidian's Tasks plugin writes them are read. A dry run shows the tree; the import is one change that Undo takes back. (write) */
+      importMarkdown: (input: OpMap["transfer.import_markdown"]["input"] = {}) => call("transfer.import_markdown", input),
     },
     trash: {
       /** The trash: deleted items with what went with them, who deleted them and when they will be purged, newest first. (read) */

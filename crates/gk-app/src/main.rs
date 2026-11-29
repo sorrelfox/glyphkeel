@@ -142,6 +142,8 @@ fn main() -> ExitCode {
             transfer::import_archive,
             transfer::choose_csv,
             transfer::import_csv,
+            transfer::choose_tool_file,
+            transfer::import_tool,
             transfer::choose_backup_folder,
             transfer::save_calendar_feed_in_folder,
             transfer::open_calendar_folder,

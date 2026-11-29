@@ -24,6 +24,8 @@ fn main() {
         "import_archive",
         "choose_csv",
         "import_csv",
+        "choose_tool_file",
+        "import_tool",
         "choose_backup_folder",
         "save_calendar_feed_in_folder",
         "open_calendar_folder",

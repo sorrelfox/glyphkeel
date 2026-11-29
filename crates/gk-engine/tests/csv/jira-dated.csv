@@ -1,0 +1,6 @@
+Summary,Issue key,Issue id,Issue Type,Status,Priority,Created,Updated,Resolved,Status Category Changed,Description
+Write the onboarding checklist,ACM-1,20001,Task,Done,Medium,05/Oct/26 9:00 AM,12/Oct/26 4:30 PM,12/Oct/26 4:30 PM,12/Oct/26 4:30 PM,The steps for a new colleague.
+Draft the pricing page,ACM-2,20002,Story,In Progress,High,07/Oct/26 10:15 AM,14/Oct/26 9:00 AM,,14/Oct/26 9:00 AM,
+Fix the login timeout,ACM-3,20003,Bug,Done,Highest,08/Oct/26 2:00 PM,20/Oct/26 11:00 AM,20/Oct/26 11:00 AM,20/Oct/26 11:00 AM,Sessions end after five minutes.
+Plan the spring release,ACM-4,20004,Task,To Do,Low,21/Oct/26 8:45 AM,21/Oct/26 8:45 AM,,21/Oct/26 8:45 AM,
+Translate the help pages,ACM-5,20005,Task,Done,Medium,19/Oct/26 1:00 PM,28/Oct/26 5:00 PM,28/Oct/26 5:00 PM,28/Oct/26 5:00 PM,

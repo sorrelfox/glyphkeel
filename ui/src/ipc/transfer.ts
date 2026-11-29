@@ -10,7 +10,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { OpFailure, toCallError } from "../data/transport";
-import { type CalendarFeedOutput, type CalendarFeedSaveInput, type Call, type CsvImportInput, type CsvImportResult, type ExportResult, type ImportResult, type KeyChange, type WikiExportResult, type WikiImportResult, type WikiSyncResult } from "../generated/ops";
+import { type CalendarFeedOutput, type CalendarFeedSaveInput, type Call, type CsvImportInput, type CsvImportResult, type ExportResult, type ImportResult, type KeyChange, type ToolImportInput, type ToolImportResult, type WikiExportResult, type WikiImportResult, type WikiSyncResult } from "../generated/ops";
 import { inApp } from "./files";
 
 /** Runs an app command; its refusals become failures like the engine's. */
@@ -138,6 +138,25 @@ export function mirrorWiki(call: Call, request: MirrorRequest, folder?: string):
     return command<WikiSyncResult | null>("choose_wiki_mirror_folder", { project: request.project, twoWay: request.twoWay, plainFiles: request.plainFiles });
   }
   return call("wiki.mirror.update", { project: request.project, two_way: request.twoWay, plain_files: request.plainFiles, ...(folder === undefined ? {} : { to: folder }) });
+}
+
+/** The imports of other tools' exports. */
+export type ToolImportOp = "transfer.import_trello" | "transfer.import_todoist" | "transfer.import_github" | "transfer.import_markdown";
+
+/** Lets the person choose another tool's export, or a folder of Markdown notes; null when they cancelled. Only in the app. */
+export function chooseToolFile(folder: boolean): Promise<ImportSource | null> {
+  return command<{ token: string; name: string } | null>("choose_tool_file", { folder });
+}
+
+/** What an import of another tool's export takes, without the file: that comes from the chosen source, or is pasted text. */
+export type ToolImportRequest = Omit<ToolImportInput, "path">;
+
+/** Checks (`dry_run`) or runs an import of another tool's export: a chosen file, or (Markdown) pasted text when `source` is null. */
+export function importTool(call: Call, op: ToolImportOp, source: ImportSource | null, request: ToolImportRequest): Promise<ToolImportResult> {
+  if (source !== null && "token" in source) {
+    return command<ToolImportResult>("import_tool", { op, token: source.token, input: request });
+  }
+  return call(op, source === null ? request : { ...request, path: source.path });
 }
 
 /** Lets the person choose the backup folder in the native chooser; false when they cancelled. Only in the app. */
