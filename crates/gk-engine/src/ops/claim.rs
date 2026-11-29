@@ -196,7 +196,7 @@ pub(crate) fn guard(
     Err(messages::hint(error, "claim-taken-hint", &[]).into())
 }
 
-fn claim(w: &mut WriteCtx<'_>, input: TaskClaimInput) -> Result<TaskChange, Failure> {
+pub(crate) fn claim(w: &mut WriteCtx<'_>, input: TaskClaimInput) -> Result<TaskChange, Failure> {
     let task = lookup::task(w.tx(), "key", &input.key)?;
     let project = lookup::project_by_id(w.tx(), task.project)?.ok_or_else(|| {
         Failure::Op(messages::not_found(

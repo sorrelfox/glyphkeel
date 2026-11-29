@@ -530,6 +530,8 @@ export type AutomationTrigger = {
   every?: ScheduleEvery;
   /** `field_changed`: the fields to watch (`status`, `priority`, `labels`, `due_date`, …, or a custom field as `cf:<id>`); none: any. */
   fields?: string[];
+  /** `commit_mentioned`: words one of which must come right before the task key (`fixes`, `closes`), ignoring case; none: any mention. */
+  keywords?: string[];
   /** The kind of event. */
   on: TriggerKind;
   /** `moved_to_status`: the status, by name; none: any status. */
@@ -908,6 +910,14 @@ export type BoardLayout = {
   order: string[];
   /** The sort mode of every column without its own. */
   sort_mode: SortMode;
+};
+
+/** A project's branch name template. */
+export type BranchTemplateInput = {
+  /** The project (key or ID). */
+  project: string;
+  /** The template: `{key}` (`TM-41`) and any of `{type}` (`feature`), `{slug}` (the title, `login-form`), `{project}` (`TM`) and `{number}` (`41`). Empty or left out: the default, `{type}/{key}-{slug}`. */
+  template?: string | null;
 };
 
 /** Where an agent brief comes from. */
@@ -1572,6 +1582,30 @@ export type CommentUpdateInput = {
   comment: string;
   /** Refuse the change unless the comment still has this version. */
   expected_version?: number | null;
+};
+
+/** A commit that mentions a task. */
+export type Commit = {
+  /** The author's name. */
+  author: string;
+  /** The local branches it is on, as of the last scan. */
+  branches: string[];
+  /** When it was committed (RFC 3339). */
+  committed_at: string;
+  /** Its full hash. */
+  hash: string;
+  /** The pull requests its message mentions. */
+  pulls?: PullRef[];
+  /** The repository's ID. */
+  repository: string;
+  /** The repository's name. */
+  repository_name: string;
+  /** Its first 10 characters. */
+  short_hash: string;
+  /** The message's first line. */
+  subject: string;
+  /** Its page, when the repository has a web home. */
+  url?: string;
 };
 
 /** What to do with a conflict copy. */
@@ -3098,6 +3132,58 @@ export type GanttLayoutUpdateInput = {
 /** A zoom level of the Gantt chart. */
 export type GanttZoom = "day" | "week" | "month" | "quarter";
 
+/** Which task's commits. */
+export type GitCommitsInput = {
+  /** The most commits to return, newest first; default 50, at most 200. */
+  limit?: number | null;
+  /** The task: its key or ID. */
+  task: string;
+};
+
+/** Which project's git setting. */
+export type GitGetInput = {
+  /** The project (key or ID). */
+  project: string;
+};
+
+/** What a scan did. */
+export type GitScan = {
+  /** The repositories scanned. */
+  items: ScannedRepository[];
+  /** How many commits mentioning tasks were added in all. */
+  new_commits: number;
+};
+
+/** Which repositories to scan. */
+export type GitScanInput = {
+  /** Read the whole history again, not only what is new: for commits that mention a project made after they were first read. */
+  full?: boolean;
+  /** Only this project's repositories (key or ID); left out: every project's. */
+  project?: string | null;
+  /** Only the repository whose folder here is this one (or holds it), or with this ID. */
+  repository?: string | null;
+};
+
+/** A project's git setting: its repositories and its branch names. */
+export type GitSettings = {
+  /** The project's own branch name template; left out when it uses the default. */
+  branch_template?: string;
+  /** The project's key. */
+  project: string;
+  /** The repositories, in the order they were linked. */
+  repositories: Repository[];
+  /** The template in effect: the project's, else `{type}/{key}-{slug}`. `glyphkeel start` uses the repository's `glyphkeel.branchTemplate` git setting before it. */
+  template: string;
+};
+
+/** A project's git setting after a change. */
+export type GitSettingsChange = {
+  /** The history group, for revert and Undo; left out when nothing changed. */
+  group?: string;
+  /** The setting after the change. */
+  settings: GitSettings;
+};
+
 /** The shape that shows a task's type. */
 export type Glyph = "task" | "bug" | "feature" | "milestone" | "epic" | "story";
 
@@ -4069,6 +4155,14 @@ export type ProposedChange = {
   project?: string;
 };
 
+/** A pull request (merge request on GitLab) that a commit message or a branch name mentions as `#123` or `!123`. */
+export type PullRef = {
+  /** Its number. */
+  number: number;
+  /** Its page, when the repository has a web home. */
+  url?: string;
+};
+
 /** One chip of the condition builder. */
 export type QueryChip = {
   /** The field; left out for the free-text chip. */
@@ -4494,6 +4588,85 @@ export type Rendered = {
 /** What the next date is counted from. */
 export type RepeatFrom = "schedule" | "completion";
 
+/** A repository linked to a project. */
+export type Repository = {
+  /** How many of its commits mention tasks. */
+  commits: number;
+  /** When it was linked (RFC 3339). */
+  created_at: string;
+  /** Who linked it. */
+  created_by: Actor;
+  /** The branch work starts from, as of the last scan. */
+  default_branch?: string;
+  /** The link's ID. */
+  id: string;
+  /** Its name, from its folder's name when it was linked. */
+  name: string;
+  /** Its folder on this computer; left out when it has none here (it was linked on another computer, or the workspace came from an archive). Scans read only repositories with a folder here. */
+  path?: string;
+  /** The project's key. */
+  project: string;
+  /** Why the last scan failed; left out when it worked. */
+  scan_error?: string;
+  /** When it was last scanned (RFC 3339); left out before the first scan. */
+  scanned_at?: string;
+  /** The web address its `origin` remote suggests, read from the repository's configuration at the last scan; left out when there is none. */
+  suggested_web_base?: string;
+  /** When its setting last changed (RFC 3339). */
+  updated_at: string;
+  /** Its web home, when one is set; links to commits, branches and pull requests are built from it. */
+  web?: WebHome;
+};
+
+/** A repository to link to a project. */
+export type RepositoryAddInput = {
+  /** A folder inside the repository's working tree; its top folder is kept, as this computer's setting. */
+  path: string;
+  /** The project (key or ID). */
+  project: string;
+  /** Its address there (`https://…`); with `web_kind`. */
+  web_base?: string | null;
+  /** The kind of its web home; with `web_base`. */
+  web_kind?: WebKind | null;
+};
+
+/** A linked repository after a change. */
+export type RepositoryChange = {
+  /** The history group, for revert and Undo; left out when nothing changed. */
+  group?: string;
+  /** Whether the link was removed; its commits went with it. */
+  removed?: boolean;
+  /** The repository after the change (before it, when removed). */
+  repository: Repository;
+};
+
+/** A repository setting that can be cleared. */
+export type RepositoryField = "web";
+
+/** One linked repository. */
+export type RepositoryRef = {
+  /** The project (key or ID). */
+  project: string;
+  /** The repository: its ID, its name or its folder here. */
+  repository: string;
+};
+
+/** Changes to a linked repository; fields left out keep their value. */
+export type RepositoryUpdateInput = {
+  /** Settings to clear. */
+  clear?: RepositoryField[];
+  /** Its folder on this computer (for one linked elsewhere, or moved); when it had another one here, its index of commits starts again. */
+  path?: string | null;
+  /** The project (key or ID). */
+  project: string;
+  /** The repository: its ID, its name or its folder here. */
+  repository: string;
+  /** Its address there (`https://…`). */
+  web_base?: string | null;
+  /** The kind of its web home. */
+  web_kind?: WebKind | null;
+};
+
 /** What to revert: history groups, or everything an agent session changed. */
 export type RevertInput = {
   /** Only report what would be reverted. */
@@ -4651,6 +4824,24 @@ export type SavedView = {
   totals?: string[];
   /** When it last changed. */
   updated_at: string;
+};
+
+/** What scanning one repository found. */
+export type ScannedRepository = {
+  /** The commits mentioning tasks it holds now. */
+  commits: number;
+  /** Why it could not be read (no folder on this computer, for one); left out when it was. */
+  error?: string;
+  /** The repository's ID. */
+  id: string;
+  /** Its name. */
+  name: string;
+  /** The commits mentioning tasks this scan added. */
+  new_commits: number;
+  /** Its folder here; left out when it has none on this computer. */
+  path?: string;
+  /** Its project's key. */
+  project: string;
 };
 
 /** The schedule of a project or a query. */
@@ -5560,6 +5751,24 @@ export type TaskBlueprint = {
   type?: string | null;
 };
 
+/** A branch of a task in one repository. */
+export type TaskBranch = {
+  /** Its comparison with the default branch, when the repository has a web home and the default branch is known. */
+  compare_url?: string;
+  /** Whether the repository had it at the last scan; `false` for the name the template gives that isn't there yet. */
+  exists: boolean;
+  /** The branch's name. */
+  name: string;
+  /** The pull requests its name mentions. */
+  pulls?: PullRef[];
+  /** The repository's ID. */
+  repository: string;
+  /** The repository's name. */
+  repository_name: string;
+  /** Its page, when the repository has a web home. */
+  url?: string;
+};
+
 /** A task changed, with the history group of the change. */
 export type TaskChange = {
   /** What became of a new description: saved, merged with another edit, or kept as a conflict copy. */
@@ -5590,6 +5799,20 @@ export type TaskClaimInput = {
   override_claim?: boolean;
   /** The status to move it to; default: the first in-progress status, unless it is in progress already. */
   status?: string | null;
+};
+
+/** The commits and branches of a task, from the repositories linked to any project, as of their last scan. */
+export type TaskCommits = {
+  /** The branch name its project's template gives. */
+  branch: string;
+  /** Its branches in the repositories of its project: those whose name mentions its key, and the template's name in each. */
+  branches: TaskBranch[];
+  /** The commits mentioning it (current or old key), newest first. */
+  commits: Commit[];
+  /** The task's key. */
+  task: string;
+  /** How many there are, also beyond `limit`. */
+  total: number;
 };
 
 /** Everything an agent needs to work on one task. */
@@ -5692,6 +5915,32 @@ export type TaskDuplicateInput = {
 
 /** A task field that can be cleared. */
 export type TaskField = "description" | "parent" | "start_date" | "due_date" | "estimate" | "progress" | "labels" | "fix_version" | "sprint";
+
+/** Finishing work on a task. */
+export type TaskFinishInput = {
+  /** The task: its key or ID. */
+  key: string;
+  /** Leave the status as it is. */
+  no_status?: boolean;
+  /** Leave the timer running. An agent never stops it. */
+  no_timer?: boolean;
+  /** The status to move it to (Review, for example); default: the first done status. */
+  status?: string | null;
+};
+
+/** A task work finished on. */
+export type TaskFinished = {
+  /** The history group, for revert and Undo; left out when nothing changed. */
+  group?: string;
+  /** The entry the stopped timer logged. */
+  logged?: TimeEntry;
+  /** The task after the change. */
+  task: Task;
+  /** Whether the timer was on this task and was stopped. */
+  timer_stopped?: boolean;
+  /** Problems that did not stop the change. */
+  warnings?: string[];
+};
 
 /** Which tasks to read. */
 export type TaskGetInput = {
@@ -5830,6 +6079,40 @@ export type TaskSearchResult = {
   total: number;
   /** Totals over every matching task. */
   totals: ListTotals;
+};
+
+/** Starting work on a task. */
+export type TaskStartInput = {
+  /** The template for the branch name in the output, used before the project's (as `glyphkeel start` passes the repository's `glyphkeel.branchTemplate`). */
+  branch_template?: string | null;
+  /** The task: its key or ID. */
+  key: string;
+  /** For an agent: how long the claim lasts, 1 to 480 minutes; default 60. */
+  lease_minutes?: number | null;
+  /** Leave the status as it is. */
+  no_status?: boolean;
+  /** Don't start the timer. An agent never starts it. */
+  no_timer?: boolean;
+  /** The status to move it to; default: the first in-progress status, unless it is in progress already. */
+  status?: string | null;
+};
+
+/** A task work started on. */
+export type TaskStarted = {
+  /** The task's branch name, from the template. */
+  branch: string;
+  /** Whether the task is claimed by the calling agent. */
+  claimed?: boolean;
+  /** The history group, for revert and Undo; left out when nothing changed. */
+  group?: string;
+  /** The entry logged for a timer that was running on another task. */
+  logged?: TimeEntry;
+  /** The task after the change. */
+  task: Task;
+  /** The timer, when it runs. */
+  timer?: Timer;
+  /** Problems that did not stop the change. */
+  warnings?: string[];
 };
 
 /** A task's place on the critical path, in days (`YYYY-MM-DD`) and working days. Working days are the workspace's days per week, from Monday. */
@@ -6614,7 +6897,7 @@ export type TrashRestoreInput = {
 };
 
 /** What sets a rule off. */
-export type TriggerKind = "task_created" | "field_changed" | "moved_to_status" | "comment_added" | "due_date_reached" | "overdue" | "schedule";
+export type TriggerKind = "task_created" | "field_changed" | "moved_to_status" | "comment_added" | "due_date_reached" | "overdue" | "schedule" | "commit_mentioned";
 
 /** A task type of a project template. */
 export type TypeBlueprint = {
@@ -7108,6 +7391,17 @@ export type ViewUpdateInput = {
   /** The view: its ID, or its name. */
   view: string;
 };
+
+/** A repository's web home. */
+export type WebHome = {
+  /** The repository's address there, `https://codeberg.org/owner/repo`. */
+  base: string;
+  /** The kind of host. */
+  kind: WebKind;
+};
+
+/** The kind of a repository's web home. Gitea and Forgejo share their URL scheme. */
+export type WebKind = "forgejo" | "gitea" | "gitlab" | "github";
 
 /** The first day of the week. */
 export type WeekStart = "monday" | "saturday" | "sunday";
@@ -7875,6 +8169,8 @@ export interface OpMap {
   "task.duplicate": { input: TaskDuplicateInput; output: TaskChange; safety: "write"; kind: "command" };
   "task.claim": { input: TaskClaimInput; output: TaskChange; safety: "write"; kind: "command" };
   "task.release": { input: TaskReleaseInput; output: TaskChange; safety: "write"; kind: "command" };
+  "task.start": { input: TaskStartInput; output: TaskStarted; safety: "write"; kind: "command" };
+  "task.finish": { input: TaskFinishInput; output: TaskFinished; safety: "write"; kind: "command" };
   "relation.add": { input: RelationInput; output: TaskChange; safety: "write"; kind: "command" };
   "relation.remove": { input: RelationInput; output: TaskChange; safety: "write"; kind: "command" };
   "recurrence.set": { input: RecurrenceSetInput; output: RecurrenceChange; safety: "write"; kind: "command" };
@@ -7953,6 +8249,13 @@ export interface OpMap {
   "baseline.create": { input: BaselineCreateInput; output: BaselineChange; safety: "write"; kind: "command" };
   "baseline.rename": { input: BaselineRenameInput; output: BaselineChange; safety: "write"; kind: "command" };
   "baseline.delete": { input: BaselineRef; output: BaselineChange; safety: "write"; kind: "command" };
+  "git.get": { input: GitGetInput; output: GitSettings; safety: "read"; kind: "query" };
+  "git.repo_add": { input: RepositoryAddInput; output: RepositoryChange; safety: "write"; kind: "command" };
+  "git.repo_update": { input: RepositoryUpdateInput; output: RepositoryChange; safety: "write"; kind: "command" };
+  "git.repo_remove": { input: RepositoryRef; output: RepositoryChange; safety: "write"; kind: "command" };
+  "git.branch_template": { input: BranchTemplateInput; output: GitSettingsChange; safety: "write"; kind: "command" };
+  "git.scan": { input: GitScanInput; output: GitScan; safety: "write"; kind: "command" };
+  "git.commits": { input: GitCommitsInput; output: TaskCommits; safety: "read"; kind: "query" };
   "wiki.list": { input: WikiListInput; output: WikiTree; safety: "read"; kind: "query" };
   "wiki.search": { input: WikiSearchInput; output: WikiSearchResult; safety: "read"; kind: "query" };
   "wiki.get": { input: WikiGetInput; output: WikiPage; safety: "read"; kind: "query" };
@@ -8097,6 +8400,8 @@ export const OP_SAFETY = {
   "task.duplicate": "write",
   "task.claim": "write",
   "task.release": "write",
+  "task.start": "write",
+  "task.finish": "write",
   "relation.add": "write",
   "relation.remove": "write",
   "recurrence.set": "write",
@@ -8175,6 +8480,13 @@ export const OP_SAFETY = {
   "baseline.create": "write",
   "baseline.rename": "write",
   "baseline.delete": "write",
+  "git.get": "read",
+  "git.repo_add": "write",
+  "git.repo_update": "write",
+  "git.repo_remove": "write",
+  "git.branch_template": "write",
+  "git.scan": "write",
+  "git.commits": "read",
   "wiki.list": "read",
   "wiki.search": "read",
   "wiki.get": "read",
@@ -8442,6 +8754,22 @@ export function makeOps(call: Call) {
       /** Change the zoom level, table or column widths, grouping or the "also move dependents" switch of a project's Gantt chart, or go back to the default layout. (write) */
       layoutUpdate: (input: OpMap["gantt.layout.update"]["input"]) => call("gantt.layout.update", input),
     },
+    git: {
+      /** A project's git setting: the local repositories linked to it, with their web home and last scan, and its branch name template. (read) */
+      get: (input: OpMap["git.get"]["input"]) => call("git.get", input),
+      /** Link a git repository on this computer to a project, so its commits that mention tasks are shown with them. (write) */
+      repoAdd: (input: OpMap["git.repo_add"]["input"]) => call("git.repo_add", input),
+      /** Change a linked repository's folder or its web home (Forgejo, Gitea, GitLab or GitHub, and its address). (write) */
+      repoUpdate: (input: OpMap["git.repo_update"]["input"]) => call("git.repo_update", input),
+      /** Unlink a repository from a project; the commits read from it are forgotten. The repository itself is not touched. (write) */
+      repoRemove: (input: OpMap["git.repo_remove"]["input"]) => call("git.repo_remove", input),
+      /** Set the template of a project's branch names, such as {type}/{key}-{slug}; without one, the default. (write) */
+      branchTemplate: (input: OpMap["git.branch_template"]["input"]) => call("git.branch_template", input),
+      /** Read the linked repositories' new commits on every local branch and keep those that mention tasks. Runs git locally; nothing is fetched. (write) */
+      scan: (input: OpMap["git.scan"]["input"] = {}) => call("git.scan", input),
+      /** A task's commits from the linked repositories, newest first, and its branches, with links when a repository has a web home. (read) */
+      commits: (input: OpMap["git.commits"]["input"]) => call("git.commits", input),
+    },
     history: {
       /** The activity log, newest first: who changed what, when and through which program; optionally the agent sessions. (read) */
       feed: (input: OpMap["history.feed"]["input"] = {}) => call("history.feed", input),
@@ -8635,6 +8963,10 @@ export function makeOps(call: Call) {
       claim: (input: OpMap["task.claim"]["input"]) => call("task.claim", input),
       /** Give up a claim on a task, optionally moving it and adding a comment. (write) */
       release: (input: OpMap["task.release"]["input"]) => call("task.release", input),
+      /** Start work on a task in one step: move it to the first in-progress status and start the timer on it; an agent claims it instead of starting the timer. (write) */
+      start: (input: OpMap["task.start"]["input"]) => call("task.start", input),
+      /** Finish work on a task in one step: stop its timer (not for an agent) and move it to a done status, or the status given. (write) */
+      finish: (input: OpMap["task.finish"]["input"]) => call("task.finish", input),
       /** The wiki pages, other tasks' descriptions and comments that mention a task by its key (current or old). (read) */
       backlinks: (input: OpMap["task.backlinks"]["input"]) => call("task.backlinks", input),
       /** The pages and tasks a task's description and comments link to, in order, each resolved now; links that find nothing are marked. (read) */

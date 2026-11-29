@@ -128,11 +128,14 @@ is:unscheduled     is:milestone        is:over-estimate   is:critical
 has:due            has:estimate        has:description    has:labels
 has:version        has:sprint          has:files          has:comments
 has:subtasks       has:parent          has:links          has:time
-has:reminder       has:attachment-text
+has:reminder       has:attachment-text has:commits
 ```
 
 `has:attachment-text` finds tasks with an attached file whose text search
-reads.
+reads. `has:commits` finds tasks that a commit in one of the linked git
+repositories mentions, and `commit:3f9a2c1` the tasks one commit mentions,
+by its hash or its first characters (see
+[Working with git](guide/git.md)).
 
 Combine them with `-`: `is:open -has:labels` finds open tasks without labels.
 

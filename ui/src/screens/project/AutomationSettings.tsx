@@ -16,6 +16,7 @@ import {
   PLACEHOLDERS,
   SETTABLE,
   TRIGGERS,
+  parseKeywords,
   WATCHABLE,
   WEEKDAYS,
   actionsSummary,
@@ -353,6 +354,14 @@ function RuleEditor({ project, editing, onDone }: { project: Project; editing: E
                 delete next.status;
               }
               change({ trigger: next });
+            }}
+          />
+        )}
+        {draft.trigger.on === "commit_mentioned" && (
+          <KeywordsField
+            value={draft.trigger.keywords ?? []}
+            onChange={(keywords) => {
+              change({ trigger: { ...draft.trigger, keywords } });
             }}
           />
         )}
@@ -800,4 +809,26 @@ function TestResult({ t, list, result }: { t: Translate; list: (items: readonly 
 /** A task field's name in a dry run's line; fields rules don't name show as history names them. */
 function fieldLabel(t: Translate, field: string): string {
   return (WATCHABLE as readonly string[]).includes(field) ? fieldName(t, field) : field;
+}
+
+/** The keywords of a "commit mentions the task" trigger: typed as one line, kept as a list. */
+function KeywordsField({ value, onChange }: { value: readonly string[]; onChange: (keywords: string[]) => void }) {
+  const t = useT();
+  const [text, setText] = useState(value.join(", "));
+  return (
+    <label className={styles.stack}>
+      <span>{t("automation-trigger-keywords")}</span>
+      <span className="field">
+        <input
+          value={text}
+          placeholder={t("automation-trigger-keywords-placeholder")}
+          onChange={(event) => {
+            setText(event.target.value);
+            onChange(parseKeywords(event.target.value));
+          }}
+        />
+      </span>
+      <span className="faint">{t("automation-trigger-keywords-help")}</span>
+    </label>
+  );
 }

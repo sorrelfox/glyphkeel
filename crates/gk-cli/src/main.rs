@@ -17,6 +17,7 @@
 mod board;
 mod commands;
 mod dashboard;
+mod git;
 mod input;
 mod launch;
 mod messages;
@@ -318,6 +319,15 @@ fn run(ops: &[OpCommand], matches: &ArgMatches, out: Out) -> Result<(), OpError>
             };
             print_bytes(text.as_bytes())
         }
+        Some((git::GIT, m)) if m.subcommand_name().is_some_and(|w| git::LOCAL.contains(&w)) => {
+            let Some((word, sub)) = m.subcommand() else {
+                unreachable!("checked above")
+            };
+            print_local(git::run_git(word, sub, workspace, tz)?, out)
+        }
+        Some((git::START, m)) => print_local(git::start(m, workspace, tz)?, out),
+        Some((git::DONE, m)) => print_local(git::done(m, false, workspace, tz)?, out),
+        Some((git::STOP, m)) => print_local(git::done(m, true, workspace, tz)?, out),
         Some(_) => {
             let (cmd, m) = commands::find(ops, matches)
                 .unwrap_or_else(|| unreachable!("every other command is an operation"));
@@ -367,14 +377,7 @@ fn call(
     input: serde_json::Value,
     confirm: Confirmation,
 ) -> Result<serde_json::Value, OpError> {
-    let layout = workspace::resolve(workspace)?;
-    let mut config = EngineConfig::new(Role::Cli);
-    config.time_zone = personal_time_zone(tz, &UserSettings::load_default())?;
-    output::set_time_zone(config.time_zone.clone());
-    config.agent_folders = gk_engine::AgentFolders::Personal;
-    config.wiki_mirrors = gk_engine::MirrorSettings::Personal;
-    passphrase::unlock(&layout)?;
-    let engine = Engine::open(&layout, config)?;
+    let engine = open_engine(workspace, tz, true)?;
     let ctx = Context::user(Via::Cli).with_confirmation(confirm);
     let mut result = engine.call(&ctx, cmd.op.id, input.clone());
     // An encrypted export to import: ask for its passphrase and try again.
@@ -395,6 +398,42 @@ fn call(
     }
     engine.close();
     result
+}
+
+/// Prints what a local command made: its lines for people, or its JSON.
+fn print_local((human, value): (String, serde_json::Value), out: Out) -> Result<(), OpError> {
+    if out.quiet {
+        return Ok(());
+    }
+    let text = if out.json {
+        output::json(&value)
+    } else {
+        human
+    };
+    print_bytes(text.as_bytes())
+}
+
+/// Opens the workspace for one command, with "today" and local times in
+/// the zone `tz` names, else in the person's own. An encrypted workspace's
+/// passphrase is asked on the terminal only when `ask`.
+pub(crate) fn open_engine(
+    workspace: Option<&str>,
+    tz: Option<&str>,
+    ask: bool,
+) -> Result<Engine, OpError> {
+    let layout = workspace::resolve(workspace)?;
+    let mut config = EngineConfig::new(Role::Cli);
+    config.time_zone = personal_time_zone(tz, &UserSettings::load_default())?;
+    output::set_time_zone(config.time_zone.clone());
+    config.agent_folders = gk_engine::AgentFolders::Personal;
+    config.wiki_mirrors = gk_engine::MirrorSettings::Personal;
+    config.device = gk_engine::DeviceSettings::Personal;
+    if ask {
+        passphrase::unlock(&layout)?;
+    } else {
+        passphrase::unlock_without_asking(&layout)?;
+    }
+    Engine::open(&layout, config)
 }
 
 /// A permanent operation asks on the terminal; without one it is refused

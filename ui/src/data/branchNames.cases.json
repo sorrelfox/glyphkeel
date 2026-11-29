@@ -1,0 +1,80 @@
+[
+  {
+    "template": "{type}/{key}-{slug}",
+    "key": "APP-12",
+    "type": "Feature",
+    "title": "Login form",
+    "branch": "feature/APP-12-login-form"
+  },
+  {
+    "template": "{type}/{key}-{slug}",
+    "key": "TM-41",
+    "type": "Bug fix",
+    "title": "Crash on save: «données» perdues",
+    "branch": "bug-fix/TM-41-crash-on-save-donnees-perdues"
+  },
+  {
+    "template": "{type}/{key}-{slug}",
+    "key": "TM-2",
+    "type": "Task",
+    "title": "Über Straße ½ price",
+    "branch": "task/TM-2-uber-strasse-1-2-price"
+  },
+  {
+    "template": "{type}/{key}-{slug}",
+    "key": "TM-3",
+    "type": "Задача",
+    "title": "Добавить вход",
+    "branch": "TM-3"
+  },
+  {
+    "template": "{type}/{key}-{slug}",
+    "key": "TM-4",
+    "type": "Feature",
+    "title": "a very long title that goes on and on beyond forty characters",
+    "branch": "feature/TM-4-a-very-long-title-that-goes-on-and-on"
+  },
+  {
+    "template": "{key}",
+    "key": "TM-5",
+    "type": "Feature",
+    "title": "Anything",
+    "branch": "TM-5"
+  },
+  {
+    "template": "work/{project}/{number}-{slug}",
+    "key": "TM-6",
+    "type": "Bug",
+    "title": "Six",
+    "branch": "bug/TM-6-six",
+    "note": "no {key}: the default template is used"
+  },
+  {
+    "template": "tasks/{project}/{number}/{key}",
+    "key": "TM-7",
+    "type": "Feature",
+    "title": "Seven",
+    "branch": "tasks/TM/7/TM-7"
+  },
+  {
+    "template": "{type}/{key}-{slug}",
+    "key": "TM-8",
+    "type": "Feature",
+    "title": "..hidden.lock",
+    "branch": "feature/TM-8-hidden-lock"
+  },
+  {
+    "template": "me..you/{key} {slug}.lock",
+    "key": "TM-9",
+    "type": "Feature",
+    "title": "Nine",
+    "branch": "me.you/TM-9-nine"
+  },
+  {
+    "template": "{type}/{key}-{slug}",
+    "key": "TM-10",
+    "type": "Feature",
+    "title": "øre æble ŁÓDŹ",
+    "branch": "feature/TM-10-ore-aeble-lodz"
+  }
+]

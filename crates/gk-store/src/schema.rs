@@ -19,7 +19,7 @@ use rusqlite::{Connection, Transaction, TransactionBehavior};
 use crate::error::{Result, StoreError};
 
 /// The schema version this program is built for.
-pub const SCHEMA_VERSION: i64 = 28;
+pub const SCHEMA_VERSION: i64 = 29;
 
 /// One migration: the SQL that takes the schema from `version - 1` to
 /// `version`.
@@ -142,6 +142,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 28,
         sql: include_str!("../migrations/0028_wiki_mirror.sql"),
+    },
+    Migration {
+        version: 29,
+        sql: include_str!("../migrations/0029_git.sql"),
     },
 ];
 
@@ -1196,6 +1200,71 @@ mod tests {
         );
         assert!(board(6, None, "Other", "{}").is_err(), "widgets are a list");
         assert!(board(7, None, "Bad", "not json").is_err());
+    }
+
+    #[test]
+    fn repositories_and_their_commits_go_with_their_project() {
+        let mut conn = memory();
+        migrate(&mut conn, MIGRATIONS, |_| Ok(())).unwrap();
+        conn.execute_batch(
+            "PRAGMA foreign_keys = ON;
+             INSERT INTO projects (id, rank, key, name, name_fold, hue, modules, created_at,
+                                   updated_at)
+             VALUES (x'01010101010101010101010101010101', 'i', 'PF', 'PF', 'pf', 'blue', '{}',
+                     0, 0);",
+        )
+        .unwrap();
+        let repo = |id: u8, name: &str, kind: Option<&str>, base: Option<&str>| {
+            conn.execute(
+                "INSERT INTO repositories (id, project_id, name, web_kind, web_base, created_at,
+                                           created_by_kind, created_by_name, updated_at)
+                 VALUES (?1, x'01010101010101010101010101010101', ?2, ?3, ?4, 0, 'user', 'You',
+                         0)",
+                rusqlite::params![vec![id; 16], name, kind, base],
+            )
+        };
+        repo(2, "r", Some("forgejo"), Some("https://codeberg.org/o/r")).unwrap();
+        assert!(repo(3, "", None, None).is_err(), "a repository has a name");
+        let columns: String = conn
+            .query_row(
+                "SELECT group_concat(name) FROM pragma_table_info('repositories')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(
+            !columns.contains("path"),
+            "a folder is this computer's, never the workspace's: {columns}"
+        );
+        assert!(
+            repo(4, "/s", Some("forgejo"), None).is_err(),
+            "both parts or none"
+        );
+        assert!(repo(5, "/t", Some("other"), Some("https://h/o/r")).is_err());
+        assert!(repo(6, "/u", Some("gitea"), Some("javascript:x")).is_err());
+        conn.execute_batch(
+            "INSERT INTO commits (repository_id, hash, subject, message, author_name,
+                                  committed_at, found_at)
+             VALUES (x'02020202020202020202020202020202',
+                     '0123456789012345678901234567890123456789', 'S', 'S', 'A', 0, 0);
+             INSERT INTO commit_tasks (repository_id, hash, task_key)
+             VALUES (x'02020202020202020202020202020202',
+                     '0123456789012345678901234567890123456789', 'PF-1');",
+        )
+        .unwrap();
+        let trigger: String = conn
+            .query_row(
+                "SELECT sql FROM sqlite_schema WHERE name = 'automation_rules'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(trigger.contains("'commit_mentioned'"), "{trigger}");
+        conn.execute_batch("DELETE FROM projects").unwrap();
+        let left: i64 = conn
+            .query_row("SELECT count(*) FROM commit_tasks", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(left, 0, "a project's repositories and commits go with it");
     }
 
     #[test]

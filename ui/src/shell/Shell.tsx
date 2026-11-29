@@ -3,6 +3,7 @@
 
 import { Outlet, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useScanOnFocus } from "../data/gitScan";
 import { useLocale } from "react-aria-components";
 
 import { type Action } from "../actions/actions";
@@ -130,6 +131,7 @@ export function Shell({ titleBar, openGallery, firstRun = false }: ShellProps) {
   const [importingCsv, setImportingCsv] = useState<{ project: string | undefined } | null>(null);
   const [importingTool, setImportingTool] = useState<{ project: string | undefined } | null>(null);
   const backUp = useBackUpNow();
+  useScanOnFocus();
   const [newProject, setNewProject] = useState<NewProjectRequest | null>(null);
   const [settingsOf, setSettingsOf] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);

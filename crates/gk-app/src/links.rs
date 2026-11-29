@@ -40,6 +40,19 @@ pub(crate) fn external(url: &str) -> Result<Url, OpError> {
     Ok(parsed)
 }
 
+/// Opens `uri`, a `file:` address of a folder the app itself found, in the
+/// desktop's file manager. The page never names it.
+pub(crate) async fn open_folder(app: &AppHandle, uri: &str) -> Result<(), OpError> {
+    if !uri.starts_with("file:") {
+        return Err(crate::messages::error(
+            "link-not-external",
+            &[],
+            OpError::forbidden,
+        ));
+    }
+    system::open(app, uri).await
+}
+
 /// Opens a web or mail address in the desktop's browser or mail program.
 #[tauri::command]
 pub(crate) async fn open_link(app: AppHandle, url: String) -> Result<(), OpError> {

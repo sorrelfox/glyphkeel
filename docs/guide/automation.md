@@ -21,6 +21,7 @@ they never reach the network.
 | The due date comes | an open task's due date is today: once per task and due date |
 | The due date passes | an open task's due date was yesterday or earlier: once per task and due date |
 | On a schedule | every day, or every week on one day, at a time of day, for each task the condition matches |
+| A commit names the task | a scan of a linked git repository found a new commit that names the task, after one of the words you give (`fixes`, `closes`) when you give any. A repository's first scan and commits older than the rule set nothing off ([Working with git](git.md)) |
 
 Due dates and schedules are checked every minute while the app (or
 `glyphkeel mcp`) runs. A due date more than a week past is no longer acted on,

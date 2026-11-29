@@ -35,6 +35,7 @@ How to use the desktop app.
 | [Automation rules](guide/automation.md) | Rules that act on their own when a task changes, a due date comes, or on a schedule |
 | [Recurring tasks and templates](guide/recurring-and-templates.md) | Tasks that repeat, task templates and project templates |
 | [Time tracking and reports](guide/time.md) | Logged time, the timer, reminders, the time report and flow reports |
+| [Working with git](guide/git.md) | Commits that name a task, task keys in commit messages, `glyphkeel start`, links to Forgejo, Gitea, GitLab and GitHub |
 | [Today, search and the palette](guide/search.md) | Finding things and moving around quickly, quick add |
 | [Workspaces](guide/workspaces.md) | Keeping separate sets of projects |
 | [Encryption and the app lock](guide/encryption-and-lock.md) | Encrypting a workspace with a passphrase, locking the app |

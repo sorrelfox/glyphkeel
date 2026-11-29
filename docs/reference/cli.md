@@ -71,6 +71,13 @@ With `--json` a command prints exactly the operation's output, as described in [
 | `glyphkeel folder list` | `folder.list` | The project folders in sidebar order, each with its projects and their open tasks. |
 | `glyphkeel folder move <project>` | `folder.move` | Put a top-level project into a folder or take it out, or move it within its folder. |
 | `glyphkeel folder rename <folder> <name>` | `folder.rename` | Rename a folder. |
+| `glyphkeel git branch-template <project>` | `git.branch_template` | Set the template of a project's branch names, such as {type}/{key}-{slug}; without one, the default. |
+| `glyphkeel git commits <task>` | `git.commits` | A task's commits from the linked repositories, newest first, and its branches, with links when a repository has a web home. |
+| `glyphkeel git repo add <project>` | `git.repo_add` | Link a git repository on this computer to a project, so its commits that mention tasks are shown with them. |
+| `glyphkeel git repo remove <project>` | `git.repo_remove` | Unlink a repository from a project; the commits read from it are forgotten. The repository itself is not touched. |
+| `glyphkeel git repo update <project>` | `git.repo_update` | Change a linked repository's folder or its web home (Forgejo, Gitea, GitLab or GitHub, and its address). |
+| `glyphkeel git scan` | `git.scan` | Read the linked repositories' new commits on every local branch and keep those that mention tasks. Runs git locally; nothing is fetched. |
+| `glyphkeel git show <project>` | `git.get` | A project's git setting: the local repositories linked to it, with their web home and last scan, and its branch name template. |
 | `glyphkeel import <path>` | `transfer.import` | Import an archive as new projects; checks it completely first and never changes existing data. |
 | `glyphkeel import csv <path>` | `transfer.import_csv` | Import tasks from a CSV file into a project, with a column mapping or a preset (Jira and Redmine exports are built in); a dry run reports every row's outcome, and the import is one change that Undo takes back. Status rules hold for each task as for task.create; repeating tasks are not imported. |
 | `glyphkeel import github <path>` | `transfer.import_github` | Import a repository's issues from the JSON file `gh issue list --json` writes: labels, milestones as versions, comments, dates and a "GitHub #" field. Importing the file again updates the tasks it made instead of making new ones. The file is read offline; the import is one change that Undo takes back. |

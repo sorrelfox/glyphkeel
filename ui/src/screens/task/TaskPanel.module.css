@@ -772,3 +772,64 @@
   color: var(--fg-muted);
   font-size: var(--fs-small);
 }
+
+/* ---------- commits that mention the task ---------- */
+
+.disclosure {
+  gap: 4px;
+  padding-inline: 2px 6px;
+}
+
+.commits {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.commitList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.commitHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hash {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+}
+
+.commitMeta,
+.commitLinks,
+.commitActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-inline-start: 22px;
+}
+
+.commitActions {
+  padding-inline-start: 0;
+}
+
+.gitLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}

@@ -51,11 +51,12 @@ answer a mistake with its place in the query and a suggestion.
 | `slack` | working days of slack on the critical path, such as `2d`; negative when the end can't be met. Not in automation rule conditions |
 | `slip` | days later than in the project's newest baseline, or the one `baseline:` names, such as `3d` or `-1d` |
 | `baseline` | a baseline's name: the task is in that baseline of its project |
+| `commit` (`commits`) | a commit hash, or its first characters (at least 4): a commit read from a linked git repository mentions the task |
 | `author` (`creator`) | `me`, `agent`, or an agent's name |
 | `claimed` | an agent's name, or `any` |
 | `comments`, `files`, `subtasks` | a number |
 | `is` | `open`, `closed`, `overdue`, `due-soon`, `blocked`, `claimed`, `subtask`, `parent`, `unscheduled`, `milestone`, `over-estimate`, `critical` |
-| `has` | `due`, `start`, `estimate`, `description`, `labels`, `version`, `sprint`, `files`, `comments`, `subtasks`, `parent`, `links`, `time`, `reminder`, `attachment-text` (a file whose text search reads) |
+| `has` | `due`, `start`, `estimate`, `description`, `labels`, `version`, `sprint`, `files`, `comments`, `subtasks`, `parent`, `links`, `time`, `reminder`, `attachment-text` (a file whose text search reads), `commits` (a commit from a linked git repository mentions it) |
 | `in` | `files`: `in:files` looks for the query's words only inside attached files, `-in:files` never there |
 | `was`, `changed`, `changed-by` | the history: see below |
 | `cf.<name>` | a custom field, with the operators of its kind |

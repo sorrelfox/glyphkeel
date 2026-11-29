@@ -410,3 +410,32 @@
   padding: 0;
   list-style: none;
 }
+
+/* ---------- git: linked repositories ---------- */
+
+.repositories {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repository {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.repository p {
+  margin: 0;
+}
+
+.repositoryHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}

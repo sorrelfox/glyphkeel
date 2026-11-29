@@ -35,6 +35,8 @@ pub struct Env {
     pub(crate) zone: crate::time::Zone,
     /// Where the folders agents may use come from.
     pub(crate) agent_folders: crate::AgentFolders,
+    /// Where this computer's folders of linked repositories are kept.
+    pub(crate) device: crate::DeviceSettings,
 }
 
 /// A query's view of the workspace: one read transaction, one snapshot.

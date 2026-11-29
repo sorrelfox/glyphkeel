@@ -1382,6 +1382,62 @@ op-baseline-delete = Delete a baseline of a project; the tasks stay as they are.
 op-baseline-delete--baseline = The baseline: its ID or its name.
 op-baseline-delete--project = The project (key or ID).
 
+## glyphkeel git show <project>
+
+op-git-get = A project's git setting: the local repositories linked to it, with their web home and last scan, and its branch name template.
+op-git-get--project = The project (key or ID).
+
+## glyphkeel git repo add <project>
+
+op-git-repo-add = Link a git repository on this computer to a project, so its commits that mention tasks are shown with them.
+op-git-repo-add--path = A folder inside the repository's working tree; its top folder is
+    kept, as this computer's setting.
+op-git-repo-add--project = The project (key or ID).
+op-git-repo-add--web-base = Its address there (`https://…`); with `web_kind`.
+op-git-repo-add--web-kind = The kind of its web home; with `web_base`.
+
+## glyphkeel git repo update <project>
+
+op-git-repo-update = Change a linked repository's folder or its web home (Forgejo, Gitea, GitLab or GitHub, and its address).
+op-git-repo-update--clear = Settings to clear.
+op-git-repo-update--path = Its folder on this computer (for one linked elsewhere, or moved);
+    when it had another one here, its index of commits starts again.
+op-git-repo-update--project = The project (key or ID).
+op-git-repo-update--repository = The repository: its ID, its name or its folder here.
+op-git-repo-update--web-base = Its address there (`https://…`).
+op-git-repo-update--web-kind = The kind of its web home.
+
+## glyphkeel git repo remove <project>
+
+op-git-repo-remove = Unlink a repository from a project; the commits read from it are forgotten. The repository itself is not touched.
+op-git-repo-remove--project = The project (key or ID).
+op-git-repo-remove--repository = The repository: its ID, its name or its folder here.
+
+## glyphkeel git branch-template <project>
+
+op-git-branch-template = Set the template of a project's branch names, such as {"{"}type{"}"}/{"{"}key{"}"}-{"{"}slug{"}"}; without one, the default.
+op-git-branch-template--project = The project (key or ID).
+op-git-branch-template--template = The template: `{"{"}key{"}"}` (`TM-41`) and any of `{"{"}type{"}"}` (`feature`),
+    `{"{"}slug{"}"}` (the title, `login-form`), `{"{"}project{"}"}` (`TM`) and
+    `{"{"}number{"}"}` (`41`). Empty or left out: the default,
+    `{"{"}type{"}"}/{"{"}key{"}"}-{"{"}slug{"}"}`.
+
+## glyphkeel git scan
+
+op-git-scan = Read the linked repositories' new commits on every local branch and keep those that mention tasks. Runs git locally; nothing is fetched.
+op-git-scan--full = Read the whole history again, not only what is new: for commits
+    that mention a project made after they were first read.
+op-git-scan--project = Only this project's repositories (key or ID); left out: every
+    project's.
+op-git-scan--repository = Only the repository whose folder here is this one (or holds it), or
+    with this ID.
+
+## glyphkeel git commits <task>
+
+op-git-commits = A task's commits from the linked repositories, newest first, and its branches, with links when a repository has a web home.
+op-git-commits--limit = The most commits to return, newest first; default 50, at most 200.
+op-git-commits--task = The task: its key or ID.
+
 ## glyphkeel wiki list
 
 op-wiki-list = A project's wiki pages as a tree: titles, slugs, nesting and when each changed.

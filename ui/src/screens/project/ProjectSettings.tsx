@@ -22,6 +22,7 @@ import { useT } from "../../i18n/I18n";
 import { HuePicker } from "./HuePicker";
 import { DeleteQuestion } from "./DeleteProject";
 import { FieldsSettings } from "./FieldsSettings";
+import { GitSettings } from "./GitSettings";
 import { IconPicker } from "./IconPicker";
 import { AutomationSettings } from "./AutomationSettings";
 import { RulesSettings } from "./RulesSettings";
@@ -35,7 +36,7 @@ interface ProjectSettingsProps {
 
 /**
  * Project settings: general, statuses (with WIP limits), task types,
- * labels, custom fields, rules, automation and templates. Every change applies at once, as in Preferences.
+ * labels, custom fields, rules, automation, templates and git. Every change applies at once, as in Preferences.
  */
 export function ProjectSettings({ projectKey, onClose }: ProjectSettingsProps) {
   const t = useT();
@@ -78,6 +79,9 @@ export function ProjectSettings({ projectKey, onClose }: ProjectSettingsProps) {
               <Tab id="templates" className={({ isSelected }) => (isSelected ? "tab on" : "tab")}>
                 {t("project-settings-templates")}
               </Tab>
+              <Tab id="git" className={({ isSelected }) => (isSelected ? "tab on" : "tab")}>
+                {t("project-settings-git")}
+              </Tab>
             </TabList>
             <TabPanel id="general" className={classes(styles.panel)}>
               <General project={project.data} onDeleted={onClose} />
@@ -102,6 +106,9 @@ export function ProjectSettings({ projectKey, onClose }: ProjectSettingsProps) {
             </TabPanel>
             <TabPanel id="templates" className={classes(styles.panel)}>
               <Templates project={project.data} />
+            </TabPanel>
+            <TabPanel id="git" className={classes(styles.panel)}>
+              <GitSettings project={project.data} />
             </TabPanel>
           </Tabs>
         )}

@@ -894,6 +894,8 @@ pub(crate) enum Mode {
     Import { folder: bool },
     /// Choose the folder backups go to.
     BackupFolder,
+    /// A git repository to link to a project.
+    Repository,
     /// Choose a folder of Markdown files to import into the wiki.
     WikiFolder,
     /// Choose the folder a wiki is mirrored to.
@@ -1009,6 +1011,11 @@ impl Mode {
             Mode::CalendarFolder => spec(
                 Choose::Folder,
                 "chooser-calendar-folder-title",
+                "chooser-backup-folder",
+            ),
+            Mode::Repository => spec(
+                Choose::Folder,
+                "chooser-repository-title",
                 "chooser-backup-folder",
             ),
         }
@@ -1639,6 +1646,7 @@ mod tests {
             (Mode::MirrorFolder, "chooser-mirror-folder-title"),
             (Mode::AgentFolder, "chooser-agent-folder-title"),
             (Mode::CalendarFolder, "chooser-calendar-folder-title"),
+            (Mode::Repository, "chooser-repository-title"),
         ] {
             let spec = mode.spec();
             assert_eq!(
@@ -1668,6 +1676,7 @@ mod tests {
             Mode::Tool { folder: true },
             Mode::AgentFolder,
             Mode::CalendarFolder,
+            Mode::Repository,
         ] {
             let spec = mode.spec();
             for id in [

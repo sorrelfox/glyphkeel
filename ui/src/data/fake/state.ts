@@ -38,6 +38,7 @@ import {
 } from "../../generated/ops";
 import { type FakeDashboard } from "./dashboards";
 import { type FakeBaseline } from "./baselines";
+import { type FakeGit } from "./git";
 import { type FakeFolder } from "./folders";
 import { type FakeSprint } from "./sprints";
 import { type FakeVersion } from "./versions";
@@ -385,6 +386,8 @@ export interface FakeState {
   baselines?: FakeBaseline[];
   /** The projects whose wiki is mirrored to a folder. */
   wikiMirrors?: FakeWikiMirror[];
+  /** Linked git repositories, the commits read from them and branch name templates; none until one is linked. */
+  git?: FakeGit;
   /** The workspace's own CSV import presets; none until one is saved. */
   csvPresets?: CsvPreset[];
   /** Changes agents proposed for the person's approval, oldest first; none until one is proposed. */

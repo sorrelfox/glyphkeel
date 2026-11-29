@@ -1193,6 +1193,19 @@ fn cond(c: &Cond, today: Day, now: i64) -> Sql {
                 .collect();
             sql.append(any(parts));
         }
+        Cond::Commit(prefixes) => {
+            sql.push("EXISTS (SELECT 1 FROM commit_tasks ct WHERE ct.task_id = t.id AND (");
+            for (i, p) in prefixes.iter().enumerate() {
+                if i > 0 {
+                    sql.push(" OR ");
+                }
+                sql.push("substr(ct.hash, 1, ");
+                sql.int(i64::try_from(p.len()).unwrap_or(64));
+                sql.push(") = ");
+                sql.str(p);
+            }
+            sql.push("))");
+        }
         Cond::Claimed(names) => {
             sql.push("t.claim_session IS NOT NULL AND t.claim_until > ");
             sql.int(now);
@@ -1287,6 +1300,7 @@ fn cond(c: &Cond, today: Day, now: i64) -> Sql {
                         "time" => "(t.spent_min > 0 OR EXISTS (SELECT 1 FROM time_entries e \
                              WHERE e.task_id = t.id AND e.deleted_at IS NULL))",
                         "reminder" => "EXISTS (SELECT 1 FROM reminders m WHERE m.task_id = t.id)",
+                        "commits" => "EXISTS (SELECT 1 FROM commit_tasks ct WHERE ct.task_id = t.id)",
                         _ => "0",
                     });
                     p
@@ -1482,6 +1496,7 @@ fn sort_exprs(by: &SortBy, relevance: bool) -> Vec<Sql> {
             | FieldType::In
             | FieldType::Slack
             | FieldType::Slip
+            | FieldType::Commit
             | FieldType::Baseline => Vec::new(),
         },
     })

@@ -79,6 +79,8 @@ The safety class decides who may run an operation:
 | `task.duplicate` | write | app, command line, MCP | `duplicate_task` | `glyphkeel task duplicate <key>` |
 | `task.claim` | write | app, command line, MCP | `claim_task` | `glyphkeel task claim <key>` |
 | `task.release` | write | app, command line, MCP | `release_task` | `glyphkeel task release <key>` |
+| `task.start` | write | app, command line, MCP | `start_task` | — |
+| `task.finish` | write | app, command line, MCP | `finish_task` | — |
 | `relation.add` | write | app, command line, MCP | `link_tasks` | `glyphkeel task link <key>` |
 | `relation.remove` | write | app, command line, MCP | `unlink_tasks` | `glyphkeel task unlink <key>` |
 | `recurrence.set` | write | app, command line, MCP | `set_recurrence` | `glyphkeel recurrence set <key>` |
@@ -157,6 +159,13 @@ The safety class decides who may run an operation:
 | `baseline.create` | write | app, command line, MCP | `create_baseline` | `glyphkeel baseline create <project>` |
 | `baseline.rename` | write | app, command line, MCP | `update_baseline` | `glyphkeel baseline rename <project>` |
 | `baseline.delete` | write | app, command line, MCP | `delete_baseline` | `glyphkeel baseline delete <project>` |
+| `git.get` | read | app, command line, MCP | `get_git_settings` | `glyphkeel git show <project>` |
+| `git.repo_add` | write | app, command line | — | `glyphkeel git repo add <project>` |
+| `git.repo_update` | write | app, command line | — | `glyphkeel git repo update <project>` |
+| `git.repo_remove` | write | app, command line | — | `glyphkeel git repo remove <project>` |
+| `git.branch_template` | write | app, command line | — | `glyphkeel git branch-template <project>` |
+| `git.scan` | write | app, command line, MCP | `scan_repositories` | `glyphkeel git scan` |
+| `git.commits` | read | app, command line, MCP | `list_commits` | `glyphkeel git commits <task>` |
 | `wiki.list` | read | app, command line, MCP | `list_wiki_pages` | `glyphkeel wiki list` |
 | `wiki.search` | read | app, command line, MCP | `search_wiki_pages` | `glyphkeel wiki search <text>` |
 | `wiki.get` | read | app, command line, MCP | `get_wiki_page` | `glyphkeel wiki get <page>` |
@@ -614,6 +623,18 @@ Input: `TaskClaimInput`. Output: `TaskChange`. Schemas: [catalog.schema.json](ca
 Give up a claim on a task, optionally moving it and adding a comment.
 
 Input: `TaskReleaseInput`. Output: `TaskChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `task.start`
+
+Start work on a task in one step: move it to the first in-progress status and start the timer on it; an agent claims it instead of starting the timer.
+
+Input: `TaskStartInput`. Output: `TaskStarted`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `task.finish`
+
+Finish work on a task in one step: stop its timer (not for an agent) and move it to a done status, or the status given.
+
+Input: `TaskFinishInput`. Output: `TaskFinished`. Schemas: [catalog.schema.json](catalog.schema.json).
 
 ## `relation.add`
 
@@ -1110,6 +1131,56 @@ Input: `BaselineRenameInput`. Output: `BaselineChange`. Schemas: [catalog.schema
 Delete a baseline of a project; the tasks stay as they are. Revert brings it back.
 
 Input: `BaselineRef`. Output: `BaselineChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `git.get`
+
+A project's git setting: the local repositories linked to it, with their web home and last scan, and its branch name template.
+
+Input: `GitGetInput`. Output: `GitSettings`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `git.repo_add`
+
+Link a git repository on this computer to a project, so its commits that mention tasks are shown with them.
+
+Input: `RepositoryAddInput`. Output: `RepositoryChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: Which folders of this computer are read is the person's choice: agents work in checkouts of their own and must not point the app at others.
+
+## `git.repo_update`
+
+Change a linked repository's folder or its web home (Forgejo, Gitea, GitLab or GitHub, and its address).
+
+Input: `RepositoryUpdateInput`. Output: `RepositoryChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: Which folders of this computer are read is the person's choice: agents work in checkouts of their own and must not point the app at others.
+
+## `git.repo_remove`
+
+Unlink a repository from a project; the commits read from it are forgotten. The repository itself is not touched.
+
+Input: `RepositoryRef`. Output: `RepositoryChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: Which folders of this computer are read is the person's choice: agents work in checkouts of their own and must not point the app at others.
+
+## `git.branch_template`
+
+Set the template of a project's branch names, such as {type}/{key}-{slug}; without one, the default.
+
+Input: `BranchTemplateInput`. Output: `GitSettingsChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+Not available to agents: Which folders of this computer are read is the person's choice: agents work in checkouts of their own and must not point the app at others.
+
+## `git.scan`
+
+Read the linked repositories' new commits on every local branch and keep those that mention tasks. Runs git locally; nothing is fetched.
+
+Input: `GitScanInput`. Output: `GitScan`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `git.commits`
+
+A task's commits from the linked repositories, newest first, and its branches, with links when a repository has a web home.
+
+Input: `GitCommitsInput`. Output: `TaskCommits`. Schemas: [catalog.schema.json](catalog.schema.json).
 
 ## `wiki.list`
 

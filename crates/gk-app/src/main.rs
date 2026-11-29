@@ -20,6 +20,7 @@ mod backup_notices;
 mod cli_tool;
 mod digest;
 mod files;
+mod git;
 mod graphics;
 mod instance;
 mod ipc;
@@ -148,6 +149,8 @@ fn main() -> ExitCode {
             transfer::save_calendar_feed_in_folder,
             transfer::open_calendar_folder,
             transfer::choose_wiki_mirror_folder,
+            git::choose_repository,
+            git::open_repository_folder,
             links::open_link,
             open_links::watch_open_links,
             task_window::open_task_window,
@@ -343,6 +346,7 @@ fn open_workspace(app: &AppHandle) -> Workspace {
         .unwrap_or_default();
     config.agent_folders = gk_engine::AgentFolders::Personal;
     config.wiki_mirrors = gk_engine::MirrorSettings::Personal;
+    config.device = gk_engine::DeviceSettings::Personal;
     let layout = match ipc::location_from_env().layout(workspaces::data_dir(app).as_deref()) {
         Ok(layout) => layout,
         Err(err) => {

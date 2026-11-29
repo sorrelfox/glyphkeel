@@ -205,6 +205,12 @@
       "ports": { "ui": 5366, "bridge": 5367 }
     },
     {
+      "name": "devflow",
+      "config": "playwright.devflow.config.ts",
+      "about": "a task's commits and their web links, Copy branch name and the project's git settings, on sample data",
+      "ports": { "ui": 5362 }
+    },
+    {
       "name": "pseudo",
       "config": "playwright.pseudo.config.ts",
       "about": "screenshots in a pseudo-locale, on the development server (the pseudo suite)",

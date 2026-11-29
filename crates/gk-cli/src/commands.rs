@@ -31,7 +31,16 @@ pub(crate) const COMPLETIONS: &str = "completions";
 pub(crate) const MAN: &str = "man";
 pub(crate) const HELP: &str = "help";
 #[cfg(test)]
-pub(crate) const BUILT_IN: &[&str] = &[OPEN, MCP, COMPLETIONS, MAN, HELP];
+pub(crate) const BUILT_IN: &[&str] = &[
+    OPEN,
+    MCP,
+    COMPLETIONS,
+    MAN,
+    HELP,
+    crate::git::START,
+    crate::git::DONE,
+    crate::git::STOP,
+];
 
 /// The options every command has, which are not operation fields.
 const HELP_ARG: &str = "help";
@@ -167,6 +176,9 @@ pub(crate) fn build(ops: &[OpCommand]) -> Command {
         if cmd.get_name() == WORKSPACE {
             cmd = crate::workspace::commands(cmd);
         }
+        if cmd.get_name() == crate::git::GIT {
+            cmd = crate::git::commands(cmd);
+        }
         root = root.subcommand(cmd);
     }
 
@@ -176,6 +188,7 @@ pub(crate) fn build(ops: &[OpCommand]) -> Command {
         .map(|v| v.get_name().to_owned())
         .collect();
     let root = root
+        .subcommands(crate::git::top_commands())
         .subcommand(
             Command::new(OPEN).about(text("cli-open-about", &[])).arg(
                 Arg::new("links")

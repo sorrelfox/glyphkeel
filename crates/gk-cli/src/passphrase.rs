@@ -51,6 +51,15 @@ pub(crate) fn unlock(layout: &WorkspaceLayout) -> Result<(), OpError> {
     )))
 }
 
+/// As [`unlock`], but never asks: a passphrase must come from
+/// `GLYPHKEEL_PASSPHRASE` or the session's saved key. For git hooks, which
+/// must not wait for an answer.
+pub(crate) fn unlock_without_asking(layout: &WorkspaceLayout) -> Result<(), OpError> {
+    gk_store::unlock_without_asking(&layout.database())
+        .map(|_| ())
+        .map_err(|e| gk_engine::store_error(&e))
+}
+
 /// Whether `err` asks for the passphrase of an encrypted export.
 pub(crate) fn wants_export_passphrase(err: &OpError) -> bool {
     err.details.get("passphrase").and_then(|v| v.as_str()) == Some("export")

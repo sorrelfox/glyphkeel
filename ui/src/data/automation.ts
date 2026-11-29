@@ -5,7 +5,7 @@ import type { ActionKind, AutomationAction, AutomationTrigger, RelationKind, Sch
 import type { Translate } from "../i18n/I18n";
 
 /** Every trigger, in the order the editor offers them. */
-export const TRIGGERS = ["task_created", "field_changed", "moved_to_status", "comment_added", "due_date_reached", "overdue", "schedule"] as const satisfies readonly TriggerKind[];
+export const TRIGGERS = ["task_created", "field_changed", "moved_to_status", "comment_added", "due_date_reached", "overdue", "schedule", "commit_mentioned"] as const satisfies readonly TriggerKind[];
 
 /** Every action, in the order the editor offers them. */
 export const ACTIONS = ["set_fields", "add_label", "remove_label", "move_to_status", "add_comment", "create_subtask", "create_linked_task", "notify"] as const satisfies readonly ActionKind[];
@@ -66,13 +66,30 @@ export function withTriggerKind(trigger: AutomationTrigger, on: TriggerKind): Au
       return { on, ...(trigger.status === undefined ? {} : { status: trigger.status }) };
     case "schedule":
       return { on, every: trigger.every ?? "daily", time: trigger.time ?? "09:00", ...(trigger.every === "weekly" ? { weekday: trigger.weekday ?? "mon" } : {}) };
+    case "commit_mentioned":
+      return { on, keywords: trigger.keywords ?? ["fixes", "closes"] };
     default:
       return { on };
   }
 }
 
+/** Keywords as typed, separated by commas or spaces: each once, ignoring case. */
+export function parseKeywords(text: string): string[] {
+  const out: string[] = [];
+  for (const word of text.split(/[\s,]+/u)) {
+    if (word !== "" && !out.some((kept) => kept.toLowerCase() === word.toLowerCase())) {
+      out.push(word);
+    }
+  }
+  return out;
+}
+
 /** The trigger as it is sent: a weekly schedule names its day, a daily one doesn't. */
 export function cleanTrigger(trigger: AutomationTrigger): AutomationTrigger {
+  if (trigger.on === "commit_mentioned") {
+    const keywords = trigger.keywords ?? [];
+    return keywords.length === 0 ? { on: trigger.on } : { on: trigger.on, keywords };
+  }
   if (trigger.on !== "schedule") {
     return trigger;
   }
@@ -122,6 +139,10 @@ export function triggerSummary(t: Translate, trigger: AutomationTrigger, naming:
       return trigger.status === undefined ? t("automation-when-moved-any") : t("automation-when-moved", { status: trigger.status });
     case "schedule":
       return trigger.every === "weekly" ? t("automation-when-weekly", { day: naming.weekday(trigger.weekday ?? "mon"), time: trigger.time ?? "" }) : t("automation-when-daily", { time: trigger.time ?? "" });
+    case "commit_mentioned": {
+      const keywords = trigger.keywords ?? [];
+      return keywords.length === 0 ? t("automation-when-commit-any") : t("automation-when-commit", { keywords: naming.list(keywords), count: keywords.length });
+    }
     default:
       return t(`automation-trigger-${trigger.on}`);
   }

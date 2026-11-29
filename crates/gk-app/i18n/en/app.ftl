@@ -131,6 +131,7 @@ chooser-mirror-folder-title = Choose a folder to keep the wiki's pages in as Mar
 chooser-agent-folder-title = Choose a folder agents may use
 chooser-calendar-folder-title = Choose a folder for the calendar feed
 calendar-folder-unknown-feed = There is no calendar feed "{ $id }".
+chooser-repository-title = Choose the folder of a git repository
 agent-folders-not-stored = Can't store the folders agents may use in { $file }: { $error }.
 
 ## The tray icon of background mode
@@ -193,6 +194,8 @@ archive-unknown-hint = Choose the archive again.
 link-too-long = The address is too long to open.
 link-not-an-address = That isn't an address: { $error }.
 link-not-external = Only web (http, https) and mail addresses are opened outside the app.
+repository-unknown = That repository is not linked to the project any more.
+repository-folder-missing = The folder { $path } can't be opened.
 link-open-failed = The link can't be opened: { $error }.
 link-no-program = No program opened the link: { $error }.
 link-unsupported = Links can't be opened on this platform yet.

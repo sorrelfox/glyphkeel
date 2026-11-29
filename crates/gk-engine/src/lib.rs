@@ -14,6 +14,7 @@ pub mod backup;
 mod backup_schedule;
 mod calendar;
 mod context;
+mod device;
 pub mod encryption;
 mod engine;
 mod events;
@@ -34,6 +35,7 @@ mod write;
 
 pub use agent_files::AgentFolders;
 pub use context::{Approval, ConfirmRequest, Confirmation, Context};
+pub use device::DeviceSettings;
 pub use engine::{Engine, EngineConfig, Role, SessionStart};
 pub use failure::{Failure, store_error};
 pub use file_text::FileIndexTurn;

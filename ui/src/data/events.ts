@@ -69,6 +69,10 @@ export const ENTITY_QUERIES: Readonly<Record<string, readonly OpId[]>> = {
   template: ["template.list", "template.get"],
   // Schedule baselines: their list, and the chart's ghost bars and slip.
   baseline: ["baseline.list", "schedule.get", "task.search"],
+  // Linked git repositories: the project's git setting, a task's commits and queries by commit.
+  repository: ["git.get", "git.commits", "task.search"],
+  // A project's branch name template: the setting and the branch names shown.
+  git_settings: ["git.get", "git.commits"],
   // Project folders: their list, and the projects' folders in the tree.
   project_folder: ["folder.list", "project.list", "board.get_across"],
   // Dashboards: their list; each widget's value comes with every change (see ALWAYS).
