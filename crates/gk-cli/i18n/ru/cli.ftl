@@ -296,6 +296,15 @@ cli-dashboard-estimates = { $count ->
         [many] { $count } задач
        *[other] { $count } задачи
     }: медиана { $median }× от оценки, { $share }% в пределах 20%
+# A week of the workload: its days, the hours planned in it against its capacity, and its tasks.
+cli-dashboard-workload = { $start } – { $end }: запланировано { $planned } ч из { $capacity } ч, { $count ->
+        [one] { $count } задача
+        [few] { $count } задачи
+        [many] { $count } задач
+       *[other] { $count } задачи
+    }
+# A week with more work planned than it can hold.
+cli-dashboard-workload-over = Перегрузка: { $over } ч
 cli-dashboard-version = { $name }: закрыто { $closed } из { $total } задач ({ $percent }%)
 # One change of the activity: when, who, the operation and the item.
 cli-dashboard-change = { $at }  { $actor }  { $op }  { $item }
@@ -317,6 +326,7 @@ cli-widget-version-progress = Ход версии
 cli-widget-burnup = Диаграмма выполнения
 cli-widget-velocity = Скорость спринтов
 cli-widget-estimate-accuracy = Точность оценок
+cli-widget-workload = Загрузка этой недели
 cli-widget-tasks-by-field = Задачи по полю
 cli-widget-due-soon = Скоро срок
 cli-widget-overdue = Просроченные

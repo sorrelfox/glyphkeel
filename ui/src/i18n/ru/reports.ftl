@@ -9,7 +9,7 @@ action-reports = Отчёты
 
 flow-tabs = Отчёт
 flow-tab-created-closed = Создано и закрыто
-flow-tab-cumulative = Накопительная диаграмма
+flow-tab-cumulative = Накопленный поток
 flow-tab-cycle = Время цикла
 
 ## The controls
@@ -277,6 +277,126 @@ plan-group-none-work_kind = Без типа работы
 plan-group-none-month = Без месяца
 # $by is the grouping, such as "Type".
 plan-groups = Точность оценок, группировка: { $by }
+plan-tab-workload = Загрузка
+load-weeks = Недели
+load-weeks-count = { $count ->
+    [one] { $count } неделя
+    [few] { $count } недели
+    [many] { $count } недель
+   *[other] { $count } недели
+}
+load-group-none = Без группировки
+load-group-project = По проектам
+load-group-label = По меткам
+# The group of tasks without a label, and a group without a name.
+load-no-label = Без метки
+load-no-group = Прочее
+# Name of a saved file, without its extension.
+load-file = загрузка-{ $from }-{ $to }
+load-planned = Запланировано
+load-capacity = Ёмкость
+load-over-part = Сверх ёмкости
+load-over-weeks = Недели сверх ёмкости
+load-unscheduled = Без дат
+load-overdue = Просрочено
+# $hours is the hours per working day, $days the working days per week, from the workspace settings.
+load-basis = Ёмкость: { $hours ->
+    [one] { $hours } час
+    [few] { $hours } часа
+    [many] { $hours } часов
+   *[other] { $hours } часа
+} в день, { $days ->
+    [one] { $days } рабочий день
+    [few] { $days } рабочих дня
+    [many] { $days } рабочих дней
+   *[other] { $days } рабочего дня
+} в неделю, начиная с сегодня.
+load-week = Неделя
+load-working-days = Рабочие дни
+load-state = Загрузка
+load-tasks = Задачи
+load-show-tasks = { $count ->
+    [0] Нет задач
+    [one] Показать { $count } задачу
+    [few] Показать { $count } задачи
+    [many] Показать { $count } задач
+   *[other] Показать { $count } задачи
+}
+load-over = Перегрузка: { $hours }
+load-fits = Свободно: { $hours }
+load-no-capacity = Рабочего времени не осталось
+# A week's label under the chart when it is over capacity; $week is its first day.
+load-axis-over = { $week } (перегрузка)
+load-chart = Запланированная работа и ёмкость по неделям, с { $from } по { $to }
+load-summary = Запланировано { $planned } при ёмкости { $capacity } за { $weeks ->
+    [one] { $weeks } неделю
+    [few] { $weeks } недели
+    [many] { $weeks } недель
+   *[other] { $weeks } недели
+}; ни одна неделя не перегружена.
+# $list names the weeks over capacity by their first days.
+load-summary-over = Запланировано { $planned } при ёмкости { $capacity } за { $weeks ->
+    [one] { $weeks } неделю
+    [few] { $weeks } недели
+    [many] { $weeks } недель
+   *[other] { $weeks } недели
+}; сверх ёмкости { $over ->
+    [one] { $over } неделя
+    [few] { $over } недели
+    [many] { $over } недель
+   *[other] { $over } недели
+}: { $list }.
+# $state is load-over, load-fits or load-no-capacity.
+load-point = { $week }: запланировано { $planned } из { $capacity }, { $state }, { $count ->
+    [0] нет задач
+    [one] { $count } задача
+    [few] { $count } задачи
+    [many] { $count } задач
+   *[other] { $count } задачи
+}
+load-point-parts = { $point }: { $parts }
+load-point-part = { $name } { $hours }
+load-without-estimate = { $count ->
+    [one] { $count } задача с датами не имеет оценки и не учитывается.
+    [few] { $count } задачи с датами не имеют оценки и не учитываются.
+    [many] { $count } задач с датами не имеют оценки и не учитываются.
+   *[other] { $count } задачи с датами не имеют оценки и не учитываются.
+}
+load-choose-week = Выберите неделю
+load-week-option = { $week } ({ $planned })
+load-week-tasks = Задачи недели { $week }
+load-week-figures = Запланировано { $planned } из { $capacity }: { $state }
+load-outside = Вне этих недель
+load-unscheduled-count = { $count ->
+    [one] Без дат: { $count } задача
+    [few] Без дат: { $count } задачи
+    [many] Без дат: { $count } задач
+   *[other] Без дат: { $count } задачи
+}
+load-overdue-count = { $count ->
+    [one] Просрочено: { $count } задача
+    [few] Просрочено: { $count } задачи
+    [many] Просрочено: { $count } задач
+   *[other] Просрочено: { $count } задачи
+}
+load-no-tasks = Нет задач.
+load-in-week = Эта неделя
+load-remaining = Осталось
+load-start = Начало
+load-due = Срок
+load-no-date = Нет
+load-more-tasks = Показано задач: { $shown } из { $count }.
+# $date is the date now, or "None".
+load-move-start = Перенести дату начала { $key }, сейчас { $date }
+load-move-due = Перенести срок { $key }, сейчас { $date }
+load-move-start-title = Дата начала { $key }
+load-move-due-title = Срок { $key }
+load-of = { $planned } из { $capacity }
+load-meter = { $week }: запланировано { $planned } из { $capacity }, { $state }
+load-strip = Загрузка по неделям
+load-strip-week = Запланировано { $planned } из { $capacity }: { $state }
+load-strip-over = Перегрузка: { $planned } из { $capacity }
+load-gantt-switch = Загрузка
 
 ## The hint in the task panel's estimate field, when switched on in the preferences.
 ## $type is a task type's name, $ratio a formatted ratio (such as 1.4×), $count the closed tasks it comes from.

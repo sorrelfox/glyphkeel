@@ -201,6 +201,16 @@ preferences-safe-rendering-off-next-start = При следующем запус
 preferences-restart-now = Перезапустить
 preferences-trash = Корзина
 preferences-trash-days = Хранить объекты в корзине
+preferences-files = Прикреплённые файлы
+preferences-file-versions = Сколько версий файла хранить
+preferences-file-versions-about = Новая версия перемещает в корзину самые старые сверх этого числа.
+preferences-unit-versions =
+    { $count ->
+        [one] версия
+        [few] версии
+        [many] версий
+       *[other] версии
+    }
 preferences-unit-hours =
     { $count ->
         [one] час
@@ -979,6 +989,51 @@ files-use-as-cover = Сделать обложкой карточки
 files-stop-cover = Убрать с обложки карточки
 files-cover-set = { $name } — обложка карточки
 files-cover-cleared = У карточки нет выбранной обложки
+files-version-short = v{ $number }
+files-versions-named = Версии файла { $name }, сейчас версия { $number }
+files-versions-title = Версии файла { $name }
+files-versions-open = Версии…
+files-version-current = Текущая
+files-version-meta = { $time }, { $size }, загрузил(а): { $who }
+files-version-download = Скачать
+files-version-download-named = Скачать версию { $number }
+files-version-restore = Восстановить
+files-version-restore-named = Восстановить версию { $number }
+files-version-delete = Удалить
+files-version-delete-named = Удалить версию { $number } насовсем
+files-version-restored = Версия { $number } файла { $name } снова текущая
+files-version-deleted = Версия { $number } файла { $name } удалена насовсем
+files-version-upload = Загрузить новую версию…
+files-version-uploaded = Загружена новая версия файла { $name }
+files-version-unchanged = { $name } совпадает с текущей версией; ничего не изменилось
+files-version-pruned =
+    { $count ->
+        [1] Самая старая версия перемещена в корзину.
+        [one] { $count } самая старая версия перемещена в корзину.
+        [few] { $count } самые старые версии перемещены в корзину.
+        [many] { $count } самых старых версий перемещены в корзину.
+       *[other] { $count } самой старой версии перемещены в корзину.
+    }
+files-versions-keep =
+    { $count ->
+        [1] Хранится только самая новая версия; более старые уходят в корзину.
+        [one] Хранится { $count } самая новая версия; более старые уходят в корзину.
+        [few] Хранятся { $count } самые новые версии; более старые уходят в корзину.
+        [many] Хранятся { $count } самых новых версий; более старые уходят в корзину.
+       *[other] Хранится { $count } самой новой версии; более старые уходят в корзину.
+    }
+files-same-name-title = Файл с таким именем уже прикреплён
+files-same-name =
+    { $count ->
+        [1] «{ $name }» уже прикреплён здесь. Загрузить его как новую версию этого файла или прикрепить отдельным файлом?
+        [one] Имена { $count } из этих файлов уже есть среди прикреплённых здесь. Загрузить их как новые версии или прикрепить отдельными файлами?
+        [few] Имена { $count } из этих файлов уже есть среди прикреплённых здесь. Загрузить их как новые версии или прикрепить отдельными файлами?
+        [many] Имена { $count } из этих файлов уже есть среди прикреплённых здесь. Загрузить их как новые версии или прикрепить отдельными файлами?
+       *[other] Имена { $count } из этих файлов уже есть среди прикреплённых здесь. Загрузить их как новые версии или прикрепить отдельными файлами?
+    }
+files-same-name-version = Новая версия
+files-same-name-separate = Отдельный файл
+files-same-name-remember = Поступать так же до конца сеанса
 
 activity-tabs = Комментарии и история
 comments-title = Комментарии
@@ -1037,6 +1092,8 @@ history-comment-edited = Комментарий изменён
 history-comment-trashed = Комментарий перемещён в корзину
 history-comment-restored = Комментарий восстановлен
 history-file-attached = Файл прикреплён: { $name }
+history-file-version = Изменилась текущая версия файла
+history-file-version-named = Изменилась текущая версия файла { $name }
 history-file-trashed = Файл удалён
 history-file-restored = Файл восстановлен
 history-link-added = Связь добавлена: { $kind } { $key }

@@ -196,6 +196,7 @@ export function MyWork({ view, views, openTask, onOpenTask, onChooseView, now = 
           type="button"
           className="btn flat"
           data-testid="my-work-timeline"
+          aria-label={t("my-work-timeline")}
           onClick={() => {
             void navigate({ to: "/timeline", search: folder === undefined ? {} : { folder } });
           }}

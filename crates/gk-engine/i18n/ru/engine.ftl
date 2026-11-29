@@ -98,6 +98,7 @@ trash-restore-task-first = Это нельзя восстановить отде
 trash-restore-page-first = Эту страницу нельзя восстановить отдельно: содержащая её страница «{ $container }» тоже в корзине.
 trash-restore-project-first = Это нельзя восстановить отдельно: проект { $container }, к которому оно относится, тоже в корзине.
 trash-restore-owner-first = Этот файл нельзя восстановить отдельно: то, к чему он прикреплён, тоже в корзине.
+trash-restore-file-first = Эта версия не может вернуться сама по себе: её файл «{ $container }» в корзине. Сначала восстановите файл.
 trash-purge-all-agents = Агенты удаляют навсегда только указанные элементы; очищает всю корзину человек.
 trash-purge-all-agents-hint = Укажите элементы для удаления в `items`.
 trash-purge-all-and-items = Укажите элементы или всю корзину, но не то и другое сразу.
@@ -193,6 +194,15 @@ schedule-preview-date = { $field }: нужна дата в виде ГГГГ-М�
 schedule-preview-reversed = Дата начала позже срока.
 schedule-target-unknown = «{ $target }» — не дата, не ключ задачи и не версия проекта.
 schedule-target-no-date = У { $target } нет срока, поэтому критический путь нельзя отсчитать от него.
+schedule-pinned-conflict = { $task } запланирована вручную, но { $blocker } сдвинула бы её на { $earliest }, поэтому изменение отклонено.
+schedule-pinned-conflict-hint = Перенесите { $task } сами, открепите её (update_task с `pinned: false`) или сначала измените связь.
+workdays-none = Выберите хотя бы один рабочий день недели.
+holiday-name-long = Название праздника – не более { $max } симв.
+holiday-taken = { $day } уже праздник.
+holiday-not-found = В этом календаре нет праздника «{ $holiday }».
+holiday-file-unreadable = Не удалось прочитать { $path }: { $error }
+holiday-file-large = { $path } слишком велик для списка праздников.
+holiday-file-empty = В { $path } нет событий с датами.
 baseline-not-found = Нет базового плана «{ $baseline }».
 baseline-not-found-hint = Укажите базовый план проекта из `project` по имени или ID; их перечисляет baseline.list.
 baseline-name-taken = У проекта уже есть базовый план «{ $baseline }».
@@ -299,6 +309,7 @@ transfer-invalid-revision-size = { $path }, строка { $line }: версия
 transfer-invalid-file-owner = { $path }, строка { $line }: владельца вложения нет в проекте.
 transfer-invalid-file-missing = { $path }, строка { $line }: файла вложения нет в архиве.
 transfer-invalid-file-name = { $path }, строка { $line }: имя вложения пустое или слишком длинное.
+transfer-invalid-file-versions = { $path }, строка { $line }: версии файла не сходятся: номер повторяется, содержимого нет в архиве или нет текущей версии с содержимым файла.
 transfer-keys-taken = { $count ->
         [1] Ключ проекта { $keys } уже занят в этом рабочем пространстве.
         [one] Ключи проектов уже заняты в этом рабочем пространстве: { $keys }.
@@ -583,6 +594,7 @@ view-name-ambiguous = Есть несколько представлений «{
 view-name-ambiguous-hint = Используйте ID представления из view.list.
 view-across-project = Представление общей доски проектов относится ко всему рабочему пространству: не указывайте `project`.
 view-folder-across-only = Привязку к папке хранит только представление общей доски проектов.
+view-projects-timeline-only = Только представление диаграммы Ганта всего пространства ограничивается выбранными проектами.
 view-across-lanes = Общая доска проектов не может группировать дорожки по «{ $lanes }».
 board-across-lanes-field = Общая доска проектов не может группировать дорожки по настраиваемому полю: у проектов свои поля.
 board-across-view-kind = «{ $view }» — не представление общей доски проектов.
@@ -1009,6 +1021,7 @@ proposal-read-only-mode = Агенты только для чтения пред
 ## Settings
 
 settings-given-and-cleared = { $name }: значение одновременно задано и очищено.
+settings-person-only = «{ $name }» меняет только человек – в настройках приложения или в командной строке.
 settings-not-a-time = «{ $time }» – не время суток; пишите в виде HH:MM, например 09:00.
 settings-out-of-range = { $field } должно быть от { $min } до { $max }; получено { $value }.
 
@@ -1040,6 +1053,12 @@ file-data-needs-name = Для файла, переданного как `data_ba
 file-not-stored = Не удаётся сохранить файл: { $error }.
 file-task-or-comment = Укажите задачу, комментарий или страницу вики.
 file-content-gone = Содержимое файла больше не хранится, поэтому его нельзя вернуть.
+file-version-not-found = У файла нет версии { $version } вне корзины.
+file-version-not-found-hint = Версии файла перечисляет file.versions, а для файла с несколькими версиями – read_attachment.
+file-version-delete-current = Версия { $version } – текущая, поэтому её нельзя удалить.
+file-version-delete-current-hint = Сначала восстановите другую версию или удалите весь файл.
+file-version-current = Текущую версию файла нельзя переместить в корзину.
+file-version-gone = Этой версии файла больше нет.
 file-cover-other-task = Файл «{ $file }» прикреплён не к самой этой задаче, поэтому не может быть её обложкой.
 file-cover-not-image = Обложкой может быть только изображение PNG, JPEG, GIF или WebP, а не { $mime }.
 
@@ -1536,6 +1555,7 @@ planning-field-unused = Поле указывается только с меро
 # $field is the custom field's name.
 planning-field-not-number = Поле «{ $field }» не содержит чисел; выберите поле с целыми или дробными числами.
 planning-last = Показывайте от 1 до { $max } спринтов.
+workload-weeks = Можно показать от 1 до { $max } недель.
 burnup-version-or-sprint = Укажите что-то одно: версию или спринт.
 burnup-sprint-not-started = Спринт «{ $sprint }» ещё не начался, поэтому диаграммы выполнения для него нет.
 

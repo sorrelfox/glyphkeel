@@ -46,6 +46,12 @@
   gap: 8px 12px;
 }
 
+/* The tabs wrap onto a second line when their names are longer than the window is wide. */
+.tabBar > [role="tablist"] {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+
 .panel {
   display: flex;
   flex-direction: column;
