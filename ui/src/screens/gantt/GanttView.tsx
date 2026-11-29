@@ -20,7 +20,7 @@ import { useBaselines, useGanttLayout, useSchedule } from "../../data/schedule";
 import { markersOf, useVersions } from "../../data/versions";
 import { type GanttGrouping, type QueryProblem, type ReadOnlyReason, type SavedView, type Schedule, type ScheduleDependency } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
-import { saveExport } from "../../ipc/exportFile";
+import { useSaveExport } from "../safety/SaveExport";
 import { loadGanttShown, saveGanttShown, type GanttShown } from "../../prefs/store";
 import { useScreenActions, useStatus, useTimerTask } from "../../shell/context";
 import { isoDay } from "../board/model";
@@ -215,6 +215,7 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
   const relate = useCommand("relation.add");
   const unrelate = useCommand("relation.remove");
   const toasts = useToasts();
+  const saveFile = useSaveExport();
   const { undo } = useUndo();
   const full = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -355,7 +356,7 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
     // A file name, without the marks that keep a placeable's direction on screen.
     const file = t("gantt-export-file", { project, date: isoDay(new Date()) }).replace(/[\u2068\u2069]/g, "");
     svgToPng(svg, width, height)
-      .then((bytes) => saveExport(file, bytes, "image/png"))
+      .then((bytes) => saveFile.save(file, bytes, "image/png"))
       .then((saved) => {
         if (saved) {
           toasts.show({ tone: "info", text: t("gantt-exported", { file }) });
@@ -541,6 +542,7 @@ function LoadedGantt({ project, openTask, onOpen, saved, views }: GanttViewProps
         </>
       )}
       {viewCommands.dialog}
+      {saveFile.dialog}
     </div>
   );
 }

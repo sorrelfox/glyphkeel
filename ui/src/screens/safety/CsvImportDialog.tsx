@@ -17,7 +17,7 @@ import { opKey } from "../../data/queries";
 import { skippedReason, useFailureToast } from "../../data/safety";
 import { type CsvColumn, type CsvColumnMapping, type CsvDateOrder, type CsvEncoding, type CsvImportResult, type CsvUnit } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
-import { chooseCsv, choosesFiles, importCsv, type CsvImportRequest, type ImportSource } from "../../ipc/transfer";
+import { chooseCsv, choosesFiles, importCsv, wantsExportPassphrase, type CsvImportRequest, type ImportSource } from "../../ipc/transfer";
 import { readPref, writePref } from "../../prefs/store";
 import styles from "./CsvImport.module.css";
 
@@ -126,7 +126,7 @@ export function presetColumns(columns: readonly CsvColumn[]): CsvColumnMapping[]
   });
 }
 
-type Step = { kind: "choose" } | { kind: "mapping"; source: ImportSource } | { kind: "importing"; source: ImportSource };
+type Step = { kind: "choose" } | { kind: "passphrase"; source: ImportSource; wrong: boolean } | { kind: "mapping"; source: ImportSource } | { kind: "importing"; source: ImportSource };
 
 /**
  * Import from CSV: choose a file (in the native chooser; in a browser, name
@@ -148,6 +148,7 @@ export function CsvImportDialog({ project: initialProject, onClose }: { project?
   const active = (projects.data?.items ?? []).filter((one) => one.state === "active");
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [name, setName] = useState("");
+  const [passphrase, setPassphrase] = useState("");
   const [result, setResult] = useState<CsvImportResult | null>(null);
   const [checking, setChecking] = useState(false);
   const [presetName, setPresetName] = useState("");
@@ -183,6 +184,12 @@ export function CsvImportDialog({ project: initialProject, onClose }: { project?
       setResult(checked);
       return;
     }
+    // An encrypted export (a CSV file an encrypted workspace saved): ask for its passphrase (in the app only).
+    if (source !== null && "token" in source && wantsExportPassphrase(error)) {
+      setPassphrase("");
+      setStep({ kind: "passphrase", source, wrong: false });
+      return;
+    }
     fail(error);
     // A file that can't be read: start over.
     if (result === null) {
@@ -212,6 +219,26 @@ export function CsvImportDialog({ project: initialProject, onClose }: { project?
     };
   }, [source, requestKey, step.kind, project, call, presetItems]);
 
+  const unlock = (chosen: ImportSource, given: string) => {
+    setChecking(true);
+    importCsv(call, chosen, request, given).then(
+      (checked) => {
+        setChecking(false);
+        setResult(checked);
+        setStep({ kind: "mapping", source: chosen });
+      },
+      (error: unknown) => {
+        setChecking(false);
+        if (wantsExportPassphrase(error)) {
+          setPassphrase("");
+          setStep({ kind: "passphrase", source: chosen, wrong: true });
+          return;
+        }
+        fail(error);
+        setStep({ kind: "choose" });
+      },
+    );
+  };
   const change = (patch: Partial<CsvSettings>) => {
     setSettings((now) => ({ ...now, ...patch }));
   };
@@ -363,6 +390,30 @@ export function CsvImportDialog({ project: initialProject, onClose }: { project?
         )}
         {source !== null && (
           <p className={classes("muted", styles.path)}>{t("csv-file", { name: source.name })}</p>
+        )}
+        {step.kind === "passphrase" && (
+          <form
+            className={styles.row}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (passphrase !== "") {
+                unlock(step.source, passphrase);
+              }
+            }}
+          >
+            <p>{t("transfer-import-encrypted", { name: step.source.name })}</p>
+            <span className="field grow">
+              <input type="password" autoComplete="off" aria-label={t("transfer-import-passphrase")} placeholder={t("transfer-import-passphrase")} value={passphrase} onChange={(event) => { setPassphrase(event.target.value); }} />
+            </span>
+            {step.wrong && (
+              <p role="alert" className="muted">
+                {t("transfer-import-passphrase-wrong")}
+              </p>
+            )}
+            <Button type="submit" className="btn primary" isDisabled={passphrase === "" || checking}>
+              {t("transfer-import-open")}
+            </Button>
+          </form>
         )}
         {(checking || busy) && (
           <div role="status" className={styles.row}>
