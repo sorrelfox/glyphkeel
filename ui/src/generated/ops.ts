@@ -51,6 +51,8 @@ export type ActivityEntry = {
   id: string;
   /** Where the change was imported from, with its original time: `archive`, `csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the changes made here, the import itself included. */
   imported_from?: string;
+  /** Whether automatic scheduling made this change: it moved the task's dates because a task it depends on moved. */
+  moved_by_scheduling?: boolean;
   /** The operation (`settings.update`). */
   op: string;
   /** The project of the changed item, if any. */
@@ -1739,7 +1741,7 @@ export type CriticalPath = {
   left_out?: LeftOutTask[];
   /** The critical tasks' keys, in the order of the chart's rows. */
   tasks: string[];
-  /** Working days per week, from the workspace settings. */
+  /** Working days per week, from the calendar. */
   working_days_per_week: number;
 };
 
@@ -3284,6 +3286,56 @@ export type Glyph = "task" | "bug" | "feature" | "milestone" | "epic" | "story";
 /** What the headings of a Markdown note become. */
 export type HeadingsAs = "labels" | "statuses" | "nothing";
 
+/** A day off. */
+export type Holiday = {
+  /** The day (`YYYY-MM-DD`). */
+  day: string;
+  /** The holiday's ID. */
+  id: string;
+  /** Its name; may be empty. */
+  name: string;
+  /** The project's key, for a project's own holiday; left out for the workspace's. */
+  project?: string;
+};
+
+/** A day off to add. */
+export type HolidayAddInput = {
+  /** The day: `YYYY-MM-DD` or a natural date. */
+  day: string;
+  /** Its name, up to 200 characters. */
+  name?: string;
+  /** The project (key or ID) whose calendar gets it; left out: the workspace's. */
+  project?: string | null;
+};
+
+/** Holidays added or removed. */
+export type HolidayChange = {
+  /** The history group; left out when nothing changed. */
+  group?: string;
+  /** The holidays added or removed. */
+  holidays: Holiday[];
+  /** Days the file had that are holidays already, and were left alone. */
+  skipped?: number;
+};
+
+/** A day off to remove. */
+export type HolidayDeleteInput = {
+  /** The holiday: its day (`YYYY-MM-DD`) or its ID. */
+  holiday: string;
+  /** The project (key or ID) of a project's own holiday; left out: the workspace's. */
+  project?: string | null;
+};
+
+/** A holiday list to import. */
+export type HolidayImportInput = {
+  /** Only check the file: say what would be added. */
+  dry_run?: boolean;
+  /** The iCalendar (`.ics`) file on this computer: every event's days become holidays, named by its summary. Nothing is fetched from the network. For agents, a plain name is a file in the workspace's `exports` folder; other paths must be inside a folder agents may use. */
+  path: string;
+  /** The project (key or ID) whose calendar gets them; left out: the workspace's. */
+  project?: string | null;
+};
+
 /** The design's nine colours, for projects, statuses, types and labels, in palette order: a new label or project without a colour gets the first one its neighbours don't use yet. */
 export type Hue = "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink" | "grey";
 
@@ -3871,6 +3923,8 @@ export type Project = {
   parent?: string;
   /** The names from the top-level project down to this one, joined by " / ". */
   path: string;
+  /** Whether it schedules automatically: when a task's dates change, the tasks that depend on it move later on working days, in the same change. */
+  schedule_automatically?: boolean;
   /** Active or archived. */
   state: ProjectState;
   /** The statuses, in board order. */
@@ -3881,6 +3935,8 @@ export type Project = {
   types: TaskType[];
   /** When it last changed (RFC 3339, UTC). */
   updated_at: string;
+  /** Its own working days of the week, from Monday; left out: the workspace's. */
+  work_days?: Weekday[];
 };
 
 /** A project's set-up. */
@@ -3962,7 +4018,7 @@ export type ProjectDeleted = {
 };
 
 /** A project field that can be cleared. */
-export type ProjectField = "icon" | "description" | "parent";
+export type ProjectField = "icon" | "description" | "parent" | "work_days";
 
 /** A folder of top-level projects. */
 export type ProjectFolder = {
@@ -4094,10 +4150,14 @@ export type ProjectUpdateInput = {
   parent?: string | null;
   /** The project: its key (current or old) or ID. */
   project: string;
+  /** Schedule automatically (`true`) or not (`false`, the default): when a task's start, due date or estimate changes, the tasks that depend on it move later on working days, in the same change. */
+  schedule_automatically?: boolean | null;
   /** Statuses to add, change, reorder or remove, in order. */
   statuses?: StatusChange[];
   /** Task types to add, change, reorder or remove, in order. */
   types?: TypeChange[];
+  /** Working days of the week of its own, at least one; to follow the workspace's again, list `work_days` in `clear`. */
+  work_days?: Weekday[] | null;
 };
 
 /** A change an agent proposed. */
@@ -4761,6 +4821,26 @@ export type RepositoryUpdateInput = {
   web_kind?: WebKind | null;
 };
 
+/** Which project to reschedule. */
+export type RescheduleInput = {
+  /** Only say what would move. */
+  dry_run?: boolean;
+  /** Also move tasks earlier, to the first working day their blockers allow. Without it, tasks only move later. */
+  earlier?: boolean;
+  /** The project (key or ID); its sub-projects' tasks are not included. */
+  project: string;
+};
+
+/** What rescheduling moved, or would move. */
+export type RescheduleResult = {
+  /** Whether nothing was changed (`dry_run`). */
+  dry_run?: boolean;
+  /** The history group; left out when nothing changed. */
+  group?: string;
+  /** The tasks that moved, blockers first, with their new dates; `days` is negative for a task moved earlier. */
+  moved: MovedTask[];
+};
+
 /** What to revert: history groups, or everything an agent session changed. */
 export type RevertInput = {
   /** Only report what would be reverted. */
@@ -4894,7 +4974,7 @@ export type SavedView = {
   created_at: string;
   /** What it is for. */
   description?: string;
-  /** For a board across projects: the folder whose projects it shows, by name. */
+  /** For a board across projects, or a Gantt chart of the workspace: the folder whose projects it shows, by name. */
   folder?: string;
   /** The field rows are grouped by; for a board across projects, what its swimlanes group by. */
   group_by?: string;
@@ -4908,6 +4988,8 @@ export type SavedView = {
   name: string;
   /** The project's key; left out for a view of the whole workspace. */
   project?: string;
+  /** For a Gantt chart of the workspace: the projects it shows, by key. */
+  projects?: string[];
   /** The query text. */
   query: string;
   /** Its place among the views. */
@@ -4942,12 +5024,16 @@ export type ScannedRepository = {
 export type Schedule = {
   /** The baseline compared with, when one was asked for. */
   baseline?: ScheduleBaseline;
+  /** The calendar of working days: the project's, or for several projects the workspace's. */
+  calendar: ScheduleCalendar;
   /** The critical path of the tasks shown; left out when none has dates or an estimate. */
   critical_path?: CriticalPath;
   /** The `blocks` links between the tasks shown. */
   dependencies: ScheduleDependency[];
   /** What is wrong with the schedule of the tasks shown, task by task. */
   problems: ScheduleProblem[];
+  /** The projects of the tasks shown, in the order their rows come. */
+  projects?: ScheduleProject[];
   /** From the earliest to the latest day of the tasks shown; left out when none has a date. */
   range?: DayRange;
   /** The tasks with dates, and the tasks with subtasks that have dates, as the chart's rows: a tree in order, each task followed by its subtasks. */
@@ -4974,6 +5060,14 @@ export type ScheduleBaseline = {
   removed_total: number;
 };
 
+/** The working days the schedule counts on. */
+export type ScheduleCalendar = {
+  /** The holidays, by day: the workspace's, and with one project its own too. At most 2,000. */
+  holidays?: Holiday[];
+  /** The working days of the week, from Monday. */
+  work_days: Weekday[];
+};
+
 /** A finish-to-start dependency: a `blocks` link between two shown tasks. */
 export type ScheduleDependency = {
   /** The blocking task's key. */
@@ -4997,12 +5091,16 @@ export type ScheduleInput = {
   baseline?: string | null;
   /** Only the tasks on the critical path (and the parents they roll up to). Every task carries its slack either way. */
   critical?: boolean;
+  /** The top-level projects of this folder (ID or name), on one timeline. */
+  folder?: string | null;
   /** Leave out tasks that end before this day: `YYYY-MM-DD` or a natural date such as `today` or `-2w`. */
   from?: string | null;
-  /** With `project`: its sub-projects' tasks too. Off unless asked. */
+  /** With `project`, `projects` or `folder`: their sub-projects' tasks too. Off unless asked. */
   include_subprojects?: boolean;
-  /** The project (key or ID). Give this, `query`, or both. */
+  /** The project (key or ID). Give this, `projects`, `folder`, `query`, or a query with any of the others. */
   project?: string | null;
+  /** Several projects (keys or IDs) on one timeline, with `project` too when given; rows go project by project. */
+  projects?: string[];
   /** Only the tasks matching this query (`is:open label:release`); with `project`, inside that project. Its `sort:` orders the top-level rows; by default they go by start date, then due date. */
   query?: string | null;
   /** The end the critical path counts back from: a day (`YYYY-MM-DD` or a natural date), a milestone's task key (its due date) or the name of one of the project's versions (its due date). Left out: the latest finish of the tasks shown. */
@@ -5048,6 +5146,18 @@ export type ScheduleProblem = {
 /** What kind of problem. */
 export type ScheduleProblemKind = "starts_before_blocker_ends" | "dependency_loop" | "outside_parent" | "overdue" | "no_due_date";
 
+/** A project with tasks in the schedule, for the rows' groups and the bars' colours. */
+export type ScheduleProject = {
+  /** Its colour. */
+  hue: Hue;
+  /** Its key. */
+  key: string;
+  /** Its name. */
+  name: string;
+  /** Whether it schedules automatically. */
+  schedule_automatically?: boolean;
+};
+
 /** How the chart draws a task. */
 export type ScheduleShape = "bar" | "deadline" | "no_deadline" | "milestone" | "summary";
 
@@ -5081,6 +5191,8 @@ export type ScheduledTask = {
   overdue: boolean;
   /** The parent task's key, for a subtask. */
   parent?: string;
+  /** Scheduled by hand: automatic scheduling never moves it. */
+  pinned?: boolean;
   /** Its progress in percent. */
   progress_percent: number;
   /** Its project's key. */
@@ -5172,7 +5284,7 @@ export type SearchResult = {
 export type SectionsAs = "statuses" | "labels";
 
 /** A setting that can be set back to its default. */
-export type SettingKey = "trash_days" | "reminder_time" | "hours_per_day" | "days_per_week" | "week_start" | "file_max_mb" | "file_versions_max" | "timer_reminder_hours";
+export type SettingKey = "trash_days" | "reminder_time" | "hours_per_day" | "days_per_week" | "week_start" | "work_days" | "file_max_mb" | "file_versions_max" | "timer_reminder_hours";
 
 /** The workspace's settings, with defaults filled in. */
 export type Settings = {
@@ -5204,6 +5316,8 @@ export type Settings = {
   trash_days: number;
   /** The first day of the week in calendars and in `this-week`. */
   week_start: WeekStart;
+  /** The working days of the week, from Monday, for the critical path and automatic scheduling; left out: the first `days_per_week` days from Monday. */
+  work_days?: Weekday[];
 };
 
 /** The settings after a change. */
@@ -5239,6 +5353,8 @@ export type SettingsPatch = {
   trash_days?: number | null;
   /** First day of the week. */
   week_start?: WeekStart | null;
+  /** The working days of the week, at least one (such as `sun` to `thu`). */
+  work_days?: Weekday[] | null;
 };
 
 /** A group a revert left alone. */
@@ -5775,6 +5891,8 @@ export type Task = {
   old_keys?: string[];
   /** The parent task's key, for a subtask. */
   parent?: string;
+  /** Scheduled by hand: automatic scheduling never moves it, and refuses a change that would have to. */
+  pinned?: boolean;
   /** Its priority. */
   priority: Priority;
   /** Progress set by hand, 0 to 100. */
@@ -6213,7 +6331,7 @@ export type TaskStarted = {
   warnings?: string[];
 };
 
-/** A task's place on the critical path, in days (`YYYY-MM-DD`) and working days. Working days are the workspace's days per week, from Monday. */
+/** A task's place on the critical path, in days (`YYYY-MM-DD`) and working days. Working days come from the calendar: the project's, or for several projects the workspace's. */
 export type TaskTiming = {
   /** On the critical path: no slack, or less. */
   critical: boolean;
@@ -6273,12 +6391,14 @@ export type TaskUpdateInput = {
   key: string;
   /** Replace the labels with these. */
   labels?: string[] | null;
-  /** When the dates change, also move the tasks that depend on this one (through `blocks` links, and theirs in turn) later, as far as each must to begin after its blockers end. Their lengths stay, nothing moves earlier, and closed tasks stay where they are. One change in history with this one. */
+  /** When the dates change, also move the tasks that depend on this one (through `blocks` links, and theirs in turn) later, as far as each must to begin after its blockers end. Their lengths stay, nothing moves earlier, and closed tasks stay where they are. One change in history with this one. In a project that schedules automatically this always happens, on working days. */
   move_dependents?: boolean;
   /** Change the task although another agent claimed it (full profile only). */
   override_claim?: boolean;
   /** A new parent task (same project, at most 5 levels, no loops). */
   parent?: string | null;
+  /** Schedule it by hand (`true`): automatic scheduling never moves it. `false` lets it move again. */
+  pinned?: boolean | null;
   /** A new priority. */
   priority?: Priority | null;
   /** Progress set by hand, 0 to 100. */
@@ -7412,7 +7532,7 @@ export type ViewCreateInput = {
   columns?: string[];
   /** What it is for. */
   description?: string | null;
-  /** For a board across projects: only the projects of this folder (ID or name). */
+  /** For a board across projects, or a Gantt chart of the workspace: only the projects of this folder (ID or name). */
   folder?: string | null;
   /** The field rows are grouped by; for a board across projects, what its swimlanes group by (`project`, `priority`, `label`, `sprint`, `type`, `parent` or `none`). */
   group_by?: string | null;
@@ -7424,6 +7544,8 @@ export type ViewCreateInput = {
   name: string;
   /** The project (key or ID); left out: the whole workspace. */
   project?: string | null;
+  /** For a Gantt chart of the workspace: the projects it shows (keys or IDs). */
+  projects?: string[];
   /** The query text; it must be valid. */
   query: string;
   /** The order when the query has no `sort:`. */
@@ -7441,7 +7563,7 @@ export type ViewDeleteInput = {
 };
 
 /** A view field that can be cleared. */
-export type ViewField = "description" | "columns" | "sort" | "group_by" | "totals" | "folder";
+export type ViewField = "description" | "columns" | "sort" | "group_by" | "totals" | "folder" | "projects";
 
 /** Which screen a view is for. */
 export type ViewKind = "list" | "board" | "gantt" | "calendar" | "board_across";
@@ -7472,7 +7594,7 @@ export type ViewUpdateInput = {
   columns?: string[] | null;
   /** A new description. */
   description?: string | null;
-  /** For a board across projects: another folder (ID or name). */
+  /** For a board across projects, or a Gantt chart of the workspace: another folder (ID or name). */
   folder?: string | null;
   /** A new grouping. */
   group_by?: string | null;
@@ -7482,6 +7604,8 @@ export type ViewUpdateInput = {
   name?: string | null;
   /** With a name: the view's project (key or ID). */
   project?: string | null;
+  /** For a Gantt chart of the workspace: other projects (keys or IDs). */
+  projects?: string[] | null;
   /** A new query. */
   query?: string | null;
   /** A new order. */
@@ -8105,6 +8229,30 @@ export type WikiUpdateInput = {
   title?: string | null;
 };
 
+/** A calendar of working days. */
+export type WorkCalendar = {
+  /** The holidays, by day: the workspace's, and for a project its own too. */
+  holidays: Holiday[];
+  /** Whether the project has working days of its own, rather than the workspace's. */
+  own_work_days?: boolean;
+  /** The project's key; left out for the workspace's calendar. */
+  project?: string;
+  /** Whether the project schedules automatically. */
+  schedule_automatically?: boolean;
+  /** The working days of the week, from Monday. */
+  work_days: Weekday[];
+};
+
+/** Whose calendar to read. */
+export type WorkCalendarInput = {
+  /** Only holidays from this day on (`YYYY-MM-DD`). */
+  from?: string | null;
+  /** The project (key or ID); left out: the workspace's calendar. */
+  project?: string | null;
+  /** Only holidays up to this day (`YYYY-MM-DD`). */
+  to?: string | null;
+};
+
 /** A kind of work of the workspace. */
 export type WorkKind = {
   /** Archived: kept for the entries that name it, not offered for new time. */
@@ -8483,6 +8631,11 @@ export interface OpMap {
   "baseline.create": { input: BaselineCreateInput; output: BaselineChange; safety: "write"; kind: "command" };
   "baseline.rename": { input: BaselineRenameInput; output: BaselineChange; safety: "write"; kind: "command" };
   "baseline.delete": { input: BaselineRef; output: BaselineChange; safety: "write"; kind: "command" };
+  "workdays.get": { input: WorkCalendarInput; output: WorkCalendar; safety: "read"; kind: "query" };
+  "holiday.add": { input: HolidayAddInput; output: HolidayChange; safety: "write"; kind: "command" };
+  "holiday.delete": { input: HolidayDeleteInput; output: HolidayChange; safety: "write"; kind: "command" };
+  "holiday.import": { input: HolidayImportInput; output: HolidayChange; safety: "write"; kind: "command" };
+  "schedule.reschedule": { input: RescheduleInput; output: RescheduleResult; safety: "write"; kind: "command" };
   "git.get": { input: GitGetInput; output: GitSettings; safety: "read"; kind: "query" };
   "git.repo_add": { input: RepositoryAddInput; output: RepositoryChange; safety: "write"; kind: "command" };
   "git.repo_update": { input: RepositoryUpdateInput; output: RepositoryChange; safety: "write"; kind: "command" };
@@ -8719,6 +8872,11 @@ export const OP_SAFETY = {
   "baseline.create": "write",
   "baseline.rename": "write",
   "baseline.delete": "write",
+  "workdays.get": "read",
+  "holiday.add": "write",
+  "holiday.delete": "write",
+  "holiday.import": "write",
+  "schedule.reschedule": "write",
   "git.get": "read",
   "git.repo_add": "write",
   "git.repo_update": "write",
@@ -9031,6 +9189,14 @@ export function makeOps(call: Call) {
       /** Redo the change the last Undo took back. (app) */
       redo: (input: OpMap["history.redo"]["input"] = {}) => call("history.redo", input),
     },
+    holiday: {
+      /** Add a holiday, a day off, to the workspace's calendar or to a project's. (write) */
+      add: (input: OpMap["holiday.add"]["input"]) => call("holiday.add", input),
+      /** Remove a holiday from the workspace's calendar or from a project's. Revert brings it back. (write) */
+      delete: (input: OpMap["holiday.delete"]["input"]) => call("holiday.delete", input),
+      /** Add the days of the events in a local iCalendar (.ics) file as holidays of the workspace or of a project, without the network; days that are holidays already are left alone. (write) */
+      import: (input: OpMap["holiday.import"]["input"]) => call("holiday.import", input),
+    },
     label: {
       /** Add a label to a project; without a colour it gets the first palette colour the project's labels don't use yet. (write) */
       create: (input: OpMap["label.create"]["input"]) => call("label.create", input),
@@ -9140,10 +9306,12 @@ export function makeOps(call: Call) {
       update: (input: OpMap["rules.update"]["input"]) => call("rules.update", input),
     },
     schedule: {
-      /** The schedule of a project or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline. (read) */
+      /** The schedule of a project, several projects, a folder or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline. (read) */
       get: (input: OpMap["schedule.get"]["input"] = {}) => call("schedule.get", input),
       /** The tasks that "also move dependents" would move, and their new dates, if a task got the given dates; nothing is changed. (read) */
       previewMove: (input: OpMap["schedule.preview_move"]["input"]) => call("schedule.preview_move", input),
+      /** Move a project's tasks so that each begins after its blockers end, plus the link's lag, on working days, keeping their lengths in working days; a task scheduled by hand that would have to move refuses the whole change. With dry_run, only say what would move. (write) */
+      reschedule: (input: OpMap["schedule.reschedule"]["input"]) => call("schedule.reschedule", input),
     },
     search: {
       /** Search task titles and descriptions, comments, wiki pages, file names and the text inside attached files for words and fragments, ranked, with the matches marked; a task key finds that task. (read) */
@@ -9152,7 +9320,7 @@ export function makeOps(call: Call) {
     settings: {
       /** Read the workspace settings. (read) */
       get: (input: OpMap["settings.get"]["input"] = {}) => call("settings.get", input),
-      /** Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, first day of the week, the timer reminder. (write) */
+      /** Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder. (write) */
       update: (input: OpMap["settings.update"]["input"] = {}) => call("settings.update", input),
     },
     sprint: {
@@ -9364,6 +9532,10 @@ export function makeOps(call: Call) {
       update: (input: OpMap["work_kind.update"]["input"]) => call("work_kind.update", input),
       /** Delete a kind of work that no time entry names; archive one that is in use. (write) */
       delete: (input: OpMap["work_kind.delete"]["input"]) => call("work_kind.delete", input),
+    },
+    workdays: {
+      /** The working days of the week and the holidays of the workspace, or of a project (its own working days, or the workspace's, and its holidays with the workspace's), and whether the project schedules automatically. (read) */
+      get: (input: OpMap["workdays.get"]["input"] = {}) => call("workdays.get", input),
     },
     workspace: {
       /** The open workspace: its name and ID, the schema and program versions, who is asking with which rights, the settings, the limits on agents and a short guide. (read) */

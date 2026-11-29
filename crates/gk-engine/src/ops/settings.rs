@@ -55,6 +55,7 @@ fn update(w: &mut WriteCtx<'_>, patch: SettingsPatch) -> Result<SettingsChange, 
             SettingKey::HoursPerDay => patch.hours_per_day.is_some(),
             SettingKey::DaysPerWeek => patch.days_per_week.is_some(),
             SettingKey::WeekStart => patch.week_start.is_some(),
+            SettingKey::WorkDays => patch.work_days.is_some(),
             SettingKey::FileMaxMb => patch.file_max_mb.is_some(),
             SettingKey::FileVersionsMax => patch.file_versions_max.is_some(),
             SettingKey::TimerReminderHours => patch.timer_reminder_hours.is_some(),
@@ -108,6 +109,10 @@ fn update(w: &mut WriteCtx<'_>, patch: SettingsPatch) -> Result<SettingsChange, 
     }
     if let Some(start) = patch.week_start {
         wanted.push(("week_start", to_value(start)?));
+    }
+    if let Some(days) = patch.work_days {
+        let days = super::workdays::checked_days("work_days", &days)?;
+        wanted.push(("work_days", to_value(days)?));
     }
     let mut change = set_all(w, &wanted)?;
     change.changed.extend(cleared);
@@ -174,7 +179,11 @@ pub(crate) fn to_value<T: serde::Serialize>(v: T) -> Result<Value, Failure> {
 }
 
 /// Settings that have no value by default, so the defaults leave them out.
-const OPTIONAL: &[&str] = &[crate::backup::SETTING, crate::backup::SCHEDULE_SETTING];
+const OPTIONAL: &[&str] = &[
+    crate::backup::SETTING,
+    crate::backup::SCHEDULE_SETTING,
+    "work_days",
+];
 
 /// The settings with defaults filled in. A stored value that doesn't fit
 /// (written by a newer program, say) is ignored with a warning.

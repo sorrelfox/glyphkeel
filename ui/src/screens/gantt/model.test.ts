@@ -287,3 +287,21 @@ describe("the list query for the tasks without dates", () => {
     expect(undatedQuery("label:bug OR label:crash sort:-due")).toBe("is:unscheduled (label:bug OR label:crash)");
   });
 });
+
+describe("rows by project", () => {
+  it("head each project's tree with a row that folds it, in the projects' order", () => {
+    const tasks = [task("AA-1", 0, { project: "AA", shape: "summary" }), task("AA-2", 1, { project: "AA" }), task("ZZ-1", 0, { project: "ZZ" })];
+    const projects = [
+      { key: "ZZ", name: "Ops", hue: "green" as const },
+      { key: "AA", name: "Apps", hue: "blue" as const },
+    ];
+    const order = { statuses: new Map(), hues: new Map(), compare: (a: string, b: string) => a.localeCompare(b), projects };
+    const { rows } = buildRows(tasks, [], new Set(), "project", order);
+    expect(rows.map((row) => (row.kind === "group" ? row.id : row.task.key))).toEqual(["project:ZZ", "ZZ-1", "project:AA", "AA-1", "AA-2"]);
+    const head = rows[2];
+    expect(head?.kind === "group" && head.head.by === "project" && head.head.open).toBe(true);
+    const folded = buildRows(tasks, [], new Set(["project:AA", "ZZ-1"]), "project", order).rows;
+    expect(folded.map((row) => (row.kind === "group" ? row.id : row.task.key))).toEqual(["project:ZZ", "ZZ-1", "project:AA"]);
+    expect(folded[2]?.kind === "group" ? folded[2].count : 0).toBe(2);
+  });
+});

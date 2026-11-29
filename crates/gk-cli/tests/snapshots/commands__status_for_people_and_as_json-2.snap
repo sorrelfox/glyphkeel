@@ -22,7 +22,7 @@ expression: "ws.ok(&[\"workspace\", \"--json\"])"
   "id": "[id]",
   "name": "Personal",
   "program_version": [version],
-  "schema_version": 30,
+  "schema_version": 31,
   "settings": {
     "agent_approvals": {
       "expire_days": 14,

@@ -245,6 +245,15 @@ pub struct Project {
         skip_serializing_if = "crate::ops::rules::AgentRules::is_empty"
     )]
     pub agent_rules: crate::ops::rules::AgentRules,
+    /// Whether it schedules automatically: when a task's dates change, the
+    /// tasks that depend on it move later on working days, in the same
+    /// change.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub schedule_automatically: bool,
+    /// Its own working days of the week, from Monday; left out: the
+    /// workspace's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub work_days: Vec<crate::ops::recurrence::Weekday>,
     /// The colour a new label gets when none is given: the first palette
     /// colour no label uses yet, else the least-used one.
     pub next_label_hue: Hue,
@@ -327,6 +336,8 @@ pub enum ProjectField {
     Description,
     /// The parent: the project becomes a top-level project.
     Parent,
+    /// Its own working days: it follows the workspace's again.
+    WorkDays,
 }
 
 /// A status field that can be cleared.
@@ -492,6 +503,15 @@ pub struct ProjectUpdateInput {
     /// Archive (`true`) or unarchive (`false`) it with its sub-projects.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archived: Option<bool>,
+    /// Schedule automatically (`true`) or not (`false`, the default): when
+    /// a task's start, due date or estimate changes, the tasks that depend
+    /// on it move later on working days, in the same change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schedule_automatically: Option<bool>,
+    /// Working days of the week of its own, at least one; to follow the
+    /// workspace's again, list `work_days` in `clear`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work_days: Option<Vec<crate::ops::recurrence::Weekday>>,
     /// Statuses to add, change, reorder or remove, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub statuses: Vec<StatusChange>,

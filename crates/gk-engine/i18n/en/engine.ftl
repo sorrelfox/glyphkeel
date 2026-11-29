@@ -164,6 +164,18 @@ schedule-preview-date = { $field } must be a date written as YYYY-MM-DD.
 schedule-preview-reversed = The start date comes after the due date.
 schedule-target-unknown = "{ $target }" is neither a date, a task key nor a version of the project.
 schedule-target-no-date = { $target } has no due date, so the critical path can't count back from it.
+schedule-pinned-conflict = { $task } is scheduled by hand, but { $blocker } would push it to { $earliest }, so the change is refused.
+schedule-pinned-conflict-hint = Move { $task } yourself, unpin it (update_task with `pinned: false`), or change the link first.
+
+## Working-day calendars
+
+workdays-none = Choose at least one working day of the week.
+holiday-name-long = A holiday's name has at most { $max } characters.
+holiday-taken = { $day } is a holiday already.
+holiday-not-found = There is no holiday "{ $holiday }" in this calendar.
+holiday-file-unreadable = { $path } can't be read: { $error }
+holiday-file-large = { $path } is too large for a holiday list.
+holiday-file-empty = { $path } has no events with dates.
 baseline-not-found = There is no baseline "{ $baseline }".
 baseline-not-found-hint = Name a baseline of the project given with `project` by its name or its ID; baseline.list lists them.
 baseline-name-taken = The project already has a baseline named "{ $baseline }".
@@ -539,7 +551,8 @@ view-not-found-hint = Name a view of the project given with `project`, or use it
 view-name-ambiguous = Several views are named "{ $view }", for different screens.
 view-name-ambiguous-hint = Use the view's ID from view.list.
 view-across-project = A view of the board across projects belongs to the whole workspace: leave out `project`.
-view-folder-across-only = Only a view of the board across projects keeps to a folder.
+view-folder-across-only = Only a view of the board across projects, or of the workspace's Gantt chart, keeps to a folder.
+view-projects-timeline-only = Only a view of the workspace's Gantt chart keeps to chosen projects.
 view-across-lanes = The board across projects can't group its swimlanes by "{ $lanes }".
 board-across-lanes-field = The board across projects can't group swimlanes by a custom field: projects have their own fields.
 board-across-view-kind = "{ $view }" is not a view of the board across projects.

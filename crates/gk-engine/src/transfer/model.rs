@@ -129,6 +129,9 @@ pub(crate) struct ProjectFile {
     /// The dashboards pinned to the project.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) dashboards: Vec<DashboardLine>,
+    /// The holidays of the project's own calendar.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) holidays: Vec<HolidayLine>,
 }
 
 /// A dashboard: one pinned to a project in its `project.json`, the
@@ -294,6 +297,26 @@ pub(crate) struct Project {
     /// The sidebar folder a top-level project is in; left out when none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) folder: Option<FolderLine>,
+    /// Whether it schedules automatically.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) schedule_automatically: bool,
+    /// Its own working days of the week (`["sun", "mon"]`); left out: the
+    /// workspace's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) work_days: Option<serde_json::Value>,
+}
+
+/// A holiday of a project's own calendar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct HolidayLine {
+    pub(crate) id: String,
+    pub(crate) day: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub(crate) name: String,
+    pub(crate) created_at: i64,
+    pub(crate) created_by_kind: String,
+    pub(crate) created_by_name: String,
 }
 
 /// A project folder, carried with each top-level project in it. An import
@@ -491,6 +514,9 @@ pub(crate) struct Task {
     /// The image attached to it that its board card shows as its cover.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) cover_id: Option<String>,
+    /// Scheduled by hand: automatic scheduling never moves it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) pinned: bool,
     /// Its custom field values, one per stored value.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) custom_values: Vec<CustomValue>,

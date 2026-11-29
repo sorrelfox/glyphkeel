@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { centreOf, chartSpan, dayAt, dayX, floorUnit, headerCells, MIN_DAYS, nextUnit, PX_PER_DAY, scrollFor, visibleDays, weekendDays, weekendsBetween, zoomStep } from "./scale";
+import { centreOf, chartSpan, dayAt, dayX, daysOff, daysOffBetween, floorUnit, headerCells, isOff, MIN_DAYS, nextUnit, PX_PER_DAY, scrollFor, visibleDays, weekendDays, weekendsBetween, workingDays, zoomStep } from "./scale";
 
 describe("days on the line", () => {
   it("places a day by its distance from the origin, across a clock change", () => {
@@ -101,5 +101,26 @@ describe("weekends", () => {
   it("are found among a stretch of days", () => {
     // 2026-11-01 is a Sunday.
     expect(weekendsBetween("2026-11-01", 0, 13, new Set([0, 6]))).toEqual([0, 6, 7, 13]);
+  });
+});
+
+describe("working days", () => {
+  it("come from the calendar: days of the week off and holidays", () => {
+    const off = daysOff({ work_days: ["sun", "mon", "tue", "wed", "thu"], holidays: [{ id: "h", day: "2026-12-24", name: "Eve" }] }, "en-GB");
+    expect([...off.weekdays].sort()).toEqual([5, 6]);
+    expect(isOff(off, "2026-11-27")).toBe(true);
+    expect(isOff(off, "2026-11-29")).toBe(false);
+    expect(isOff(off, "2026-12-24")).toBe(true);
+    // Thursday 24 December is a holiday, Friday and Saturday are off.
+    expect(daysOffBetween("2026-12-21", 0, 6, off)).toEqual([
+      { at: 3, holiday: true },
+      { at: 4, holiday: false },
+      { at: 5, holiday: false },
+    ]);
+    expect(workingDays(off, "2026-12-20", "2026-12-26")).toBe(4);
+  });
+
+  it("fall back to the region's weekend without a calendar", () => {
+    expect([...daysOff(undefined, "en-GB").weekdays].sort()).toEqual([0, 6]);
   });
 });

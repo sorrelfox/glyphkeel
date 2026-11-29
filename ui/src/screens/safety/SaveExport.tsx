@@ -26,9 +26,11 @@ interface Asking {
  * JSON, a report as CSV, the Gantt chart as a picture) by the rule of the
  * archive export: in an encrypted workspace a dialog first offers "Encrypt
  * this export", on by default; a plain workspace saves at once, as before.
- * Render `dialog` where the hook is used.
+ * Render `dialog` where the hook is used. `ask` asks the question alone,
+ * for an export saved another way (a PDF the web view prints): the choice,
+ * null when cancelled, undefined in a plain workspace (nothing to ask).
  */
-export function useSaveExport(): { save: SaveExport; dialog: ReactNode } {
+export function useSaveExport(): { save: SaveExport; ask: (name: string) => Promise<boolean | null | undefined>; dialog: ReactNode } {
   const t = useT();
   const toasts = useToasts();
   const encrypted = useLock().data?.encryption?.encrypted === true;
@@ -42,18 +44,24 @@ export function useSaveExport(): { save: SaveExport; dialog: ReactNode } {
     setAsking(null);
     now?.answer(encrypt);
   };
-  const save: SaveExport = async (name, contents, type) => {
+  const ask = async (name: string): Promise<boolean | null | undefined> => {
     if (!encrypted) {
-      return saveExport(name, contents, type);
+      return undefined;
     }
     // One question at a time: a new one cancels the one still open.
     pending.current?.answer(null);
-    const encrypt = await new Promise<boolean | null>((resolve) => {
+    return new Promise<boolean | null>((resolve) => {
       const next = { name, answer: resolve };
       pending.current = next;
       setPlain(false);
       setAsking(next);
     });
+  };
+  const save: SaveExport = async (name, contents, type) => {
+    if (!encrypted) {
+      return saveExport(name, contents, type);
+    }
+    const encrypt = await ask(name);
     if (encrypt === null) {
       return false;
     }
@@ -120,5 +128,5 @@ export function useSaveExport(): { save: SaveExport; dialog: ReactNode } {
       </div>
     </Dialog>
   );
-  return { save, dialog };
+  return { save, ask, dialog };
 }

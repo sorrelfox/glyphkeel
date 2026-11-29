@@ -30,6 +30,7 @@ pub mod schedule;
 pub mod status;
 pub mod text;
 pub mod wiki;
+pub mod workdays;
 pub mod worklog;
 
 pub use actor::{ActorKind, Via};

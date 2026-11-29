@@ -91,6 +91,8 @@ describe("messages", () => {
         sources.flatMap((source) =>
           source
             .split(/\n(?=[a-z])/)
+            // Comment lines (`#`, `##`) after an entry belong to the next one, not to its placeables.
+            .map((entry) => entry.split("\n").filter((line) => !line.startsWith("#")).join("\n"))
             .map((entry) => [entry.split(" =")[0]?.trim() ?? "", [...new Set(entry.match(/\$[a-zA-Z_][\w-]*/g) ?? [])].sort().join()] as const),
         ),
       );

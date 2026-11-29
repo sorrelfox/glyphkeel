@@ -77,10 +77,13 @@ pub struct SavedView {
     /// The columns totalled (`estimate`, `spent`, `remaining`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub totals: Vec<String>,
-    /// For a board across projects: the folder whose projects it shows, by
-    /// name.
+    /// For a board across projects, or a Gantt chart of the workspace: the
+    /// folder whose projects it shows, by name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub folder: Option<String>,
+    /// For a Gantt chart of the workspace: the projects it shows, by key.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub projects: Vec<String>,
     /// Shown first when its screen opens.
     pub is_default: bool,
     /// Its place among the views.
@@ -150,10 +153,14 @@ pub struct ViewCreateInput {
     /// The columns totalled.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub totals: Vec<String>,
-    /// For a board across projects: only the projects of this folder (ID
-    /// or name).
+    /// For a board across projects, or a Gantt chart of the workspace:
+    /// only the projects of this folder (ID or name).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub folder: Option<String>,
+    /// For a Gantt chart of the workspace: the projects it shows (keys or
+    /// IDs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub projects: Vec<String>,
     /// Make it the screen's default view.
     #[serde(default)]
     pub is_default: bool,
@@ -173,8 +180,10 @@ pub enum ViewField {
     GroupBy,
     /// The totals.
     Totals,
-    /// The folder of a board across projects.
+    /// The folder of a board across projects or a workspace Gantt chart.
     Folder,
+    /// The projects of a workspace Gantt chart.
+    Projects,
 }
 
 /// Changes to a saved view; fields left out keep their value.
@@ -207,9 +216,13 @@ pub struct ViewUpdateInput {
     /// New totals.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub totals: Option<Vec<String>>,
-    /// For a board across projects: another folder (ID or name).
+    /// For a board across projects, or a Gantt chart of the workspace:
+    /// another folder (ID or name).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub folder: Option<String>,
+    /// For a Gantt chart of the workspace: other projects (keys or IDs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub projects: Option<Vec<String>>,
     /// Make it, or stop it being, the screen's default view.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_default: Option<bool>,

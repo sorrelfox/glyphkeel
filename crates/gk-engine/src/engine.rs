@@ -906,6 +906,8 @@ impl Engine {
             let mut output = f(&mut w, input.clone())?;
             let followed = crate::ops::recurrence::after_command(&mut w)?;
             crate::ops::recurrence::update_output(w.tx(), &mut output, &followed)?;
+            let scheduled = crate::ops::workdays::after_command(&mut w)?;
+            crate::ops::workdays::update_output(op, &mut output, scheduled)?;
             crate::ops::rules::enforce(&mut w)?;
             let events = crate::ops::automation::events_of(&mut w)?;
             let mut finished = w.finish()?;

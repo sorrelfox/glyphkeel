@@ -160,6 +160,11 @@ The safety class decides who may run an operation:
 | `baseline.create` | write | app, command line, MCP | `create_baseline` | `glyphkeel baseline create <project>` |
 | `baseline.rename` | write | app, command line, MCP | `update_baseline` | `glyphkeel baseline rename <project>` |
 | `baseline.delete` | write | app, command line, MCP | `delete_baseline` | `glyphkeel baseline delete <project>` |
+| `workdays.get` | read | app, command line, MCP | `get_work_calendar` | `glyphkeel workdays` |
+| `holiday.add` | write | app, command line, MCP | `add_holiday` | `glyphkeel holiday add` |
+| `holiday.delete` | write | app, command line, MCP | `delete_holiday` | `glyphkeel holiday delete` |
+| `holiday.import` | write | app, command line, MCP | `import_holidays` | `glyphkeel holiday import` |
+| `schedule.reschedule` | write | app, command line, MCP | `reschedule_project` | `glyphkeel reschedule <project>` |
 | `git.get` | read | app, command line, MCP | `get_git_settings` | `glyphkeel git show <project>` |
 | `git.repo_add` | write | app, command line | — | `glyphkeel git repo add <project>` |
 | `git.repo_update` | write | app, command line | — | `glyphkeel git repo update <project>` |
@@ -259,7 +264,7 @@ Input: `SettingsGetInput`. Output: `Settings`. Schemas: [catalog.schema.json](ca
 
 ## `settings.update`
 
-Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, first day of the week, the timer reminder.
+Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder.
 
 Input: `SettingsPatch`. Output: `SettingsChange`. Schemas: [catalog.schema.json](catalog.schema.json).
 
@@ -1091,7 +1096,7 @@ Not available to agents: It shows the app's date fields which day the words mean
 
 ## `schedule.get`
 
-The schedule of a project or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline.
+The schedule of a project, several projects, a folder or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline.
 
 Input: `ScheduleInput`. Output: `Schedule`. Schemas: [catalog.schema.json](catalog.schema.json).
 
@@ -1142,6 +1147,36 @@ Input: `BaselineRenameInput`. Output: `BaselineChange`. Schemas: [catalog.schema
 Delete a baseline of a project; the tasks stay as they are. Revert brings it back.
 
 Input: `BaselineRef`. Output: `BaselineChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `workdays.get`
+
+The working days of the week and the holidays of the workspace, or of a project (its own working days, or the workspace's, and its holidays with the workspace's), and whether the project schedules automatically.
+
+Input: `WorkCalendarInput`. Output: `WorkCalendar`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `holiday.add`
+
+Add a holiday, a day off, to the workspace's calendar or to a project's.
+
+Input: `HolidayAddInput`. Output: `HolidayChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `holiday.delete`
+
+Remove a holiday from the workspace's calendar or from a project's. Revert brings it back.
+
+Input: `HolidayDeleteInput`. Output: `HolidayChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `holiday.import`
+
+Add the days of the events in a local iCalendar (.ics) file as holidays of the workspace or of a project, without the network; days that are holidays already are left alone.
+
+Input: `HolidayImportInput`. Output: `HolidayChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `schedule.reschedule`
+
+Move a project's tasks so that each begins after its blockers end, plus the link's lag, on working days, keeping their lengths in working days; a task scheduled by hand that would have to move refuses the whole change. With dry_run, only say what would move.
+
+Input: `RescheduleInput`. Output: `RescheduleResult`. Schemas: [catalog.schema.json](catalog.schema.json).
 
 ## `git.get`
 

@@ -84,6 +84,8 @@ pub(crate) const CHOSEN_PATHS: &[(&str, &str)] = &[
     ("transfer.import_todoist", "path"),
     ("transfer.import_github", "path"),
     ("transfer.import_markdown", "path"),
+    // The app's file chooser names it (`choose_holidays`).
+    ("holiday.import", "path"),
     ("wiki.export", "path"),
     ("wiki.import", "path"),
     // Keeping the folder a mirror has, or changing its mode, is fine.
@@ -454,6 +456,54 @@ pub(crate) async fn import_csv(
     blocking(move || workspace.call("transfer.import_csv", Value::Object(input), None)).await
 }
 
+/// Lets the person choose an iCalendar file of holidays. Returns its token
+/// for [`import_holidays`] and its name, or `null` when the person
+/// cancelled.
+#[tauri::command]
+pub(crate) async fn choose_holidays(
+    window: WebviewWindow,
+    choices: State<'_, Arc<ImportChoices>>,
+) -> Result<Option<ChosenArchive>, OpError> {
+    let Some(path) = dialog::choose(&window, dialog::Mode::Holidays)
+        .await?
+        .into_iter()
+        .next()
+    else {
+        return Ok(None);
+    };
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    Ok(Some(ChosenArchive {
+        token: choices.keep(path),
+        name,
+    }))
+}
+
+/// Checks (when `input.dry_run`) or runs an import of the holidays in the
+/// file chosen under `token`; `input` is the operation's input without its
+/// path.
+#[tauri::command]
+pub(crate) async fn import_holidays(
+    workspace: State<'_, Arc<Workspace>>,
+    choices: State<'_, Arc<ImportChoices>>,
+    token: String,
+    input: Value,
+) -> Result<Value, OpError> {
+    let path = choices.path(&token)?;
+    let Value::Object(mut input) = input else {
+        return Err(crate::messages::error(
+            "csv-input-not-an-object",
+            &[],
+            OpError::invalid,
+        ));
+    };
+    input.insert("path".to_owned(), json!(path.to_string_lossy()));
+    let workspace = Arc::clone(&workspace);
+    blocking(move || workspace.call("holiday.import", Value::Object(input), None)).await
+}
+
 /// The imports of other tools' files that [`import_tool`] runs.
 const TOOL_IMPORTS: &[&str] = &[
     "transfer.import_trello",
@@ -616,6 +666,11 @@ mod tests {
     /// Fields with such a name that are not a place on disk: the field and
     /// what it is instead.
     const NOT_ON_DISK: &[(&str, &str, &str)] = &[
+        (
+            "schedule.get",
+            "folder",
+            "a folder of projects in the sidebar, by ID or name",
+        ),
         (
             "board.get_across",
             "folder",

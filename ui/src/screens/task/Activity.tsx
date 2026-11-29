@@ -326,6 +326,7 @@ const LABELLED_FIELDS = new Set([
   "title", "description", "status", "type", "priority", "labels", "parent", "start_date", "due_date", "estimate", "progress", "rank", "project",
   "claim", "reminder", "name", "hue", "icon", "modules", "key", "state", "category", "wip_limit", "glyph", "is_default", "slug", "body",
   "date", "minutes", "note", "agent_brief", "home", "template", "fix_version", "sprint", "rules", "agent_rules", "wip_min", "work_kind", "cover", "folder",
+  "pinned", "schedule_automatically", "work_days",
 ]);
 
 /** A recorded field's name as people read it; nothing for a field that isn't shown. */
@@ -614,6 +615,11 @@ function HistoryList({
               {entry.approved_by_person === true && (
                 <span className={classes("faint", styles.small)} data-testid="history-approved">
                   {t("history-approved-by-you")}
+                </span>
+              )}
+              {entry.moved_by_scheduling === true && (
+                <span className={classes("faint", styles.small)} data-testid="history-scheduled">
+                  {t("history-moved-by-scheduling")}
                 </span>
               )}
             </div>

@@ -82,6 +82,9 @@ With `--json` a command prints exactly the operation's output, as described in [
 | `glyphkeel git repo update <project>` | `git.repo_update` | Change a linked repository's folder or its web home (Forgejo, Gitea, GitLab or GitHub, and its address). |
 | `glyphkeel git scan` | `git.scan` | Read the linked repositories' new commits on every local branch and keep those that mention tasks. Runs git locally; nothing is fetched. |
 | `glyphkeel git show <project>` | `git.get` | A project's git setting: the local repositories linked to it, with their web home and last scan, and its branch name template. |
+| `glyphkeel holiday add` | `holiday.add` | Add a holiday, a day off, to the workspace's calendar or to a project's. |
+| `glyphkeel holiday delete` | `holiday.delete` | Remove a holiday from the workspace's calendar or from a project's. Revert brings it back. |
+| `glyphkeel holiday import` | `holiday.import` | Add the days of the events in a local iCalendar (.ics) file as holidays of the workspace or of a project, without the network; days that are holidays already are left alone. |
 | `glyphkeel import <path>` | `transfer.import` | Import an archive as new projects; checks it completely first and never changes existing data. |
 | `glyphkeel import csv <path>` | `transfer.import_csv` | Import tasks from a CSV file into a project, with a column mapping or a preset (Jira and Redmine exports are built in); a dry run reports every row's outcome, and the import is one change that Undo takes back. Status rules hold for each task as for task.create; repeating tasks are not imported. |
 | `glyphkeel import github <path>` | `transfer.import_github` | Import a repository's issues from the JSON file `gh issue list --json` writes: labels, milestones as versions, comments, dates and a "GitHub #" field. Importing the file again updates the tasks it made instead of making new ones. The file is read offline; the import is one change that Undo takes back. |
@@ -122,11 +125,12 @@ With `--json` a command prints exactly the operation's output, as described in [
 | `glyphkeel report flow` | `report.cumulative_flow` | How many tasks were in each status (or category) at the end of each day, week or month; from the history, with optional CSV. |
 | `glyphkeel report velocity <project>` | `report.velocity` | The velocity of a project's completed sprints: the work each took on at its start against the work it completed, in tasks, estimated hours or a number field, with the average of the last three and the work planned for the sprints to come. |
 | `glyphkeel report workload` | `report.workload` | The workload per week: the remaining estimated work of open tasks, spread over the working days from their start to their due date, against the capacity of each week (hours per day on its working days), with the weeks over capacity, the tasks in each week, and the unscheduled and overdue work apart. |
+| `glyphkeel reschedule <project>` | `schedule.reschedule` | Move a project's tasks so that each begins after its blockers end, plus the link's lag, on working days, keeping their lengths in working days; a task scheduled by hand that would have to move refuses the whole change. With dry_run, only say what would move. |
 | `glyphkeel revert` | `history.revert` | Revert history groups or everything an agent session changed. Groups that something changed since are skipped and listed. |
-| `glyphkeel schedule` | `schedule.get` | The schedule of a project or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline. |
+| `glyphkeel schedule` | `schedule.get` | The schedule of a project, several projects, a folder or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline. |
 | `glyphkeel search <text>` | `search.query` | Search task titles and descriptions, comments, wiki pages, file names and the text inside attached files for words and fragments, ranked, with the matches marked; a task key finds that task. |
 | `glyphkeel settings get` | `settings.get` | Read the workspace settings. |
-| `glyphkeel settings set` | `settings.update` | Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, first day of the week, the timer reminder. |
+| `glyphkeel settings set` | `settings.update` | Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder. |
 | `glyphkeel sprint add <sprint>` | `sprint.add_tasks` | Put tasks in a planned or active sprint of their project, moving them from any other sprint. |
 | `glyphkeel sprint burndown <sprint>` | `sprint.burndown` | The burndown of an active or closed sprint: its open and total tasks and estimates at the end of each day. |
 | `glyphkeel sprint complete <sprint>` | `sprint.complete` | Complete the active sprint and move its open tasks to a planned sprint or back to the backlog. |
@@ -212,6 +216,7 @@ With `--json` a command prints exactly the operation's output, as described in [
 | `glyphkeel work-kind delete <kind>` | `work_kind.delete` | Delete a kind of work that no time entry names; archive one that is in use. |
 | `glyphkeel work-kind edit <kind>` | `work_kind.update` | Rename a kind of work, or archive it so it is no longer offered while its entries keep it. |
 | `glyphkeel work-kind list` | `work_kind.list` | The workspace's kinds of work for logged time (Development, Design, Meeting…), by name, with how many entries use each. |
+| `glyphkeel workdays` | `workdays.get` | The working days of the week and the holidays of the workspace, or of a project (its own working days, or the workspace's, and its holidays with the workspace's), and whether the project schedules automatically. |
 | `glyphkeel workspace` | `workspace.get` | The open workspace: its name and ID, the schema and program versions, who is asking with which rights, the settings, the limits on agents and a short guide. |
 
 ## Options with several values

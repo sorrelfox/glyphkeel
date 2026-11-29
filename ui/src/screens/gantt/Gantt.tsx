@@ -36,9 +36,9 @@ import { useWidthMenu } from "../../components/WidthMenu";
 import { useFieldSummary } from "../../data/fields";
 import { useMovePreview } from "../../data/schedule";
 import { type VersionMarker } from "../../data/versions";
-import { type GanttGrouping, type ReadOnlyReason, type Schedule, type ScheduleDependency, type SchedulePreviewInput, type ScheduleProblem, type ScheduledTask, type UnscheduledTask } from "../../generated/ops";
+import { type Hue, type ReadOnlyReason, type Schedule, type ScheduleDependency, type SchedulePreviewInput, type ScheduleProblem, type ScheduledTask, type UnscheduledTask } from "../../generated/ops";
 import { useT } from "../../i18n/I18n";
-import { addDays, asDate, daysBetween, firstDayOfWeek, weekday, type Day } from "../calendar/model";
+import { addDays, asDate, daysBetween, firstDayOfWeek, type Day } from "../calendar/model";
 import { COLUMN_MAX, COLUMN_MIN, SIZED, TABLE_MAX, TABLE_MIN, TABLE_SHARE, type Column } from "./layout";
 import {
   PLAIN_ORDER,
@@ -60,10 +60,11 @@ import {
   type Dates,
   type DragMode,
   type Geometry,
+  type ChartGrouping,
   type GroupOrder,
   type Row,
 } from "./model";
-import { PX_PER_DAY, UNITS, centreOf, dayAt, dayX, headerCells, scrollFor, visibleDays, weekendDays, weekendsBetween, zoomStep, type HeaderCell, type Zoom } from "./scale";
+import { PX_PER_DAY, UNITS, centreOf, dayAt, dayX, daysOff, daysOffBetween, headerCells, isOff, scrollFor, visibleDays, workingDays, zoomStep, type DaysOff, type HeaderCell, type Zoom } from "./scale";
 import styles from "./Gantt.module.css";
 
 /** The header's height: two rows. */
@@ -102,7 +103,9 @@ export interface GanttProps {
   table: number;
   widths: Partial<Record<Column, number>>;
   moveDependents: boolean;
-  groupBy: GanttGrouping;
+  groupBy: ChartGrouping;
+  /** Bars in their project's colour: on a timeline of several projects. */
+  projectColours?: boolean;
   /** How groups by status and label are ordered. */
   groupOrder?: GroupOrder;
   /** Nothing can be changed: on touch screens, where dates are edited in the task. */
@@ -236,6 +239,7 @@ export const Gantt = memo(function Gantt({
   widths: savedWidths,
   moveDependents,
   groupBy,
+  projectColours = false,
   groupOrder = PLAIN_ORDER,
   readOnly = false,
   openTask,
@@ -265,7 +269,8 @@ export const Gantt = memo(function Gantt({
   const width = Math.round(days * ppd);
   const fmt = useFormats(locale, today);
   const weekStart = firstDayOfWeek(locale);
-  const weekend = useMemo(() => weekendDays(locale), [locale]);
+  // Days off from the schedule's calendar: its days of the week off and its holidays.
+  const off = useMemo(() => daysOff(schedule.calendar, locale), [schedule.calendar, locale]);
   const problemText = useProblemText();
   const ids = useId();
   const rowId = (key: string) => `${ids}-row-${key}`;
@@ -287,6 +292,7 @@ export const Gantt = memo(function Gantt({
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const { rows, index } = useMemo(() => buildRows(schedule.tasks, schedule.unscheduled, folded, groupBy, groupOrder, schedule.unscheduled_total), [schedule.tasks, schedule.unscheduled, schedule.unscheduled_total, folded, groupBy, groupOrder]);
   const problems = useMemo(() => problemsByTask(schedule.problems), [schedule.problems]);
+  const projectHues = useMemo(() => new Map((schedule.projects ?? []).map((project) => [project.key, project.hue])), [schedule.projects]);
   const byKey = useMemo(() => new Map(schedule.tasks.map((task) => [task.key, task])), [schedule.tasks]);
   // Custom field values show on the title's tooltip; a chart may cover several projects.
   const fieldSummary = useFieldSummary(undefined);
@@ -1043,6 +1049,15 @@ export const Gantt = memo(function Gantt({
       return a === b ? fmt.cell(a) : t("gantt-drag-dates", { from: fmt.cell(a), to: fmt.cell(b) });
     };
     const lines = [`${task.key} ${task.title}`, range(task.summary?.start ?? task.start_date, task.summary?.end ?? task.due_date)];
+    // Bars count working days: the days of the week off and the holidays are left out.
+    const first = task.summary?.start ?? task.start_date;
+    const last = task.summary?.end ?? task.due_date;
+    if (first !== undefined && last !== undefined && task.shape !== "milestone") {
+      lines.push(t("gantt-tip-working-days", { count: workingDays(off, first, last) }));
+    }
+    if (task.pinned === true) {
+      lines.push(t("gantt-tip-pinned"));
+    }
     if (critical && task.timing) {
       lines.push(t(task.timing.critical ? "gantt-tip-critical" : "gantt-tip-slack", signed(task.timing.slack_days)));
     }
@@ -1211,7 +1226,7 @@ export const Gantt = memo(function Gantt({
               {lowCells.map((cell) => (
                 <div
                   key={cell.first}
-                  className={classes(styles.headCell, cell.unit === "day" && weekend.has(weekday(cell.day)) && styles.weekendHead, cell.unit === "day" && cell.day === today && styles.todayHead)}
+                  className={classes(styles.headCell, cell.unit === "day" && isOff(off, cell.day) && styles.weekendHead, cell.unit === "day" && cell.day === today && styles.todayHead)}
                   style={{ insetInlineStart: cell.x, inlineSize: cell.width }}
                   data-today={cell.unit === "day" && cell.day === today ? "" : undefined}
                 >
@@ -1225,9 +1240,28 @@ export const Gantt = memo(function Gantt({
             {shown.map((row, k) => {
               const at = r0 + k;
               if (row.kind === "group") {
+                const head = row.head;
                 return (
-                  <div key={row.id} className={classes(styles.row, styles.group)} role="row" aria-rowindex={at + 2} style={{ insetBlockStart: at * ROW }} data-group={row.id}>
-                    <span role="gridcell">{groupText(t, row)}</span>
+                  <div key={row.id} className={classes(styles.row, styles.group)} role="row" aria-rowindex={at + 2} aria-expanded={head.by === "project" ? head.open : undefined} style={{ insetBlockStart: at * ROW }} data-group={row.id}>
+                    {head.by === "project" ? (
+                      <span role="gridcell" className={styles.projectHead}>
+                        <button
+                          type="button"
+                          className={classes("btn flat icon", styles.fold)}
+                          aria-expanded={head.open}
+                          aria-label={t(head.open ? "gantt-project-fold" : "gantt-project-unfold", { project: head.name })}
+                          onClick={() => {
+                            toggle(row.id);
+                          }}
+                        >
+                          {head.open ? <ChevronDown className="ic" aria-hidden="true" /> : <ChevronRight className={classes("ic", styles.flip)} aria-hidden="true" />}
+                        </button>
+                        {head.hue !== undefined && <span className={classes("dot", `hue-${head.hue}`)} aria-hidden="true" />}
+                        <span className="truncate">{groupText(t, row)}</span>
+                      </span>
+                    ) : (
+                      <span role="gridcell">{groupText(t, row)}</span>
+                    )}
                   </div>
                 );
               }
@@ -1278,7 +1312,7 @@ export const Gantt = memo(function Gantt({
                 </pattern>
               </defs>
               {(zoom === "day" || zoom === "week") && (
-                <Weekends origin={origin} ppd={ppd} x0={x0} x1={Math.min(x1, width)} height={height} weekend={weekend} />
+                <Weekends origin={origin} ppd={ppd} x0={x0} x1={Math.min(x1, width)} height={height} off={off} />
               )}
               {focusIndex !== undefined && focusIndex >= r0 && focusIndex < r1 && <rect className={styles.focusRow} x={x0} width={Math.max(0, Math.min(x1, width) - x0)} y={focusIndex * ROW} height={ROW} />}
               {drag?.mode === "schedule" && drag.day !== undefined && (
@@ -1366,6 +1400,7 @@ export const Gantt = memo(function Gantt({
                     critical={critical && row.task.timing?.critical === true}
                     tip={barTip(row.task)}
                     pattern={`${ids}-critical`}
+                    hue={projectColours ? projectHues.get(row.task.project) : undefined}
                     readOnly={readOnly}
                     onDown={onBarDown}
                     onOpen={onOpen}
@@ -1524,6 +1559,8 @@ export function groupText(t: ReturnType<typeof useT>, row: Extract<Row, { kind: 
       return t("gantt-group-status", { name: row.head.name, count: row.count });
     case "claim":
       return row.head.agent === undefined ? t("gantt-group-unclaimed", { count: row.count }) : t("gantt-group-claim", { agent: row.head.agent, count: row.count });
+    case "project":
+      return t("gantt-group-project", { name: row.head.name, key: row.head.key, count: row.count });
   }
 }
 
@@ -1838,6 +1875,8 @@ interface BarProps {
   tip: string;
   /** The ID of the stripes drawn over critical bars. */
   pattern: string;
+  /** Drawn in this colour: its project's, on a timeline of several. */
+  hue?: Hue | undefined;
   readOnly: boolean;
   onDown: (event: ReactPointerEvent, key: string, mode: Drag["mode"], task: ScheduledTask) => void;
   onOpen: (key: string) => void;
@@ -1845,7 +1884,7 @@ interface BarProps {
 }
 
 const Bar = memo(
-  function Bar({ task, geo, y, focused, target, behind, critical, tip, pattern, readOnly, onDown, onOpen, onTap }: BarProps) {
+  function Bar({ task, geo, y, focused, target, behind, critical, tip, pattern, hue, readOnly, onDown, onOpen, onTap }: BarProps) {
     if (!geo) {
       return null;
     }
@@ -1861,7 +1900,7 @@ const Bar = memo(
       onTap(task.key);
     };
     const fixed = readOnly || task.read_only !== undefined;
-    const cls = classes(styles.bar, SHAPE_CLASS[geo.shape], focused && styles.focusedBar, target && styles.target, task.closed && styles.closedBar, task.overdue && styles.overdue, behind && styles.behind, fixed && styles.fixed, critical && styles.critical);
+    const cls = classes(styles.bar, SHAPE_CLASS[geo.shape], focused && styles.focusedBar, target && styles.target, task.closed && styles.closedBar, task.overdue && styles.overdue, behind && styles.behind, fixed && styles.fixed, critical && styles.critical, hue !== undefined && styles.hued, hue !== undefined && `hue-${hue}`);
     const title = <title>{tip}</title>;
     const stripes = critical ? <rect className={styles.stripes} x={geo.x1} y={cy - (geo.shape === "summary" ? 4 : 9)} width={Math.max(2, w)} height={geo.shape === "summary" ? 8 : 18} rx={geo.shape === "summary" ? 2 : 4} fill={`url(#${pattern})`} pointerEvents="none" /> : null;
     const handle = readOnly ? null : <circle className={styles.handle} cx={geo.x2 + 7} cy={cy} r={4} onPointerDown={down("link")} data-handle="link" />;
@@ -1921,19 +1960,21 @@ const Bar = memo(
     a.behind === b.behind &&
     a.critical === b.critical &&
     a.tip === b.tip &&
+    a.hue === b.hue &&
     a.readOnly === b.readOnly &&
     a.onDown === b.onDown &&
     a.onOpen === b.onOpen &&
     a.onTap === b.onTap,
 );
 
-function Weekends({ origin, ppd, x0, x1, height, weekend }: { origin: Day; ppd: number; x0: number; x1: number; height: number; weekend: ReadonlySet<number> }) {
+/** The days off in view, shaded: days of the week off, and holidays a little darker. */
+function Weekends({ origin, ppd, x0, x1, height, off }: { origin: Day; ppd: number; x0: number; x1: number; height: number; off: DaysOff }) {
   const first = Math.floor(x0 / ppd);
   const last = Math.ceil(x1 / ppd);
   return (
-    <g>
-      {weekendsBetween(origin, first, last, weekend).map((at) => (
-        <rect key={at} className={styles.weekend} x={at * ppd} y={0} width={ppd} height={height} />
+    <g data-days-off="">
+      {daysOffBetween(origin, first, last, off).map(({ at, holiday }) => (
+        <rect key={at} className={classes(styles.weekend, holiday && styles.holiday)} x={at * ppd} y={0} width={ppd} height={height} data-off={holiday ? "holiday" : "weekday"} data-day={addDays(origin, at)} />
       ))}
     </g>
   );

@@ -20,13 +20,15 @@ use gk_api::ops::common::Hue;
 use gk_api::ops::query::TaskSearchInput;
 use gk_api::ops::schedule::{
     BaselineDates, CriticalPath, DayRange, LeftOutTask, MovedTask, ReadOnlyReason, RemovedTask,
-    Schedule, ScheduleBaseline, ScheduleDependency, ScheduleGet, ScheduleInput, SchedulePreview,
-    SchedulePreviewInput, SchedulePreviewMove, ScheduleProblem, ScheduleProblemKind, ScheduleShape,
-    ScheduledTask, TaskTiming, TimingLeftOut, UnscheduledTask,
+    Schedule, ScheduleBaseline, ScheduleCalendar, ScheduleDependency, ScheduleGet, ScheduleInput,
+    SchedulePreview, SchedulePreviewInput, SchedulePreviewMove, ScheduleProblem,
+    ScheduleProblemKind, ScheduleProject, ScheduleShape, ScheduledTask, TaskTiming, TimingLeftOut,
+    UnscheduledTask,
 };
 use gk_api::ops::task::{Claim, LabelRef, StatusRef};
-use gk_core::critical::{self, Timing, Work, WorkWeek};
+use gk_core::critical::{self, Timing, Work};
 use gk_core::schedule::{self as rules, Dates, Dependency, Graph, ShiftError};
+use gk_core::workdays::Calendar;
 use gk_core::{Day, Id, SubtaskProgress};
 use gk_store::rusqlite::types::Value as Sql;
 use gk_store::rusqlite::{OptionalExtension, Row, Transaction, params_from_iter};
@@ -55,6 +57,8 @@ const MAX_DEPTH: usize = 16;
 /// The most tasks listed as left out of the critical path, and as removed
 /// since a baseline.
 const MAX_LISTED: usize = 200;
+/// The most holidays a schedule lists.
+const MAX_HOLIDAYS: usize = 2_000;
 
 pub(super) fn register(r: &mut Registry) {
     r.query::<ScheduleGet, _>(desc::<ScheduleGet>(), get);
@@ -66,32 +70,36 @@ pub(super) fn register(r: &mut Registry) {
 
 /// What the schedule needs of one task.
 #[derive(Debug, Clone)]
-struct Entry {
-    id: Id,
-    project: Id,
-    project_key: String,
-    project_active: bool,
-    number: i64,
-    title: String,
-    status: StatusRef,
-    milestone: bool,
-    parent: Option<Id>,
+pub(super) struct Entry {
+    pub(super) id: Id,
+    pub(super) project: Id,
+    pub(super) project_key: String,
+    pub(super) project_active: bool,
+    pub(super) number: i64,
+    pub(super) title: String,
+    pub(super) status: StatusRef,
+    pub(super) milestone: bool,
+    pub(super) parent: Option<Id>,
     /// Subtask order, then board order: how siblings are listed.
-    order: (String, String),
-    dates: Dates,
-    estimate: Option<i64>,
-    progress_override: Option<i64>,
-    closed: bool,
-    checklist: (u32, u32),
-    version: i64,
+    pub(super) order: (String, String),
+    pub(super) dates: Dates,
+    pub(super) estimate: Option<i64>,
+    pub(super) progress_override: Option<i64>,
+    pub(super) closed: bool,
+    pub(super) checklist: (u32, u32),
+    pub(super) version: i64,
     /// The claim's session, agent name and end, as stored; it may have run out.
-    claim: (Option<Id>, Option<String>, Option<i64>),
+    pub(super) claim: (Option<Id>, Option<String>, Option<i64>),
     /// The open occurrence of a recurring task.
-    recurring: bool,
+    pub(super) recurring: bool,
+    /// Scheduled by hand: automatic scheduling doesn't move it.
+    pub(super) pinned: bool,
+    /// Its project schedules automatically.
+    pub(super) auto_schedule: bool,
 }
 
 impl Entry {
-    fn key(&self) -> String {
+    pub(super) fn key(&self) -> String {
         format!("{}-{}", self.project_key, self.number)
     }
 
@@ -113,7 +121,8 @@ const ROW_SQL: &str = "SELECT t.id, t.project_id, p.key, p.state = 'active', t.n
         t.progress_override, t.closed_at IS NOT NULL, t.checklist_done, t.checklist_total,
         t.version, t.claim_session, t.claim_name, t.claim_until,
         EXISTS (SELECT 1 FROM task_series rs WHERE rs.id = t.series_id
-                   AND rs.current_task = t.id AND rs.ended_at IS NULL)
+                   AND rs.current_task = t.id AND rs.ended_at IS NULL),
+        t.schedule_pinned, p.auto_schedule
    FROM tasks t JOIN projects p ON p.id = t.project_id
    JOIN statuses s ON s.id = t.status_id JOIN task_types y ON y.id = t.type_id
   WHERE t.deleted_at IS NULL AND p.deleted_at IS NULL";
@@ -147,11 +156,13 @@ fn row(r: &Row<'_>) -> gk_store::rusqlite::Result<Entry> {
         version: r.get(20)?,
         claim: (opt_id_at(r, 21)?, r.get(22)?, r.get(23)?),
         recurring: r.get(24)?,
+        pinned: r.get(25)?,
+        auto_schedule: r.get(26)?,
     })
 }
 
 /// The live tasks whose `column` is one of `ids`, into `out`.
-fn rows_where(
+pub(super) fn rows_where(
     tx: &Transaction<'_>,
     column: &str,
     ids: &[Id],
@@ -209,17 +220,17 @@ fn labels_of(tx: &Transaction<'_>, ids: &[Id]) -> Result<HashMap<Id, Vec<LabelRe
 
 /// One `blocks` link between two live tasks the caller may see.
 #[derive(Debug, Clone, Copy)]
-struct Link {
-    id: Id,
-    from: Id,
-    to: Id,
-    lag_days: Option<i64>,
-    from_open: bool,
+pub(super) struct Link {
+    pub(super) id: Id,
+    pub(super) from: Id,
+    pub(super) to: Id,
+    pub(super) lag_days: Option<i64>,
+    pub(super) from_open: bool,
 }
 
 /// Every `blocks` link of the workspace between live tasks, leaving out
 /// links to tasks a caller limited to a project can't see.
-fn links(tx: &Transaction<'_>) -> Result<Vec<Link>, Failure> {
+pub(super) fn links(tx: &Transaction<'_>) -> Result<Vec<Link>, Failure> {
     // `CROSS JOIN` keeps SQLite to this order: the few links first, then
     // their tasks by key. Left to choose, it can scan the tasks once per
     // task, which takes most of a minute on a project of 20,000 tasks.
@@ -258,13 +269,13 @@ fn links(tx: &Transaction<'_>) -> Result<Vec<Link>, Failure> {
 }
 
 /// The links as a graph over numbered tasks, with the numbering.
-struct Numbered {
-    graph: Graph,
-    index: HashMap<Id, usize>,
-    ids: Vec<Id>,
+pub(super) struct Numbered {
+    pub(super) graph: Graph,
+    pub(super) index: HashMap<Id, usize>,
+    pub(super) ids: Vec<Id>,
 }
 
-fn numbered(links: &[Link]) -> Numbered {
+pub(super) fn numbered(links: &[Link]) -> Numbered {
     let mut index = HashMap::new();
     let mut ids = Vec::new();
     let mut number = |id: Id| {
@@ -380,7 +391,11 @@ fn descendants(children: &HashMap<Id, Vec<Id>>, id: Id) -> Vec<Id> {
 #[allow(clippy::too_many_lines)]
 fn get(q: &QueryCtx<'_>, input: ScheduleInput) -> Result<Schedule, Failure> {
     let tx = q.tx;
-    if input.project.is_none() && input.query.as_deref().is_none_or(|t| t.trim().is_empty()) {
+    let several = !input.projects.is_empty() || input.folder.is_some();
+    if input.project.is_none()
+        && !several
+        && input.query.as_deref().is_none_or(|t| t.trim().is_empty())
+    {
         return Err(messages::invalid("project", "schedule-scope-needed", &[]));
     }
     let parse = |field: &str, text: &Option<String>| -> Result<Option<Day>, Failure> {
@@ -398,16 +413,33 @@ fn get(q: &QueryCtx<'_>, input: ScheduleInput) -> Result<Schedule, Failure> {
     }
     let today = q.env.zone.day_of(q.now);
 
-    // The tasks asked for, in the query's order.
-    let search = TaskSearchInput {
-        query: input.query.clone().unwrap_or_default(),
-        project: input.project.clone(),
-        include_subprojects: input.include_subprojects,
-        sort: Some("start,due,key".to_owned()),
-        ..TaskSearchInput::default()
+    // The tasks asked for, in the query's order, project by project when
+    // several are asked for.
+    let scopes: Vec<Option<String>> = if several {
+        asked_projects(tx, &input)?
+            .into_iter()
+            .map(|p| Some(p.id.to_string()))
+            .collect()
+    } else {
+        vec![input.project.clone()]
     };
-    let (_, compiled) = super::query::compile_search(tx, &q.env.zone, q.now, &search)?;
-    let shown = super::query::matching_ids(tx, &compiled)?;
+    let mut shown = Vec::new();
+    let mut taken = HashSet::new();
+    for project in scopes {
+        let search = TaskSearchInput {
+            query: input.query.clone().unwrap_or_default(),
+            project,
+            include_subprojects: input.include_subprojects,
+            sort: Some("start,due,key".to_owned()),
+            ..TaskSearchInput::default()
+        };
+        let (_, compiled) = super::query::compile_search(tx, &q.env.zone, q.now, &search)?;
+        for id in super::query::matching_ids(tx, &compiled)? {
+            if taken.insert(id) {
+                shown.push(id);
+            }
+        }
+    }
     let position: HashMap<Id, usize> = shown.iter().enumerate().map(|(i, id)| (*id, i)).collect();
 
     // Every task of the projects involved: subtasks, parents, progress.
@@ -527,7 +559,27 @@ fn get(q: &QueryCtx<'_>, input: ScheduleInput) -> Result<Schedule, Failure> {
         .chain(undated.iter().copied())
         .collect();
     let units = super::task::units(tx)?;
-    let week = WorkWeek::new(units.days_per_week());
+    // One project's own calendar; for several, the workspace's.
+    let mut calendars = super::workdays::Calendars::load(tx)?;
+    let shown_projects: Vec<Id> = {
+        let mut seen = HashSet::new();
+        ordered
+            .iter()
+            .map(|(id, _)| *id)
+            .chain(undated.iter().copied())
+            .filter_map(|id| rows.get(&id).map(|r| r.project))
+            .filter(|p| seen.insert(*p))
+            .collect()
+    };
+    let only = match (&input.project, several) {
+        (Some(p), false) => Some(super::lookup::project(tx, "project", p)?.id),
+        (None, false) if shown_projects.len() == 1 => shown_projects.first().copied(),
+        _ => None,
+    };
+    if let Some(p) = only {
+        calendars.read(tx, &[p])?;
+    }
+    let week = only.map_or_else(|| calendars.workspace(), |p| calendars.of(p));
     let target = critical_target(q, &input, &rows)?;
     let plan = plan_of(
         &rows,
@@ -605,6 +657,7 @@ fn get(q: &QueryCtx<'_>, input: ScheduleInput) -> Result<Schedule, Failure> {
             read_only: r.read_only(),
             claim: r.claim(q.now),
             recurring: r.recurring,
+            pinned: r.pinned,
             shape,
             start_date: r.dates.start.map(|d| d.to_string()),
             due_date: r.dates.due.map(|d| d.to_string()),
@@ -795,6 +848,14 @@ fn get(q: &QueryCtx<'_>, input: ScheduleInput) -> Result<Schedule, Failure> {
         }
     }
 
+    let mut holidays = super::workdays::holidays_of(tx, only)?;
+    holidays.truncate(MAX_HOLIDAYS);
+    let calendar = ScheduleCalendar {
+        work_days: super::workdays::weekdays_of(week),
+        holidays,
+    };
+    let projects = projects_of(tx, &shown_projects)?;
+
     Ok(Schedule {
         today: today.to_string(),
         range: span.map(range),
@@ -805,7 +866,70 @@ fn get(q: &QueryCtx<'_>, input: ScheduleInput) -> Result<Schedule, Failure> {
         problems,
         critical_path,
         baseline,
+        projects,
+        calendar,
     })
+}
+
+/// The projects `projects`, `folder` and `project` name, in that order:
+/// for a folder its top-level projects in sidebar order. A caller limited
+/// to a project sees only the projects of its limit.
+fn asked_projects(
+    tx: &Transaction<'_>,
+    input: &ScheduleInput,
+) -> Result<Vec<super::lookup::ProjectRow>, Failure> {
+    let mut out: Vec<super::lookup::ProjectRow> = Vec::new();
+    let push = |p: super::lookup::ProjectRow, out: &mut Vec<super::lookup::ProjectRow>| {
+        if !out.iter().any(|o| o.id == p.id) {
+            out.push(p);
+        }
+    };
+    if let Some(p) = &input.project {
+        push(super::lookup::project(tx, "project", p)?, &mut out);
+    }
+    for p in &input.projects {
+        push(super::lookup::project(tx, "projects", p)?, &mut out);
+    }
+    if let Some(text) = input.folder.as_deref().filter(|t| !t.trim().is_empty()) {
+        let (folder, _) = super::folder::find(tx, "folder", text)?;
+        let ids: Vec<Id> = {
+            let mut stmt = tx.prepare_cached(
+                "SELECT id FROM projects WHERE folder_id = ?1 AND parent_id IS NULL
+                    AND deleted_at IS NULL ORDER BY rank, id",
+            )?;
+            stmt.query_map([b(folder)], |r| id_at(r, 0))?
+                .collect::<Result<_, _>>()?
+        };
+        for id in ids {
+            if let Some(p) = super::lookup::project_by_id(tx, id)? {
+                push(p, &mut out);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Each project's key, name and colour, in the order given.
+fn projects_of(tx: &Transaction<'_>, ids: &[Id]) -> Result<Vec<ScheduleProject>, Failure> {
+    let mut stmt =
+        tx.prepare_cached("SELECT key, name, hue, auto_schedule FROM projects WHERE id = ?1")?;
+    let mut out = Vec::with_capacity(ids.len());
+    for id in ids {
+        if let Some(p) = stmt
+            .query_row([b(*id)], |r| {
+                Ok(ScheduleProject {
+                    key: r.get(0)?,
+                    name: r.get(1)?,
+                    hue: parse_enum(&r.get::<_, String>(2)?).unwrap_or(Hue::Blue),
+                    schedule_automatically: r.get(3)?,
+                })
+            })
+            .optional()?
+        {
+            out.push(p);
+        }
+    }
+    Ok(out)
 }
 
 // ---------------------------------------------------------------------
@@ -879,7 +1003,7 @@ fn critical_target(
 
 /// A task's length and earliest start for the critical path: from its
 /// dates, else from its estimate; `None` when it has neither.
-fn work_of(r: &Entry, week: WorkWeek, hours_per_day: u32) -> Option<Work> {
+fn work_of(r: &Entry, week: &Calendar, hours_per_day: u32) -> Option<Work> {
     if let (Some(begin), Some(end)) = (r.dates.begin(), r.dates.end()) {
         return Some(Work {
             days: week.length(begin, end),
@@ -896,7 +1020,7 @@ fn work_of(r: &Entry, week: WorkWeek, hours_per_day: u32) -> Option<Work> {
     })
 }
 
-fn timing_out(t: &Timing, week: WorkWeek) -> Option<TaskTiming> {
+fn timing_out(t: &Timing, week: &Calendar) -> Option<TaskTiming> {
     let d = |i: i64| week.day(i).ok().map(|d| d.to_string());
     Some(TaskTiming {
         earliest_start: d(t.earliest_start)?,
@@ -916,7 +1040,7 @@ fn plan_of(
     children: &HashMap<Id, Vec<Id>>,
     links: &[Link],
     considered: &[Id],
-    week: WorkWeek,
+    week: &Calendar,
     hours_per_day: u32,
     target: Option<Day>,
     today: Day,
@@ -1040,20 +1164,21 @@ pub(crate) fn slack_of_projects(
     }
     let links = links(tx)?;
     let units = super::task::units(tx)?;
-    let week = WorkWeek::new(units.days_per_week());
+    let mut calendars = super::workdays::Calendars::load(tx)?;
+    calendars.read(tx, project_ids)?;
     let mut by_project: HashMap<Id, Vec<Id>> = HashMap::new();
     for r in rows.values() {
         by_project.entry(r.project).or_default().push(r.id);
     }
     let mut out = Vec::new();
-    for (_, mut ids) in by_project {
+    for (project, mut ids) in by_project {
         ids.sort();
         let plan = plan_of(
             &rows,
             &children,
             &links,
             &ids,
-            week,
+            calendars.of(project),
             units.hours_per_day(),
             None,
             today,

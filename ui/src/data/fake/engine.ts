@@ -100,6 +100,9 @@ import {
   type Backlink,
   type Reference,
   type FlowReportInput,
+  type Holiday,
+  type WorkCalendar,
+  type Weekday,
 } from "../../generated/ops";
 import { PROJECT_ICONS, suggestHue } from "../catalog";
 import { customRuleField, isEmpty as isEmptyRules } from "../rules";
@@ -126,6 +129,9 @@ import { chosenProposals, conflictsOf, decided, expireDays, listProposals, Propo
 import { createRule, DEPTH_MAX, fill, findRule, fits, listRules, listRuns, logRun, run as ruleRun, updateRule, type RuleEvent } from "./automation";
 
 /** The Gantt chart's layout until the person changes it. */
+/** The days of the week from Monday, as the engine names them. */
+const WEEK_ORDER: readonly Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
 const DEFAULT_GANTT_LAYOUT: GanttLayout = { zoom: "day", widths: {}, group_by: "parent", move_dependents: false };
 import { linksIn, placePage, subtree, type TextLink } from "./wiki";
 import { FakeDigest } from "./digest";
@@ -1071,6 +1077,32 @@ export class FakeWorkspace {
     };
   }
 
+  /** The working-day calendar of the workspace, or of a project. */
+  private workCalendar(ref: string | undefined): WorkCalendar {
+    const project = ref === undefined ? undefined : this.project(ref);
+    const workspace = this.workspaceDays();
+    const holidays = (this.state.holidays ?? []).filter((each) => each.projectId === undefined || each.projectId === project?.id).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+    const own = project?.workDays !== undefined && project.workDays.length > 0;
+    return {
+      ...(project === undefined ? {} : { project: project.key }),
+      work_days: own ? [...(project.workDays ?? [])] : workspace,
+      ...(own ? { own_work_days: true } : {}),
+      ...(project?.scheduleAutomatically === true ? { schedule_automatically: true } : {}),
+      holidays: holidays.map((each) => this.holidayOut(each)),
+    };
+  }
+
+  /** The workspace's working days of the week: the setting, else the first days per week from Monday. */
+  private workspaceDays(): Weekday[] {
+    const set = this.state.settings.work_days ?? [];
+    return set.length > 0 ? WEEK_ORDER.filter((day) => set.includes(day)) : WEEK_ORDER.slice(0, Math.max(1, Math.min(7, this.state.settings.days_per_week)));
+  }
+
+  private holidayOut(holiday: { id: string; day: string; name: string; projectId?: string | undefined }): Holiday {
+    const key = holiday.projectId === undefined ? undefined : this.state.projects.find((each) => each.id === holiday.projectId)?.key;
+    return { id: holiday.id, day: holiday.day, name: holiday.name, ...(key === undefined ? {} : { project: key }) };
+  }
+
   private fullProject(project: FakeProject): Project {
     const tasks = this.state.tasks.filter((task) => task.projectId === project.id);
     const summary = this.summary(project);
@@ -1099,6 +1131,8 @@ export class FakeWorkspace {
         tasks: tasks.filter((task) => task.statusId === status.id).length,
       })),
       ...(project.agentRules !== undefined && (project.agentRules.read_only ?? []).length > 0 ? { agent_rules: structuredClone(project.agentRules) } : {}),
+      ...(project.scheduleAutomatically === true ? { schedule_automatically: true } : {}),
+      ...(project.workDays !== undefined && project.workDays.length > 0 ? { work_days: [...project.workDays] } : {}),
       types: project.types.map((type) => ({ ...type, tasks: tasks.filter((task) => task.typeId === type.id).length })),
       labels: project.labels.map((label) => ({ ...label, tasks: tasks.filter((task) => task.labelIds.includes(label.id)).length })),
       next_label_hue: suggestHue(project.labels.map((label) => label.hue)),
@@ -3769,7 +3803,7 @@ export class FakeWorkspace {
     },
     // The sample workspace changes the project's own fields here; statuses,
     // types and labels change through their own operations.
-    "project.update": ({ project: ref, name, description, hue, icon, modules, archived, clear }) => {
+    "project.update": ({ project: ref, name, description, hue, icon, modules, archived, clear, schedule_automatically, work_days }) => {
       if (archived === false) {
         return this.handlers["project.unarchive"]?.({ project: ref }) ?? fail("not_found", "No unarchive.");
       }
@@ -3818,6 +3852,21 @@ export class FakeWorkspace {
           item.state = "archived";
         }
         fields.push("state");
+      }
+      if (schedule_automatically !== null && schedule_automatically !== undefined) {
+        project.scheduleAutomatically = schedule_automatically;
+        fields.push("schedule_automatically");
+      }
+      if (work_days !== null && work_days !== undefined) {
+        if (work_days.length === 0) {
+          fail("invalid", "Choose at least one working day of the week.", { details: { path: "work_days", message_id: "workdays-none" } });
+        }
+        project.workDays = WEEK_ORDER.filter((day) => work_days.includes(day));
+        fields.push("work_days");
+      }
+      if (clear?.includes("work_days")) {
+        project.workDays = undefined;
+        fields.push("work_days");
       }
       return this.projectChange(project, "project", fields);
     },
@@ -4832,17 +4881,51 @@ export class FakeWorkspace {
       };
     },
     "schedule.get": (input) => {
-      if ((input.project === null || input.project === undefined) && (input.query === null || input.query === undefined)) {
+      const several = (input.projects ?? []).length > 0 || (input.folder !== null && input.folder !== undefined);
+      if ((input.project === null || input.project === undefined) && !several && (input.query === null || input.query === undefined)) {
         fail("invalid", "Give a `project`, a `query`, or both.", { details: { message_id: "schedule-scope-needed" } });
       }
-      const scope = input.project === null || input.project === undefined ? null : this.project(input.project);
-      const keys = scope === null ? null : new Set([scope, ...(input.include_subprojects === true ? this.descendants(scope) : [])].map((project) => project.key));
+      const scope = input.project === null || input.project === undefined || several ? null : this.project(input.project);
+      // Several projects on one timeline: the ones named, then a folder's top-level projects.
+      const picked: FakeProject[] = [];
+      if (several) {
+        for (const ref of [...(input.project === null || input.project === undefined ? [] : [input.project]), ...(input.projects ?? [])]) {
+          const found = this.project(ref);
+          if (!picked.includes(found)) {
+            picked.push(found);
+          }
+        }
+        if (input.folder !== null && input.folder !== undefined && input.folder.trim() !== "") {
+          const name = this.folderName(input.folder);
+          const folder = (this.state.folders ?? []).find((each) => each.name === name);
+          for (const project of this.state.projects.filter((each) => each.parent === null && each.folder === folder?.id)) {
+            if (!picked.includes(project)) {
+              picked.push(project);
+            }
+          }
+        }
+      }
+      const roots = scope === null ? picked : [scope];
+      const keys = roots.length === 0 ? null : new Set(roots.flatMap((root) => [root, ...(input.include_subprojects === true ? this.descendants(root) : [])]).map((project) => project.key));
       const archived = this.archivedKeys();
       const filter = input.query === null || input.query === undefined || input.query.trim() === "" ? null : new Set(this.runQuery(() => matchingKeys(this.listedTasks(), input.query ?? "", this.queryNames(), archived)));
       const tasks = this.listedTasks().filter((task) => (keys === null || keys.has(task.project)) && (filter === null || filter.has(task.key)));
       const milestoneTypes = new Set(this.state.projects.flatMap((project) => project.types.filter((type) => type.glyph === "milestone").map((type) => type.id)));
       const links = this.state.relations.filter((relation) => relation.kind === "blocks").map((relation) => ({ id: relation.id, from: relation.from, to: relation.to, lagDays: relation.lagDays }));
+      const order = new Map(roots.map((project, at) => [project.key, at]));
+      if (several) {
+        // Rows go project by project, as the engine lists them.
+        tasks.sort((a, b) => (order.get(a.project) ?? 0) - (order.get(b.project) ?? 0));
+      }
       const schedule = scheduleOf(tasks, links, (task) => milestoneTypes.has(task.type.id), localDay(this.today()), archived);
+      if (several) {
+        schedule.tasks.sort((a, b) => (order.get(a.project) ?? 0) - (order.get(b.project) ?? 0));
+      }
+      const one = roots.length === 1 ? roots[0] : undefined;
+      const calendar = this.workCalendar(one?.key);
+      schedule.calendar = { work_days: calendar.work_days, ...(calendar.holidays.length > 0 ? { holidays: calendar.holidays } : {}) };
+      const shownKeys = new Set([...schedule.tasks, ...schedule.unscheduled].map((row) => row.project));
+      schedule.projects = this.state.projects.filter((project) => shownKeys.has(project.key)).sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0)).map((project) => ({ key: project.key, name: project.name, hue: project.hue }));
       // The critical path, from the dates or the estimates.
       const units = unitsOf(this.state.settings);
       let target: string | undefined;
@@ -4903,6 +4986,34 @@ export class FakeWorkspace {
     "git.branch_template": (input) => setBranchTemplate(this.gitHost, input),
     "git.scan": (input) => scanRepositories(this.gitHost, input),
     "git.commits": (input) => taskCommits(this.gitHost, input),
+    "workdays.get": (input) => this.workCalendar(input.project ?? undefined),
+    "holiday.add": (input) => {
+      const project = input.project === null || input.project === undefined ? undefined : this.writable(input.project);
+      const day = this.dayInput(input.day, "day");
+      const list = (this.state.holidays ??= []);
+      if (list.some((each) => each.day === day && each.projectId === project?.id)) {
+        fail("conflict", `${day} is a holiday already.`, { details: { message_id: "holiday-taken", args: { day } } });
+      }
+      const holiday = { id: nextUuid(), day, name: (input.name ?? "").trim(), ...(project === undefined ? {} : { projectId: project.id }) };
+      list.push(holiday);
+      return { output: { holidays: [this.holidayOut(holiday)] }, changes: [{ entity: "holiday", id: holiday.id, fields: ["record"] }] };
+    },
+    "holiday.delete": (input) => {
+      const project = input.project === null || input.project === undefined ? undefined : this.writable(input.project);
+      const list = this.state.holidays ?? [];
+      const found = list.find((each) => (each.id === input.holiday || each.day === input.holiday) && each.projectId === project?.id);
+      if (!found) {
+        fail("not_found", `There is no holiday "${input.holiday}" in this calendar.`, { details: { message_id: "holiday-not-found", args: { holiday: input.holiday } } });
+      }
+      this.state.holidays = list.filter((each) => each !== found);
+      return { output: { holidays: [this.holidayOut(found)] }, changes: [{ entity: "holiday", id: found.id, fields: ["record"] }] };
+    },
+    "holiday.import": (input) => fail("invalid", `${input.path} can't be read: the sample data has no files.`, { details: { path: "path", message_id: "holiday-file-unreadable", args: { path: input.path, error: "" } } }),
+    "schedule.reschedule": (input) => {
+      this.writable(input.project);
+      // The sample data keeps its dates: nothing needs to move.
+      return { moved: [], ...(input.dry_run === true ? { dry_run: true } : {}) };
+    },
     "baseline.list": (input) => listBaselines(this.baselineHost, input),
     "baseline.create": (input) => createBaseline(this.baselineHost, input),
     "baseline.rename": (input) => renameBaseline(this.baselineHost, input),

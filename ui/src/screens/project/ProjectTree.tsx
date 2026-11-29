@@ -162,6 +162,7 @@ export function ProjectTree({ current, selectedFolder, onSelectFolder, onNewProj
     const down = stepMove(top, folderKey(folder.id), "down");
     return [
       { id: "new-project", label: t("folder-new-project"), run: () => { onNewProject({ parent: null, folder: folder.id }); } },
+      { id: "timeline", label: t("folder-timeline"), run: () => { void navigate({ to: "/timeline", search: { folder: folder.name } }); } },
       "separator",
       { id: "rename", label: t("folder-rename"), run: () => { onRenameFolder(folder); } },
       { id: "move-up", label: t("folder-move-up"), disabled: up === null, run: () => { run(up); } },

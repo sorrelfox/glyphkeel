@@ -66,6 +66,7 @@ pub(crate) mod wiki;
 pub(crate) mod wiki_related;
 pub(crate) mod wiki_templates;
 pub(crate) mod work_kind;
+pub(crate) mod workdays;
 pub(crate) mod workload;
 pub(crate) mod workspace;
 
@@ -112,6 +113,7 @@ pub(crate) fn register(r: &mut Registry) {
     dashboard::register(r);
     folder::register(r);
     baseline::register(r);
+    workdays::register(r);
     git::register(r);
     start::register(r);
     digest::register(r);

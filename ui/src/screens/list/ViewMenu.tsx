@@ -28,8 +28,10 @@ interface ViewCommandsInput {
   active: SavedView | undefined;
   /** What the list shows now, saved by Save and Save as. */
   setup: ListSetup;
-  /** A board across projects' folder, by name; none for every project. */
+  /** A board across projects' folder, or a workspace Gantt chart's, by name; none for every project. */
   folder?: string | undefined;
+  /** A workspace Gantt chart's projects, by key; none: its folder, or every project. */
+  projects?: readonly string[] | undefined;
   onChoose: (view: SavedView | undefined) => void;
   /** After a view was created, renamed or deleted: the one to show (none after a deletion). */
   onSaved: (view: SavedView | undefined) => void;
@@ -52,7 +54,7 @@ export interface ViewCommands {
  * The saved views' commands: choose, save, save as, rename, make default,
  * delete. Each change is one Undo step, offered in its toast.
  */
-export function useViewCommands({ project, kind = "list", views, active, setup, folder, onChoose, onSaved }: ViewCommandsInput): ViewCommands {
+export function useViewCommands({ project, kind = "list", views, active, setup, folder, projects, onChoose, onSaved }: ViewCommandsInput): ViewCommands {
   const t = useT();
   const call = useCall();
   const toasts = useToasts();
@@ -97,8 +99,15 @@ export function useViewCommands({ project, kind = "list", views, active, setup, 
     if (!active) {
       return;
     }
-    const across = kind === "board_across";
-    const clear = [...(setup.sort === "" ? (["sort"] as const) : []), ...(setup.groupBy === "" ? (["group_by"] as const) : []), ...(across && folder === undefined ? (["folder"] as const) : [])];
+    // A board across projects, and the timeline of several projects, keep a folder; the timeline its projects too.
+    const timeline = kind === "gantt" && project === undefined;
+    const across = kind === "board_across" || timeline;
+    const clear = [
+      ...(setup.sort === "" ? (["sort"] as const) : []),
+      ...(setup.groupBy === "" ? (["group_by"] as const) : []),
+      ...(across && folder === undefined ? (["folder"] as const) : []),
+      ...(timeline && (projects ?? []).length === 0 ? (["projects"] as const) : []),
+    ];
     runToasting(
       () =>
         call("view.update", {
@@ -108,6 +117,7 @@ export function useViewCommands({ project, kind = "list", views, active, setup, 
           ...(setup.sort === "" ? {} : { sort: setup.sort }),
           ...(setup.groupBy === "" ? {} : { group_by: setup.groupBy }),
           ...(across && folder !== undefined ? { folder } : {}),
+          ...(timeline && (projects ?? []).length > 0 ? { projects: [...(projects ?? [])] } : {}),
           ...(clear.length > 0 ? { clear } : {}),
         }),
       t("list-view-saved", { name: active.name }),
@@ -170,7 +180,8 @@ export function useViewCommands({ project, kind = "list", views, active, setup, 
                   ...(forProject && project !== undefined ? { project } : {}),
                   ...(setup.sort === "" ? {} : { sort: setup.sort }),
                   ...(setup.groupBy === "" ? {} : { group_by: setup.groupBy }),
-                  ...(kind === "board_across" && folder !== undefined ? { folder } : {}),
+                  ...((kind === "board_across" || (kind === "gantt" && project === undefined)) && folder !== undefined ? { folder } : {}),
+                  ...(kind === "gantt" && project === undefined && (projects ?? []).length > 0 ? { projects: [...(projects ?? [])] } : {}),
                 }),
               t("list-view-created", { name }),
             )

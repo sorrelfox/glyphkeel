@@ -6,6 +6,7 @@
 // at each zoom level, the days the chart covers, and where to scroll so that
 // a zoom keeps the day in the middle where it was.
 
+import { type Schedule } from "../../generated/ops";
 import { addDays, addMonths, daysBetween, weekday, type Day } from "../calendar/model";
 
 export type Zoom = "day" | "week" | "month" | "quarter";
@@ -192,4 +193,60 @@ export function weekendsBetween(origin: Day, first: number, last: number, weeken
     day = (day + 1) % 7;
   }
   return out;
+}
+
+/** The days of the week as the engine names them, by `weekday` number (Sunday 0). */
+const WEEKDAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+
+/** Which days are off: days of the week (Sunday 0) and holidays, by day, with their names. */
+export interface DaysOff {
+  weekdays: ReadonlySet<number>;
+  holidays: ReadonlyMap<Day, string>;
+}
+
+/**
+ * The days off of a schedule's calendar: the days of the week that aren't
+ * working days, and its holidays. Without a calendar, the weekend of the
+ * person's region.
+ */
+export function daysOff(calendar: Schedule["calendar"] | undefined, locale: string): DaysOff {
+  if (!calendar || calendar.work_days.length === 0) {
+    return { weekdays: weekendDays(locale), holidays: new Map() };
+  }
+  const working = new Set<string>(calendar.work_days);
+  const weekdays = new Set(WEEKDAY_NAMES.flatMap((name, at) => (working.has(name) ? [] : [at])));
+  return { weekdays, holidays: new Map((calendar.holidays ?? []).map((holiday) => [holiday.day, holiday.name])) };
+}
+
+/** Whether `day` is off: a day of the week off, or a holiday. */
+export function isOff(off: DaysOff, day: Day): boolean {
+  return off.weekdays.has(weekday(day)) || off.holidays.has(day);
+}
+
+/** The days off among `[first, last]`, as day counts from the origin, each saying whether it is a holiday. */
+export function daysOffBetween(origin: Day, first: number, last: number, off: DaysOff): { at: number; holiday: boolean }[] {
+  const out: { at: number; holiday: boolean }[] = [];
+  let day = weekday(addDays(origin, first));
+  for (let at = first; at <= last; at += 1) {
+    const holiday = off.holidays.size > 0 && off.holidays.has(addDays(origin, at));
+    if (off.weekdays.has(day) || holiday) {
+      out.push({ at, holiday: holiday && !off.weekdays.has(day) });
+    }
+    day = (day + 1) % 7;
+  }
+  return out;
+}
+
+/** How many working days `[from, to]` holds. */
+export function workingDays(off: DaysOff, from: Day, to: Day): number {
+  let count = 0;
+  const span = daysBetween(from, to);
+  let day = weekday(from);
+  for (let at = 0; at <= span; at += 1) {
+    if (!off.weekdays.has(day) && !off.holidays.has(addDays(from, at))) {
+      count += 1;
+    }
+    day = (day + 1) % 7;
+  }
+  return count;
 }

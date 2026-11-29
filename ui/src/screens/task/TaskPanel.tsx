@@ -28,6 +28,7 @@ import { useAskCloseDuplicates } from "../../components/DuplicatePrompt";
 import { MoveTasksDialog } from "./MoveTasksDialog";
 import { PriorityGlyph, TypeGlyph } from "../../components/Glyphs";
 import { Select } from "../../components/Select";
+import { Switch } from "../../components/Switch";
 import { useToasts } from "../../components/Toasts";
 import { useProject, useUpdateTask } from "../../data/board";
 import { HUES, PRIORITIES, type Hue, type Project, type Task, type TaskField, type TaskUpdateInput } from "../../data/catalog";
@@ -428,6 +429,16 @@ function Loaded({
           </Prop>
           <Prop label={t("prop-due")}>
             <DateValue label={t("prop-due")} value={task.due_date ?? null} readOnly={lockedOr("due_date")} closed={task.closed_at !== undefined} relative keyTarget="due" onChange={(day) => { setOrClear("due_date", day); }} />
+          </Prop>
+          <Prop label={t("prop-pinned")}>
+            <Switch
+              aria-label={t("prop-pinned")}
+              isSelected={task.pinned === true}
+              isDisabled={lockedOr("start_date")}
+              onChange={(pinned) => {
+                patch({ pinned });
+              }}
+            />
           </Prop>
           <Prop label={t("prop-estimate")}>
             <DurationValue

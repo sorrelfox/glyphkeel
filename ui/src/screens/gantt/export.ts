@@ -55,6 +55,12 @@ export interface ExportInput {
   palette: Palette;
   text: ExportText;
   font: string;
+  /** The days to show, both included; left out: every day the tasks cover. */
+  window?: { from: Day; to: Day } | undefined;
+  /** Holidays to shade like days off, besides `weekend`. */
+  holidays?: ReadonlySet<Day> | undefined;
+  /** Bars in their project's colour, by project key. */
+  hues?: ReadonlyMap<string, string> | undefined;
 }
 
 /** Days drawn before the first task and after the last, by zoom level. */
@@ -87,7 +93,7 @@ export function exportSpan(schedule: Schedule, zoom: Zoom): { from: Day; to: Day
 export function chartSvg(input: ExportInput): { svg: string; width: number; height: number } {
   const { schedule, rows, zoom, rtl, palette: c, text } = input;
   const ppd = PX_PER_DAY[zoom];
-  const { from: origin, to } = exportSpan(schedule, zoom);
+  const { from: origin, to } = input.window ?? exportSpan(schedule, zoom);
   const days = daysBetween(origin, to) + 1;
   const timelineW = Math.ceil(days * ppd);
   const tableW = TABLE_COLUMNS.reduce((sum, [, w]) => sum + w, 0);
@@ -134,7 +140,7 @@ export function chartSvg(input: ExportInput): { svg: string; width: number; heig
       const x0 = cell.x;
       out.push(`<line x1="${n(timeX(x0))}" x2="${n(timeX(x0))}" y1="${n(y - 16)}" y2="${n(y + 6)}" stroke="${c.border}"/>`);
       if (cell.width >= 14) {
-        const weekendCell = cell.unit === "day" && input.weekend.has(weekday(cell.day));
+        const weekendCell = cell.unit === "day" && (input.weekend.has(weekday(cell.day)) || input.holidays?.has(cell.day) === true);
         out.push(textEl(timeX(x0 + 4), y, text.cell(cell, top), start, { fill: weekendCell ? c.muted : c.fg, size: 11 }));
       }
     }
@@ -148,6 +154,12 @@ export function chartSvg(input: ExportInput): { svg: string; width: number; heig
   if (zoom === "day" || zoom === "week") {
     for (const at of weekendsBetween(origin, 0, days, input.weekend)) {
       g.push(`<rect x="${n(at * ppd)}" y="0" width="${n(ppd)}" height="${n(bodyH)}" fill="${c.sunken}"/>`);
+    }
+    for (const day of input.holidays ?? []) {
+      const at = daysBetween(origin, day);
+      if (at >= 0 && at < days && !input.weekend.has(weekday(day))) {
+        g.push(`<rect x="${n(at * ppd)}" y="0" width="${n(ppd)}" height="${n(bodyH)}" fill="${c.sunken}"/>`);
+      }
     }
   }
   rows.forEach((row, at) => {
@@ -201,7 +213,7 @@ export function chartSvg(input: ExportInput): { svg: string; width: number; heig
         break;
       }
       default: {
-        const fill = task.overdue ? c.overdueBar : geo.shape === "no_deadline" ? c.startBar : c.bar;
+        const fill = task.overdue ? c.overdueBar : geo.shape === "no_deadline" ? c.startBar : (input.hues?.get(task.project) ?? c.bar);
         g.push(`<rect x="${n(geo.x1)}" y="${n(cy - 9)}" width="${n(w)}" height="18" rx="4" fill="${fill}"${faded}/>`);
         const done = Math.max(0, Math.min(100, task.progress_percent));
         if (done > 0 && geo.shape === "bar") {

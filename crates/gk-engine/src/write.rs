@@ -56,6 +56,9 @@ pub struct WriteCtx<'a> {
     /// History an import brought from another tool, with that tool's own
     /// times (see [`WriteCtx::record_imported`]).
     imported: Vec<ImportedRow>,
+    /// Tasks whose dates automatic scheduling moved in this command; their
+    /// history rows say so.
+    scheduled: Vec<Id>,
 }
 
 /// One history row of the past an import brought from another tool: what
@@ -100,6 +103,9 @@ struct PendingChange {
 /// fields.
 pub(crate) type Pending = (String, Id, Option<Id>, BTreeMap<String, FieldChange>);
 
+/// The mark in history's `changes` of a task automatic scheduling moved.
+pub(crate) const SCHEDULED: &str = "scheduled";
+
 /// What a committed command changed.
 #[derive(Debug, Clone)]
 pub(crate) struct Finished {
@@ -118,7 +124,20 @@ impl<'a> WriteCtx<'a> {
             automatic: Vec::new(),
             queued: Vec::new(),
             imported: Vec::new(),
+            scheduled: Vec::new(),
         }
+    }
+
+    /// Notes that automatic scheduling moved task `task`'s dates.
+    pub(crate) fn moved_by_scheduling(&mut self, task: Id) {
+        if !self.scheduled.contains(&task) {
+            self.scheduled.push(task);
+        }
+    }
+
+    /// Whether automatic scheduling moved task `task` in this command.
+    pub(crate) fn is_moved_by_scheduling(&self, task: Id) -> bool {
+        self.scheduled.contains(&task)
     }
 
     /// Records history of the past that an import brought from another
@@ -514,7 +533,13 @@ impl<'a> WriteCtx<'a> {
                     change.project.map(|p| p.as_bytes().to_vec()),
                     change.entity,
                     change.id.as_bytes().as_slice(),
-                    changes_json(fields, ctx.person_confirmed, ctx.approved.is_some()),
+                    changes_json(
+                        fields,
+                        ctx.person_confirmed,
+                        ctx.approved.is_some(),
+                        change.entity == crate::ops::fields::TASK
+                            && self.scheduled.contains(&change.id),
+                    ),
                     json!({ "set": inverse }).to_string(),
                 ])?;
                 seq = Some(self.tx.last_insert_rowid());
@@ -615,8 +640,14 @@ impl Finished {
 
 /// The `changes` column of one history row: the fields; for a call the
 /// person allowed when an agent asked, `confirmed`; for an agent's proposal
-/// the person approved later, `approved`.
-fn changes_json(fields: Map<String, Value>, confirmed: bool, approved: bool) -> String {
+/// the person approved later, `approved`; for a task automatic scheduling
+/// moved, `scheduled`.
+fn changes_json(
+    fields: Map<String, Value>,
+    confirmed: bool,
+    approved: bool,
+    scheduled: bool,
+) -> String {
     let mut out = Map::new();
     out.insert("fields".to_owned(), Value::Object(fields));
     if confirmed {
@@ -624,6 +655,9 @@ fn changes_json(fields: Map<String, Value>, confirmed: bool, approved: bool) -> 
     }
     if approved {
         out.insert("approved".to_owned(), Value::Bool(true));
+    }
+    if scheduled {
+        out.insert(SCHEDULED.to_owned(), Value::Bool(true));
     }
     Value::Object(out).to_string()
 }

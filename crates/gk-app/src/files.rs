@@ -971,7 +971,7 @@ pub(crate) async fn save_export(
 
 /// Writes a page's export to `target` by the rule of engine exports: an
 /// encrypted one gets `.encrypted` added to its name.
-fn write_export(
+pub(crate) fn write_export(
     layout: &gk_store::WorkspaceLayout,
     target: &Path,
     bytes: &[u8],
@@ -1045,6 +1045,8 @@ pub(crate) enum Mode {
     MirrorFolder,
     /// Choose a CSV file to import tasks from.
     Csv,
+    /// Choose an iCalendar file of holidays.
+    Holidays,
     /// Choose another tool's export to import: a file, or a folder of
     /// Markdown notes when `folder`.
     Tool { folder: bool },
@@ -1139,6 +1141,7 @@ impl Mode {
                 "chooser-backup-folder",
             ),
             Mode::Csv => spec(Choose::File, "chooser-csv-title", "chooser-import"),
+            Mode::Holidays => spec(Choose::File, "chooser-holidays-title", "chooser-import"),
             Mode::Tool { folder: false } => {
                 spec(Choose::File, "chooser-tool-title", "chooser-import")
             }

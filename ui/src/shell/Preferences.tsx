@@ -30,6 +30,7 @@ import { LanguagePage } from "./preferences/LanguagePage";
 import { SecurityPage } from "./preferences/SecurityPage";
 import { ShortcutsPage } from "./preferences/ShortcutsPage";
 import { WorkKindsGroup } from "./preferences/WorkKinds";
+import { WorkCalendarSettings } from "../screens/project/WorkCalendar";
 import styles from "./Preferences.module.css";
 import { TimeZonePicker } from "./TimeZonePicker";
 
@@ -439,6 +440,7 @@ function TimePage() {
           />
         </Row>
       </Group>
+      <WorkCalendarSettings />
       <WorkKindsGroup />
       <EstimateHintGroup />
       <Group title={t("preferences-timer")}>

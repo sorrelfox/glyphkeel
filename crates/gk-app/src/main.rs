@@ -37,6 +37,7 @@ mod notifications;
 mod open_links;
 mod page;
 mod platform;
+mod print;
 mod proposal_notices;
 mod quick_add;
 mod reminders;
@@ -146,6 +147,9 @@ fn main() -> ExitCode {
             transfer::import_csv,
             transfer::choose_tool_file,
             transfer::import_tool,
+            transfer::choose_holidays,
+            transfer::import_holidays,
+            print::save_pdf,
             transfer::choose_backup_folder,
             transfer::save_calendar_feed_in_folder,
             transfer::open_calendar_folder,

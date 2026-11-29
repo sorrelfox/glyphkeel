@@ -18,7 +18,7 @@ op-settings-get = Read the workspace settings.
 
 ## glyphkeel settings set
 
-op-settings-update = Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, first day of the week, the timer reminder.
+op-settings-update = Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder.
 op-settings-update--clear = Settings to set back to their default.
 op-settings-update--days-per-week = Working days in a week, 1 to 7.
 op-settings-update--file-max-mb = The largest file that can be attached, in megabytes, 1 to 1024.
@@ -30,6 +30,8 @@ op-settings-update--timer-reminder-hours = Hours a timer runs before it reminds 
     (never) to 24.
 op-settings-update--trash-days = Days in the trash before purging, 1 to 3650.
 op-settings-update--week-start = First day of the week.
+op-settings-update--work-days = The working days of the week, at least one (such as `sun` to
+    `thu`).
 
 ## glyphkeel search <text>
 
@@ -93,8 +95,13 @@ op-project-update--parent = Move it under this project (at most 3 levels, never 
     sub-project). To make it a top-level project, list `parent` in
     `clear`.
 op-project-update--project = The project: its key (current or old) or ID.
+op-project-update--schedule-automatically = Schedule automatically (`true`) or not (`false`, the default): when
+    a task's start, due date or estimate changes, the tasks that depend
+    on it move later on working days, in the same change.
 op-project-update--statuses = Statuses to add, change, reorder or remove, in order.
 op-project-update--types = Task types to add, change, reorder or remove, in order.
+op-project-update--work-days = Working days of the week of its own, at least one; to follow the
+    workspace's again, list `work_days` in `clear`.
 
 ## glyphkeel project move <project>
 
@@ -564,10 +571,13 @@ op-task-update--move-dependents = When the dates change, also move the tasks tha
     (through `blocks` links, and theirs in turn) later, as far as each
     must to begin after its blockers end. Their lengths stay, nothing
     moves earlier, and closed tasks stay where they are. One change in
-    history with this one.
+    history with this one. In a project that schedules automatically
+    this always happens, on working days.
 op-task-update--override-claim = Change the task although another agent claimed it (full profile
     only).
 op-task-update--parent = A new parent task (same project, at most 5 levels, no loops).
+op-task-update--pinned = Schedule it by hand (`true`): automatic scheduling never moves it.
+    `false` lets it move again.
 op-task-update--priority = A new priority.
 op-task-update--progress = Progress set by hand, 0 to 100.
 op-task-update--remove-labels = Labels to take off.
@@ -1237,8 +1247,8 @@ op-view-list--project = The views of this project (key or ID); left out: the vie
 op-view-create = Save a query as a named view of a project or of the whole workspace, with its columns, order, grouping and totals.
 op-view-create--columns = The columns shown, in order.
 op-view-create--description = What it is for.
-op-view-create--folder = For a board across projects: only the projects of this folder (ID
-    or name).
+op-view-create--folder = For a board across projects, or a Gantt chart of the workspace:
+    only the projects of this folder (ID or name).
 op-view-create--group-by = The field rows are grouped by; for a board across projects, what
     its swimlanes group by (`project`, `priority`, `label`, `sprint`,
     `type`, `parent` or `none`).
@@ -1246,6 +1256,8 @@ op-view-create--is-default = Make it the screen's default view.
 op-view-create--kind = The screen; default: the list.
 op-view-create--name = Its name, unique among the views of its project and screen.
 op-view-create--project = The project (key or ID); left out: the whole workspace.
+op-view-create--projects = For a Gantt chart of the workspace: the projects it shows (keys or
+    IDs).
 op-view-create--query = The query text; it must be valid.
 op-view-create--sort = The order when the query has no `sort:`.
 op-view-create--totals = The columns totalled.
@@ -1256,11 +1268,13 @@ op-view-update = Rename a saved view, change its query, columns, order, grouping
 op-view-update--clear = Fields to clear.
 op-view-update--columns = New columns.
 op-view-update--description = A new description.
-op-view-update--folder = For a board across projects: another folder (ID or name).
+op-view-update--folder = For a board across projects, or a Gantt chart of the workspace:
+    another folder (ID or name).
 op-view-update--group-by = A new grouping.
 op-view-update--is-default = Make it, or stop it being, the screen's default view.
 op-view-update--name = A new name.
 op-view-update--project = With a name: the view's project (key or ID).
+op-view-update--projects = For a Gantt chart of the workspace: other projects (keys or IDs).
 op-view-update--query = A new query.
 op-view-update--sort = A new order.
 op-view-update--totals = New totals.
@@ -1353,16 +1367,22 @@ op-dashboard-remove-widget--widget = The widget: its ID, or its place in the gri
 
 ## glyphkeel schedule
 
-op-schedule-get = The schedule of a project or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline.
+op-schedule-get = The schedule of a project, several projects, a folder or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline.
 op-schedule-get--baseline = Compare with this baseline of the project (its ID or name): each
     task gets its baseline dates and slip, and the tasks the baseline
     had that are gone are listed.
 op-schedule-get--critical = Only the tasks on the critical path (and the parents they roll up
     to). Every task carries its slack either way.
+op-schedule-get--folder = The top-level projects of this folder (ID or name), on one
+    timeline.
 op-schedule-get--from = Leave out tasks that end before this day: `YYYY-MM-DD` or a natural
     date such as `today` or `-2w`.
-op-schedule-get--include-subprojects = With `project`: its sub-projects' tasks too. Off unless asked.
-op-schedule-get--project = The project (key or ID). Give this, `query`, or both.
+op-schedule-get--include-subprojects = With `project`, `projects` or `folder`: their sub-projects' tasks
+    too. Off unless asked.
+op-schedule-get--project = The project (key or ID). Give this, `projects`, `folder`, `query`,
+    or a query with any of the others.
+op-schedule-get--projects = Several projects (keys or IDs) on one timeline, with `project` too
+    when given; rows go project by project.
 op-schedule-get--query = Only the tasks matching this query (`is:open label:release`); with
     `project`, inside that project. Its `sort:` orders the top-level
     rows; by default they go by start date, then due date.
@@ -1396,6 +1416,48 @@ op-baseline-rename--project = The project (key or ID).
 op-baseline-delete = Delete a baseline of a project; the tasks stay as they are. Revert brings it back.
 op-baseline-delete--baseline = The baseline: its ID or its name.
 op-baseline-delete--project = The project (key or ID).
+
+## glyphkeel workdays
+
+op-workdays-get = The working days of the week and the holidays of the workspace, or of a project (its own working days, or the workspace's, and its holidays with the workspace's), and whether the project schedules automatically.
+op-workdays-get--from = Only holidays from this day on (`YYYY-MM-DD`).
+op-workdays-get--project = The project (key or ID); left out: the workspace's calendar.
+op-workdays-get--to = Only holidays up to this day (`YYYY-MM-DD`).
+
+## glyphkeel holiday add
+
+op-holiday-add = Add a holiday, a day off, to the workspace's calendar or to a project's.
+op-holiday-add--day = The day: `YYYY-MM-DD` or a natural date.
+op-holiday-add--name = Its name, up to 200 characters.
+op-holiday-add--project = The project (key or ID) whose calendar gets it; left out: the
+    workspace's.
+
+## glyphkeel holiday delete
+
+op-holiday-delete = Remove a holiday from the workspace's calendar or from a project's. Revert brings it back.
+op-holiday-delete--holiday = The holiday: its day (`YYYY-MM-DD`) or its ID.
+op-holiday-delete--project = The project (key or ID) of a project's own holiday; left out: the
+    workspace's.
+
+## glyphkeel holiday import
+
+op-holiday-import = Add the days of the events in a local iCalendar (.ics) file as holidays of the workspace or of a project, without the network; days that are holidays already are left alone.
+op-holiday-import--dry-run = Only check the file: say what would be added.
+op-holiday-import--path = The iCalendar (`.ics`) file on this computer: every event's days
+    become holidays, named by its summary. Nothing is fetched from the
+    network. For agents, a plain name is a file in the workspace's
+    `exports` folder; other paths must be inside a folder agents may
+    use.
+op-holiday-import--project = The project (key or ID) whose calendar gets them; left out: the
+    workspace's.
+
+## glyphkeel reschedule <project>
+
+op-schedule-reschedule = Move a project's tasks so that each begins after its blockers end, plus the link's lag, on working days, keeping their lengths in working days; a task scheduled by hand that would have to move refuses the whole change. With dry_run, only say what would move.
+op-schedule-reschedule--dry-run = Only say what would move.
+op-schedule-reschedule--earlier = Also move tasks earlier, to the first working day their blockers
+    allow. Without it, tasks only move later.
+op-schedule-reschedule--project = The project (key or ID); its sub-projects' tasks are not included.
 
 ## glyphkeel git show <project>
 

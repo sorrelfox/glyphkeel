@@ -31,6 +31,7 @@ import enReports from "./en/reports.ftl?raw";
 import enRules from "./en/rules.ftl?raw";
 import enRoadmap from "./en/roadmap.ftl?raw";
 import enSafety from "./en/safety.ftl?raw";
+import enScheduling from "./en/scheduling.ftl?raw";
 import enSearch from "./en/search.ftl?raw";
 import enSecurity from "./en/security.ftl?raw";
 import enSprints from "./en/sprints.ftl?raw";
@@ -63,6 +64,7 @@ import ruReports from "./ru/reports.ftl?raw";
 import ruRules from "./ru/rules.ftl?raw";
 import ruRoadmap from "./ru/roadmap.ftl?raw";
 import ruSafety from "./ru/safety.ftl?raw";
+import ruScheduling from "./ru/scheduling.ftl?raw";
 import ruSearch from "./ru/search.ftl?raw";
 import ruSecurity from "./ru/security.ftl?raw";
 import ruSprints from "./ru/sprints.ftl?raw";
@@ -82,8 +84,8 @@ import ruDesktop from "../../../crates/gk-app/i18n/ru/app.ftl?raw";
 
 /** The languages the app has text for, with their message files. */
 export const MESSAGES: Readonly<Record<string, readonly string[]>> = {
-  en: [enAgents, enApp, enApprovals, enAutomation, enCalendar, enCsv, enDashboards, enDesktop, enDev, enDigest, enEditor, enEngine, enFields, enFolders, enFirstRun, enGantt, enGit, enImporters, enList, enMyWork, enPalette, enPrefs, enQuery, enReader, enRepeat, enReports, enRoadmap, enRules, enSafety, enSearch, enSecurity, enSprints, enSwimlanes, enToday, enWiki],
-  ru: [ruAgents, ruApp, ruApprovals, ruAutomation, ruCalendar, ruCsv, ruDashboards, ruDesktop, ruDev, ruDigest, ruEditor, ruEngine, ruFields, ruFolders, ruFirstRun, ruGantt, ruGit, ruImporters, ruList, ruMyWork, ruPalette, ruPrefs, ruQuery, ruReader, ruRepeat, ruReports, ruRoadmap, ruRules, ruSafety, ruSearch, ruSecurity, ruSprints, ruSwimlanes, ruToday, ruWiki],
+  en: [enAgents, enApp, enApprovals, enAutomation, enCalendar, enCsv, enDashboards, enDesktop, enDev, enDigest, enEditor, enEngine, enFields, enFolders, enFirstRun, enGantt, enGit, enImporters, enList, enMyWork, enPalette, enPrefs, enQuery, enReader, enRepeat, enReports, enRoadmap, enRules, enSafety, enScheduling, enSearch, enSecurity, enSprints, enSwimlanes, enToday, enWiki],
+  ru: [ruAgents, ruApp, ruApprovals, ruAutomation, ruCalendar, ruCsv, ruDashboards, ruDesktop, ruDev, ruDigest, ruEditor, ruEngine, ruFields, ruFolders, ruFirstRun, ruGantt, ruGit, ruImporters, ruList, ruMyWork, ruPalette, ruPrefs, ruQuery, ruReader, ruRepeat, ruReports, ruRoadmap, ruRules, ruSafety, ruScheduling, ruSearch, ruSecurity, ruSprints, ruSwimlanes, ruToday, ruWiki],
 };
 
 /** The language the app falls back to. */

@@ -129,6 +129,11 @@
       "export_wiki_page",
       "import_wiki_pages",
       "get_schedule",
+      "get_work_calendar",
+      "add_holiday",
+      "delete_holiday",
+      "import_holidays",
+      "reschedule_project",
       "list_baselines",
       "create_baseline",
       "update_baseline",
@@ -192,6 +197,7 @@
       "get_wiki_page",
       "get_wiki_history",
       "get_schedule",
+      "get_work_calendar",
       "list_baselines",
       "read_attachment"
     ],
@@ -323,6 +329,11 @@
       "export_wiki_page",
       "import_wiki_pages",
       "get_schedule",
+      "get_work_calendar",
+      "add_holiday",
+      "delete_holiday",
+      "import_holidays",
+      "reschedule_project",
       "list_baselines",
       "create_baseline",
       "update_baseline",
@@ -837,6 +848,50 @@
                     "type": "string"
                   }
                 ]
+              },
+              "work_days": {
+                "description": "The working days of the week, from Monday, for the critical path\nand automatic scheduling; left out: the first `days_per_week` days\nfrom Monday.",
+                "items": {
+                  "description": "A day of the week.",
+                  "oneOf": [
+                    {
+                      "const": "mon",
+                      "description": "Monday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "tue",
+                      "description": "Tuesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "wed",
+                      "description": "Wednesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "thu",
+                      "description": "Thursday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "fri",
+                      "description": "Friday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sat",
+                      "description": "Saturday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sun",
+                      "description": "Sunday.",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
               }
             },
             "required": [
@@ -1529,6 +1584,10 @@
                 "imported_from": {
                   "description": "Where the change was imported from, with its original time: `archive`,\n`csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the\nchanges made here, the import itself included.",
                   "type": "string"
+                },
+                "moved_by_scheduling": {
+                  "description": "Whether automatic scheduling made this change: it moved the task's\ndates because a task it depends on moved.",
+                  "type": "boolean"
                 },
                 "op": {
                   "description": "The operation (`settings.update`).",
@@ -3756,6 +3815,10 @@
             "description": "The names from the top-level project down to this one, joined by\n\" / \".",
             "type": "string"
           },
+          "schedule_automatically": {
+            "description": "Whether it schedules automatically: when a task's dates change, the\ntasks that depend on it move later on working days, in the same\nchange.",
+            "type": "boolean"
+          },
           "state": {
             "description": "Active or archived.",
             "oneOf": [
@@ -4088,6 +4151,50 @@
           "updated_at": {
             "description": "When it last changed (RFC 3339, UTC).",
             "type": "string"
+          },
+          "work_days": {
+            "description": "Its own working days of the week, from Monday; left out: the\nworkspace's.",
+            "items": {
+              "description": "A day of the week.",
+              "oneOf": [
+                {
+                  "const": "mon",
+                  "description": "Monday.",
+                  "type": "string"
+                },
+                {
+                  "const": "tue",
+                  "description": "Tuesday.",
+                  "type": "string"
+                },
+                {
+                  "const": "wed",
+                  "description": "Wednesday.",
+                  "type": "string"
+                },
+                {
+                  "const": "thu",
+                  "description": "Thursday.",
+                  "type": "string"
+                },
+                {
+                  "const": "fri",
+                  "description": "Friday.",
+                  "type": "string"
+                },
+                {
+                  "const": "sat",
+                  "description": "Saturday.",
+                  "type": "string"
+                },
+                {
+                  "const": "sun",
+                  "description": "Sunday.",
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -5738,6 +5845,10 @@
                 "description": "The names from the top-level project down to this one, joined by\n\" / \".",
                 "type": "string"
               },
+              "schedule_automatically": {
+                "description": "Whether it schedules automatically: when a task's dates change, the\ntasks that depend on it move later on working days, in the same\nchange.",
+                "type": "boolean"
+              },
               "state": {
                 "description": "Active or archived.",
                 "oneOf": [
@@ -6070,6 +6181,50 @@
               "updated_at": {
                 "description": "When it last changed (RFC 3339, UTC).",
                 "type": "string"
+              },
+              "work_days": {
+                "description": "Its own working days of the week, from Monday; left out: the\nworkspace's.",
+                "items": {
+                  "description": "A day of the week.",
+                  "oneOf": [
+                    {
+                      "const": "mon",
+                      "description": "Monday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "tue",
+                      "description": "Tuesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "wed",
+                      "description": "Wednesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "thu",
+                      "description": "Thursday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "fri",
+                      "description": "Friday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sat",
+                      "description": "Saturday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sun",
+                      "description": "Sunday.",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
               }
             },
             "required": [
@@ -6135,7 +6290,7 @@
         "label.update",
         "label.delete"
       ],
-      "description": "Changes a project in one step: `name`, `description`, `hue`, `icon`, `modules`, a new `key` (old keys keep working), a new `parent` or place (`before`/`after`/`at`), `archived`, and lists of `statuses`, `types` and `labels` to add (no `status`/`type`/`label` given), change or `remove`. Removing a status needs `move_tasks_to` when it has tasks; removals can't be undone and need the full profile. To clear a field, list it in `clear`. Example: update_project {\"project\": \"TM\", \"statuses\": [{\"name\": \"Blocked\", \"category\": \"in_progress\", \"after\": \"In progress\"}]}",
+      "description": "Changes a project in one step: `name`, `description`, `hue`, `icon`, `modules`, a new `key` (old keys keep working), a new `parent` or place (`before`/`after`/`at`), `archived`, `schedule_automatically` (dependents move on working days when a task's dates change), its own `work_days` (clear them to follow the workspace's), and lists of `statuses`, `types` and `labels` to add (no `status`/`type`/`label` given), change or `remove`. Removing a status needs `move_tasks_to` when it has tasks; removals can't be undone and need the full profile. To clear a field, list it in `clear`. Example: update_project {\"project\": \"TM\", \"statuses\": [{\"name\": \"Blocked\", \"category\": \"in_progress\", \"after\": \"In progress\"}]}",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Changes to a project; fields left out keep their value. Everything is\none change with one history group. Removing a status, type or label\ncan't be undone, so it needs the `permanent` class (the person confirms\nit; an agent needs the full profile).",
@@ -6185,6 +6340,11 @@
                 {
                   "const": "parent",
                   "description": "The parent: the project becomes a top-level project.",
+                  "type": "string"
+                },
+                {
+                  "const": "work_days",
+                  "description": "Its own working days: it follows the workspace's again.",
                   "type": "string"
                 }
               ]
@@ -6407,6 +6567,10 @@
           "project": {
             "description": "The project: its key (current or old) or ID.",
             "type": "string"
+          },
+          "schedule_automatically": {
+            "description": "Schedule automatically (`true`) or not (`false`, the default): when\na task's start, due date or estimate changes, the tasks that depend\non it move later on working days, in the same change.",
+            "type": "boolean"
           },
           "statuses": {
             "description": "Statuses to add, change, reorder or remove, in order.",
@@ -6710,6 +6874,50 @@
                 }
               },
               "type": "object"
+            },
+            "type": "array"
+          },
+          "work_days": {
+            "description": "Working days of the week of its own, at least one; to follow the\nworkspace's again, list `work_days` in `clear`.",
+            "items": {
+              "description": "A day of the week.",
+              "oneOf": [
+                {
+                  "const": "mon",
+                  "description": "Monday.",
+                  "type": "string"
+                },
+                {
+                  "const": "tue",
+                  "description": "Tuesday.",
+                  "type": "string"
+                },
+                {
+                  "const": "wed",
+                  "description": "Wednesday.",
+                  "type": "string"
+                },
+                {
+                  "const": "thu",
+                  "description": "Thursday.",
+                  "type": "string"
+                },
+                {
+                  "const": "fri",
+                  "description": "Friday.",
+                  "type": "string"
+                },
+                {
+                  "const": "sat",
+                  "description": "Saturday.",
+                  "type": "string"
+                },
+                {
+                  "const": "sun",
+                  "description": "Sunday.",
+                  "type": "string"
+                }
+              ]
             },
             "type": "array"
           }
@@ -7058,6 +7266,10 @@
                 "description": "The names from the top-level project down to this one, joined by\n\" / \".",
                 "type": "string"
               },
+              "schedule_automatically": {
+                "description": "Whether it schedules automatically: when a task's dates change, the\ntasks that depend on it move later on working days, in the same\nchange.",
+                "type": "boolean"
+              },
               "state": {
                 "description": "Active or archived.",
                 "oneOf": [
@@ -7390,6 +7602,50 @@
               "updated_at": {
                 "description": "When it last changed (RFC 3339, UTC).",
                 "type": "string"
+              },
+              "work_days": {
+                "description": "Its own working days of the week, from Monday; left out: the\nworkspace's.",
+                "items": {
+                  "description": "A day of the week.",
+                  "oneOf": [
+                    {
+                      "const": "mon",
+                      "description": "Monday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "tue",
+                      "description": "Tuesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "wed",
+                      "description": "Wednesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "thu",
+                      "description": "Thursday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "fri",
+                      "description": "Friday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sat",
+                      "description": "Saturday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sun",
+                      "description": "Sunday.",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
               }
             },
             "required": [
@@ -12158,6 +12414,10 @@
                 "description": "The names from the top-level project down to this one, joined by\n\" / \".",
                 "type": "string"
               },
+              "schedule_automatically": {
+                "description": "Whether it schedules automatically: when a task's dates change, the\ntasks that depend on it move later on working days, in the same\nchange.",
+                "type": "boolean"
+              },
               "state": {
                 "description": "Active or archived.",
                 "oneOf": [
@@ -12490,6 +12750,50 @@
               "updated_at": {
                 "description": "When it last changed (RFC 3339, UTC).",
                 "type": "string"
+              },
+              "work_days": {
+                "description": "Its own working days of the week, from Monday; left out: the\nworkspace's.",
+                "items": {
+                  "description": "A day of the week.",
+                  "oneOf": [
+                    {
+                      "const": "mon",
+                      "description": "Monday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "tue",
+                      "description": "Tuesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "wed",
+                      "description": "Wednesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "thu",
+                      "description": "Thursday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "fri",
+                      "description": "Friday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sat",
+                      "description": "Saturday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sun",
+                      "description": "Sunday.",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
               }
             },
             "required": [
@@ -13575,6 +13879,10 @@
               "parent": {
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
+              },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
               },
               "priority": {
                 "description": "Its priority.",
@@ -26426,6 +26734,10 @@
                   "description": "The parent task's key, for a subtask.",
                   "type": "string"
                 },
+                "pinned": {
+                  "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                  "type": "boolean"
+                },
                 "priority": {
                   "description": "Its priority.",
                   "oneOf": [
@@ -28740,6 +29052,10 @@
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
               },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
+              },
               "priority": {
                 "description": "Its priority.",
                 "oneOf": [
@@ -29766,7 +30082,7 @@
         "task.update",
         "task.resolve_conflict"
       ],
-      "description": "Changes the given fields of a task only: `title`, `type`, `priority`, `labels` (replace) or `add_labels`/`remove_labels`, `fix_version` (an open version, see list_versions), `sprint` (a planned or active sprint, or `active`), `parent`, `start_date`, `due_date`, `estimate`, `progress`, custom `fields` ({\"Story points\": 3}; null clears one), and the description. With new dates, `move_dependents: true` also moves the tasks that depend on this one (blocks links, and theirs in turn) later, as far as each must to begin after its blocker ends, in the same change; `moved` lists them. Prefer `description_edits` ([{old_text, new_text}], each old_text found exactly once) for changes to part of the description; a whole new `description` needs `base_revision` (the `description_revision` from get_task): if someone saved in between, edits to different lines are merged, and edits to the same lines are kept as a conflict copy for the person while the description stays as it was (`description_save` says which). `resolve_conflict` resolves a conflict copy. To clear a field, list it in `clear`. Status and position change with move_task; checklist ticks with update_checklist. Example: update_task {\"key\": \"TM-41\", \"description_edits\": [{\"old_text\": \"Draft\", \"new_text\": \"Final\"}]}",
+      "description": "Changes the given fields of a task only: `title`, `type`, `priority`, `labels` (replace) or `add_labels`/`remove_labels`, `fix_version` (an open version, see list_versions), `sprint` (a planned or active sprint, or `active`), `parent`, `start_date`, `due_date`, `estimate`, `progress`, custom `fields` ({\"Story points\": 3}; null clears one), and the description. With new dates, `move_dependents: true` also moves the tasks that depend on this one (blocks links, and theirs in turn) later, as far as each must to begin after its blocker ends, in the same change; `moved` lists them. In a project that schedules automatically this happens anyway, on working days; `pinned: true` keeps a task where it is (a change that would move it is refused). Prefer `description_edits` ([{old_text, new_text}], each old_text found exactly once) for changes to part of the description; a whole new `description` needs `base_revision` (the `description_revision` from get_task): if someone saved in between, edits to different lines are merged, and edits to the same lines are kept as a conflict copy for the person while the description stays as it was (`description_save` says which). `resolve_conflict` resolves a conflict copy. To clear a field, list it in `clear`. Status and position change with move_task; checklist ticks with update_checklist. Example: update_task {\"key\": \"TM-41\", \"description_edits\": [{\"old_text\": \"Draft\", \"new_text\": \"Final\"}]}",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Changes to a task; fields left out keep their value. Status and\nposition change with `task.move`.",
@@ -29897,7 +30213,7 @@
           },
           "move_dependents": {
             "default": false,
-            "description": "When the dates change, also move the tasks that depend on this one\n(through `blocks` links, and theirs in turn) later, as far as each\nmust to begin after its blockers end. Their lengths stay, nothing\nmoves earlier, and closed tasks stay where they are. One change in\nhistory with this one.",
+            "description": "When the dates change, also move the tasks that depend on this one\n(through `blocks` links, and theirs in turn) later, as far as each\nmust to begin after its blockers end. Their lengths stay, nothing\nmoves earlier, and closed tasks stay where they are. One change in\nhistory with this one. In a project that schedules automatically\nthis always happens, on working days.",
             "type": "boolean"
           },
           "override_claim": {
@@ -29908,6 +30224,10 @@
           "parent": {
             "description": "A new parent task (same project, at most 5 levels, no loops).",
             "type": "string"
+          },
+          "pinned": {
+            "description": "Schedule it by hand (`true`): automatic scheduling never moves it.\n`false` lets it move again.",
+            "type": "boolean"
           },
           "priority": {
             "description": "A new priority.",
@@ -31175,6 +31495,10 @@
               "parent": {
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
+              },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
               },
               "priority": {
                 "description": "Its priority.",
@@ -33577,6 +33901,10 @@
               "parent": {
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
+              },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
               },
               "priority": {
                 "description": "Its priority.",
@@ -36640,6 +36968,10 @@
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
               },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
+              },
               "priority": {
                 "description": "Its priority.",
                 "oneOf": [
@@ -39286,6 +39618,10 @@
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
               },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
+              },
               "priority": {
                 "description": "Its priority.",
                 "oneOf": [
@@ -41549,6 +41885,10 @@
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
               },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
+              },
               "priority": {
                 "description": "Its priority.",
                 "oneOf": [
@@ -43768,6 +44108,10 @@
               "parent": {
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
+              },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
               },
               "priority": {
                 "description": "Its priority.",
@@ -45990,6 +46334,10 @@
               "parent": {
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
+              },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
               },
               "priority": {
                 "description": "Its priority.",
@@ -48241,6 +48589,10 @@
               "parent": {
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
+              },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
               },
               "priority": {
                 "description": "Its priority.",
@@ -50659,6 +51011,10 @@
               "parent": {
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
+              },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
               },
               "priority": {
                 "description": "Its priority.",
@@ -53090,6 +53446,10 @@
               "parent": {
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
+              },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
               },
               "priority": {
                 "description": "Its priority.",
@@ -55703,6 +56063,10 @@
                   "description": "Where the change was imported from, with its original time: `archive`,\n`csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the\nchanges made here, the import itself included.",
                   "type": "string"
                 },
+                "moved_by_scheduling": {
+                  "description": "Whether automatic scheduling made this change: it moved the task's\ndates because a task it depends on moved.",
+                  "type": "boolean"
+                },
                 "op": {
                   "description": "The operation (`settings.update`).",
                   "type": "string"
@@ -57574,6 +57938,10 @@
               "parent": {
                 "description": "The parent task's key, for a subtask.",
                 "type": "string"
+              },
+              "pinned": {
+                "description": "Scheduled by hand: automatic scheduling never moves it, and refuses\na change that would have to.",
+                "type": "boolean"
               },
               "priority": {
                 "description": "Its priority.",
@@ -71339,7 +71707,7 @@
                   "type": "string"
                 },
                 "folder": {
-                  "description": "For a board across projects: the folder whose projects it shows, by\nname.",
+                  "description": "For a board across projects, or a Gantt chart of the workspace: the\nfolder whose projects it shows, by name.",
                   "type": "string"
                 },
                 "group_by": {
@@ -71391,6 +71759,13 @@
                 "project": {
                   "description": "The project's key; left out for a view of the whole workspace.",
                   "type": "string"
+                },
+                "projects": {
+                  "description": "For a Gantt chart of the workspace: the projects it shows, by key.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
                 },
                 "query": {
                   "description": "The query text.",
@@ -71474,7 +71849,7 @@
             "type": "string"
           },
           "folder": {
-            "description": "For a board across projects: only the projects of this folder (ID\nor name).",
+            "description": "For a board across projects, or a Gantt chart of the workspace:\nonly the projects of this folder (ID or name).",
             "type": "string"
           },
           "group_by": {
@@ -71523,6 +71898,13 @@
           "project": {
             "description": "The project (key or ID); left out: the whole workspace.",
             "type": "string"
+          },
+          "projects": {
+            "description": "For a Gantt chart of the workspace: the projects it shows (keys or\nIDs).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "query": {
             "description": "The query text; it must be valid.",
@@ -71580,7 +71962,7 @@
                 "type": "string"
               },
               "folder": {
-                "description": "For a board across projects: the folder whose projects it shows, by\nname.",
+                "description": "For a board across projects, or a Gantt chart of the workspace: the\nfolder whose projects it shows, by name.",
                 "type": "string"
               },
               "group_by": {
@@ -71632,6 +72014,13 @@
               "project": {
                 "description": "The project's key; left out for a view of the whole workspace.",
                 "type": "string"
+              },
+              "projects": {
+                "description": "For a Gantt chart of the workspace: the projects it shows, by key.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "query": {
                 "description": "The query text.",
@@ -71727,7 +72116,12 @@
                 },
                 {
                   "const": "folder",
-                  "description": "The folder of a board across projects.",
+                  "description": "The folder of a board across projects or a workspace Gantt chart.",
+                  "type": "string"
+                },
+                {
+                  "const": "projects",
+                  "description": "The projects of a workspace Gantt chart.",
                   "type": "string"
                 }
               ]
@@ -71746,7 +72140,7 @@
             "type": "string"
           },
           "folder": {
-            "description": "For a board across projects: another folder (ID or name).",
+            "description": "For a board across projects, or a Gantt chart of the workspace:\nanother folder (ID or name).",
             "type": "string"
           },
           "group_by": {
@@ -71764,6 +72158,13 @@
           "project": {
             "description": "With a name: the view's project (key or ID).",
             "type": "string"
+          },
+          "projects": {
+            "description": "For a Gantt chart of the workspace: other projects (keys or IDs).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "query": {
             "description": "A new query.",
@@ -71824,7 +72225,7 @@
                 "type": "string"
               },
               "folder": {
-                "description": "For a board across projects: the folder whose projects it shows, by\nname.",
+                "description": "For a board across projects, or a Gantt chart of the workspace: the\nfolder whose projects it shows, by name.",
                 "type": "string"
               },
               "group_by": {
@@ -71876,6 +72277,13 @@
               "project": {
                 "description": "The project's key; left out for a view of the whole workspace.",
                 "type": "string"
+              },
+              "projects": {
+                "description": "For a Gantt chart of the workspace: the projects it shows, by key.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "query": {
                 "description": "The query text.",
@@ -71987,7 +72395,7 @@
                 "type": "string"
               },
               "folder": {
-                "description": "For a board across projects: the folder whose projects it shows, by\nname.",
+                "description": "For a board across projects, or a Gantt chart of the workspace: the\nfolder whose projects it shows, by name.",
                 "type": "string"
               },
               "group_by": {
@@ -72039,6 +72447,13 @@
               "project": {
                 "description": "The project's key; left out for a view of the whole workspace.",
                 "type": "string"
+              },
+              "projects": {
+                "description": "For a Gantt chart of the workspace: the projects it shows, by key.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "query": {
                 "description": "The query text.",
@@ -72954,6 +73369,10 @@
                       "imported_from": {
                         "description": "Where the change was imported from, with its original time: `archive`,\n`csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the\nchanges made here, the import itself included.",
                         "type": "string"
+                      },
+                      "moved_by_scheduling": {
+                        "description": "Whether automatic scheduling made this change: it moved the task's\ndates because a task it depends on moved.",
+                        "type": "boolean"
                       },
                       "op": {
                         "description": "The operation (`settings.update`).",
@@ -76353,6 +76772,10 @@
                 "imported_from": {
                   "description": "Where the change was imported from, with its original time: `archive`,\n`csv`, `trello`, `todoist`, `github` or `markdown`. Left out for the\nchanges made here, the import itself included.",
                   "type": "string"
+                },
+                "moved_by_scheduling": {
+                  "description": "Whether automatic scheduling made this change: it moved the task's\ndates because a task it depends on moved.",
+                  "type": "boolean"
                 },
                 "op": {
                   "description": "The operation (`settings.update`).",
@@ -88708,7 +89131,7 @@
       "covers": [
         "schedule.get"
       ],
-      "description": "The Gantt chart's data for a `project` (add `include_subprojects: true` for its sub-projects) or a `query`, or both: dated tasks as a tree with `depth`, each parent's `summary` range (earliest start to latest due date of it and its subtasks), milestones, `unscheduled` tasks without dates, `dependencies` (blocks links, finish-to-start: a blocked task may begin the day after its blocker's due date), how many tasks depend on each, and `problems`: starts before its blocker ends, a loop of blocking tasks, a subtask outside its parent's dates, overdue, a start without a due date. `from` and `to` leave out tasks entirely before or after those days. Each task's `timing` gives its place on the critical path in working days: earliest and latest start and finish, `slack_days` and `critical`; `critical_path` names the critical tasks and the end it counts back from (`target`: a day, a milestone's key or a version name; default the latest finish). `critical: true` keeps only the critical tasks. `baseline` (a name from list_baselines) adds each task's baseline dates and `slip_days`, marks tasks added since and lists the removed ones. Dates are changed with update_task (`move_dependents: true` also moves the tasks that depend on it later, as far as they must) or bulk_update_tasks; links with link_tasks. Example: get_schedule {\"project\": \"TM\", \"query\": \"is:open\", \"from\": \"today\"}",
+      "description": "The Gantt chart's data for a `project` (add `include_subprojects: true` for its sub-projects), several `projects` or a `folder` on one timeline, or a `query`, or a query with any of those: dated tasks as a tree with `depth`, each parent's `summary` range (earliest start to latest due date of it and its subtasks), milestones, `unscheduled` tasks without dates, `dependencies` (blocks links, finish-to-start: a blocked task may begin the day after its blocker's due date), how many tasks depend on each, and `problems`: starts before its blocker ends, a loop of blocking tasks, a subtask outside its parent's dates, overdue, a start without a due date. `from` and `to` leave out tasks entirely before or after those days. Each task's `timing` gives its place on the critical path in working days: earliest and latest start and finish, `slack_days` and `critical`; `critical_path` names the critical tasks and the end it counts back from (`target`: a day, a milestone's key or a version name; default the latest finish). `critical: true` keeps only the critical tasks. `baseline` (a name from list_baselines) adds each task's baseline dates and `slip_days`, marks tasks added since and lists the removed ones. `projects` gives each project's colour, and `calendar` the working days and holidays the working days count on. Dates are changed with update_task (`move_dependents: true` also moves the tasks that depend on it later, as far as they must) or bulk_update_tasks; links with link_tasks. Example: get_schedule {\"project\": \"TM\", \"query\": \"is:open\", \"from\": \"today\"}",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Which tasks to schedule.",
@@ -88722,18 +89145,29 @@
             "description": "Only the tasks on the critical path (and the parents they roll up\nto). Every task carries its slack either way.",
             "type": "boolean"
           },
+          "folder": {
+            "description": "The top-level projects of this folder (ID or name), on one\ntimeline.",
+            "type": "string"
+          },
           "from": {
             "description": "Leave out tasks that end before this day: `YYYY-MM-DD` or a natural\ndate such as `today` or `-2w`.",
             "type": "string"
           },
           "include_subprojects": {
             "default": false,
-            "description": "With `project`: its sub-projects' tasks too. Off unless asked.",
+            "description": "With `project`, `projects` or `folder`: their sub-projects' tasks\ntoo. Off unless asked.",
             "type": "boolean"
           },
           "project": {
-            "description": "The project (key or ID). Give this, `query`, or both.",
+            "description": "The project (key or ID). Give this, `projects`, `folder`, `query`,\nor a query with any of the others.",
             "type": "string"
+          },
+          "projects": {
+            "description": "Several projects (keys or IDs) on one timeline, with `project` too\nwhen given; rows go project by project.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "query": {
             "description": "Only the tasks matching this query (`is:open label:release`); with\n`project`, inside that project. Its `sort:` orders the top-level\nrows; by default they go by start date, then due date.",
@@ -88823,6 +89257,92 @@
             ],
             "type": "object"
           },
+          "calendar": {
+            "additionalProperties": false,
+            "description": "The calendar of working days: the project's, or for several\nprojects the workspace's.",
+            "properties": {
+              "holidays": {
+                "description": "The holidays, by day: the workspace's, and with one project its\nown too. At most 2,000.",
+                "items": {
+                  "additionalProperties": false,
+                  "description": "A day off.",
+                  "properties": {
+                    "day": {
+                      "description": "The day (`YYYY-MM-DD`).",
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "The holiday's ID.",
+                      "type": "string"
+                    },
+                    "name": {
+                      "description": "Its name; may be empty.",
+                      "type": "string"
+                    },
+                    "project": {
+                      "description": "The project's key, for a project's own holiday; left out for the\nworkspace's.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "day",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "work_days": {
+                "description": "The working days of the week, from Monday.",
+                "items": {
+                  "description": "A day of the week.",
+                  "oneOf": [
+                    {
+                      "const": "mon",
+                      "description": "Monday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "tue",
+                      "description": "Tuesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "wed",
+                      "description": "Wednesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "thu",
+                      "description": "Thursday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "fri",
+                      "description": "Friday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sat",
+                      "description": "Saturday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sun",
+                      "description": "Sunday.",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "work_days"
+            ],
+            "type": "object"
+          },
           "critical_path": {
             "additionalProperties": false,
             "description": "The critical path of the tasks shown; left out when none has dates\nor an estimate.",
@@ -88877,7 +89397,7 @@
                 "type": "array"
               },
               "working_days_per_week": {
-                "description": "Working days per week, from the workspace settings.",
+                "description": "Working days per week, from the calendar.",
                 "minimum": 0,
                 "type": "integer"
               }
@@ -88999,6 +89519,84 @@
                 "task",
                 "message",
                 "message_id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "projects": {
+            "description": "The projects of the tasks shown, in the order their rows come.",
+            "items": {
+              "additionalProperties": false,
+              "description": "A project with tasks in the schedule, for the rows' groups and the\nbars' colours.",
+              "properties": {
+                "hue": {
+                  "description": "Its colour.",
+                  "oneOf": [
+                    {
+                      "const": "red",
+                      "description": "Red.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "orange",
+                      "description": "Orange.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "yellow",
+                      "description": "Yellow.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "green",
+                      "description": "Green.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "teal",
+                      "description": "Teal.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "blue",
+                      "description": "Blue.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "purple",
+                      "description": "Purple.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "pink",
+                      "description": "Pink.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "grey",
+                      "description": "Grey.",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "key": {
+                  "description": "Its key.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Its name.",
+                  "type": "string"
+                },
+                "schedule_automatically": {
+                  "description": "Whether it schedules automatically.",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "hue"
               ],
               "type": "object"
             },
@@ -89193,6 +89791,10 @@
                 "parent": {
                   "description": "The parent task's key, for a subtask.",
                   "type": "string"
+                },
+                "pinned": {
+                  "description": "Scheduled by hand: automatic scheduling never moves it.",
+                  "type": "boolean"
                 },
                 "progress_percent": {
                   "description": "Its progress in percent.",
@@ -89650,12 +90252,516 @@
           "unscheduled",
           "unscheduled_total",
           "dependencies",
-          "problems"
+          "problems",
+          "calendar"
         ],
         "title": "Schedule",
         "type": "object"
       },
       "title": "Get the schedule",
+      "toolset": "schedule"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get the working-day calendar"
+      },
+      "covers": [
+        "workdays.get"
+      ],
+      "description": "The working days of the week and the holidays of the workspace, or of a `project` (its own working days or the workspace's, its holidays with the workspace's), and whether the project schedules automatically. The critical path and automatic scheduling count these working days. `from` and `to` narrow the holidays listed. Example: get_work_calendar {\"project\": \"TM\"}",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Whose calendar to read.",
+        "properties": {
+          "from": {
+            "description": "Only holidays from this day on (`YYYY-MM-DD`).",
+            "type": "string"
+          },
+          "project": {
+            "description": "The project (key or ID); left out: the workspace's calendar.",
+            "type": "string"
+          },
+          "to": {
+            "description": "Only holidays up to this day (`YYYY-MM-DD`).",
+            "type": "string"
+          }
+        },
+        "title": "WorkCalendarInput",
+        "type": "object"
+      },
+      "name": "get_work_calendar",
+      "outputSchema": {
+        "additionalProperties": false,
+        "description": "A calendar of working days.",
+        "properties": {
+          "holidays": {
+            "description": "The holidays, by day: the workspace's, and for a project its own\ntoo.",
+            "items": {
+              "additionalProperties": false,
+              "description": "A day off.",
+              "properties": {
+                "day": {
+                  "description": "The day (`YYYY-MM-DD`).",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "The holiday's ID.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Its name; may be empty.",
+                  "type": "string"
+                },
+                "project": {
+                  "description": "The project's key, for a project's own holiday; left out for the\nworkspace's.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "day",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "own_work_days": {
+            "description": "Whether the project has working days of its own, rather than the\nworkspace's.",
+            "type": "boolean"
+          },
+          "project": {
+            "description": "The project's key; left out for the workspace's calendar.",
+            "type": "string"
+          },
+          "schedule_automatically": {
+            "description": "Whether the project schedules automatically.",
+            "type": "boolean"
+          },
+          "work_days": {
+            "description": "The working days of the week, from Monday.",
+            "items": {
+              "description": "A day of the week.",
+              "oneOf": [
+                {
+                  "const": "mon",
+                  "description": "Monday.",
+                  "type": "string"
+                },
+                {
+                  "const": "tue",
+                  "description": "Tuesday.",
+                  "type": "string"
+                },
+                {
+                  "const": "wed",
+                  "description": "Wednesday.",
+                  "type": "string"
+                },
+                {
+                  "const": "thu",
+                  "description": "Thursday.",
+                  "type": "string"
+                },
+                {
+                  "const": "fri",
+                  "description": "Friday.",
+                  "type": "string"
+                },
+                {
+                  "const": "sat",
+                  "description": "Saturday.",
+                  "type": "string"
+                },
+                {
+                  "const": "sun",
+                  "description": "Sunday.",
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "work_days",
+          "holidays"
+        ],
+        "title": "WorkCalendar",
+        "type": "object"
+      },
+      "title": "Get the working-day calendar",
+      "toolset": "schedule"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Add a holiday"
+      },
+      "covers": [
+        "holiday.add"
+      ],
+      "description": "Adds a `day` off with a `name` to the workspace's calendar, or with `project` to that project's. Only add holidays the person asked for. Example: add_holiday {\"day\": \"2026-12-24\", \"name\": \"Christmas Eve\"}",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "A day off to add.",
+        "properties": {
+          "day": {
+            "description": "The day: `YYYY-MM-DD` or a natural date.",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "description": "Its name, up to 200 characters.",
+            "type": "string"
+          },
+          "project": {
+            "description": "The project (key or ID) whose calendar gets it; left out: the\nworkspace's.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day"
+        ],
+        "title": "HolidayAddInput",
+        "type": "object"
+      },
+      "name": "add_holiday",
+      "outputSchema": {
+        "additionalProperties": false,
+        "description": "Holidays added or removed.",
+        "properties": {
+          "group": {
+            "description": "The history group; left out when nothing changed.",
+            "type": "string"
+          },
+          "holidays": {
+            "description": "The holidays added or removed.",
+            "items": {
+              "additionalProperties": false,
+              "description": "A day off.",
+              "properties": {
+                "day": {
+                  "description": "The day (`YYYY-MM-DD`).",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "The holiday's ID.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Its name; may be empty.",
+                  "type": "string"
+                },
+                "project": {
+                  "description": "The project's key, for a project's own holiday; left out for the\nworkspace's.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "day",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Days the file had that are holidays already, and were left alone.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "holidays"
+        ],
+        "title": "HolidayChange",
+        "type": "object"
+      },
+      "title": "Add a holiday",
+      "toolset": "schedule"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Remove a holiday"
+      },
+      "covers": [
+        "holiday.delete"
+      ],
+      "description": "Removes a `holiday` (its day or ID) from the workspace's calendar, or with `project` from that project's. revert_changes brings it back. Example: delete_holiday {\"holiday\": \"2026-12-24\"}",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "A day off to remove.",
+        "properties": {
+          "holiday": {
+            "description": "The holiday: its day (`YYYY-MM-DD`) or its ID.",
+            "type": "string"
+          },
+          "project": {
+            "description": "The project (key or ID) of a project's own holiday; left out: the\nworkspace's.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holiday"
+        ],
+        "title": "HolidayDeleteInput",
+        "type": "object"
+      },
+      "name": "delete_holiday",
+      "outputSchema": {
+        "additionalProperties": false,
+        "description": "Holidays added or removed.",
+        "properties": {
+          "group": {
+            "description": "The history group; left out when nothing changed.",
+            "type": "string"
+          },
+          "holidays": {
+            "description": "The holidays added or removed.",
+            "items": {
+              "additionalProperties": false,
+              "description": "A day off.",
+              "properties": {
+                "day": {
+                  "description": "The day (`YYYY-MM-DD`).",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "The holiday's ID.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Its name; may be empty.",
+                  "type": "string"
+                },
+                "project": {
+                  "description": "The project's key, for a project's own holiday; left out for the\nworkspace's.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "day",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Days the file had that are holidays already, and were left alone.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "holidays"
+        ],
+        "title": "HolidayChange",
+        "type": "object"
+      },
+      "title": "Remove a holiday",
+      "toolset": "schedule"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Import holidays"
+      },
+      "covers": [
+        "holiday.import"
+      ],
+      "description": "Adds the days of the events in a local iCalendar (.ics) file at `path` as holidays of the workspace, or with `project` of that project; nothing is fetched from the network. A plain name is a file in the workspace's `exports` folder. Days that are holidays already are `skipped`. `dry_run: true` only lists what would be added. Example: import_holidays {\"path\": \"holidays.ics\", \"dry_run\": true}",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "A holiday list to import.",
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "description": "Only check the file: say what would be added.",
+            "type": "boolean"
+          },
+          "path": {
+            "description": "The iCalendar (`.ics`) file on this computer: every event's days\nbecome holidays, named by its summary. Nothing is fetched from the\nnetwork. For agents, a plain name is a file in the workspace's\n`exports` folder; other paths must be inside a folder agents may\nuse.",
+            "type": "string"
+          },
+          "project": {
+            "description": "The project (key or ID) whose calendar gets them; left out: the\nworkspace's.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "HolidayImportInput",
+        "type": "object"
+      },
+      "name": "import_holidays",
+      "outputSchema": {
+        "additionalProperties": false,
+        "description": "Holidays added or removed.",
+        "properties": {
+          "group": {
+            "description": "The history group; left out when nothing changed.",
+            "type": "string"
+          },
+          "holidays": {
+            "description": "The holidays added or removed.",
+            "items": {
+              "additionalProperties": false,
+              "description": "A day off.",
+              "properties": {
+                "day": {
+                  "description": "The day (`YYYY-MM-DD`).",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "The holiday's ID.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Its name; may be empty.",
+                  "type": "string"
+                },
+                "project": {
+                  "description": "The project's key, for a project's own holiday; left out for the\nworkspace's.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "day",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Days the file had that are holidays already, and were left alone.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "holidays"
+        ],
+        "title": "HolidayChange",
+        "type": "object"
+      },
+      "title": "Import holidays",
+      "toolset": "schedule"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Reschedule a project"
+      },
+      "covers": [
+        "schedule.reschedule"
+      ],
+      "description": "Moves a `project`'s tasks so that each begins after its blockers end, plus the link's lag, on working days, keeping their lengths in working days; `earlier: true` also pulls tasks earlier. A task scheduled by hand (`pinned`) that would have to move refuses the whole change. `dry_run: true` only lists what would move; run that first and show the person. One change in history. Example: reschedule_project {\"project\": \"TM\", \"dry_run\": true}",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Which project to reschedule.",
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "description": "Only say what would move.",
+            "type": "boolean"
+          },
+          "earlier": {
+            "default": false,
+            "description": "Also move tasks earlier, to the first working day their blockers\nallow. Without it, tasks only move later.",
+            "type": "boolean"
+          },
+          "project": {
+            "description": "The project (key or ID); its sub-projects' tasks are not included.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "RescheduleInput",
+        "type": "object"
+      },
+      "name": "reschedule_project",
+      "outputSchema": {
+        "additionalProperties": false,
+        "description": "What rescheduling moved, or would move.",
+        "properties": {
+          "dry_run": {
+            "description": "Whether nothing was changed (`dry_run`).",
+            "type": "boolean"
+          },
+          "group": {
+            "description": "The history group; left out when nothing changed.",
+            "type": "string"
+          },
+          "moved": {
+            "description": "The tasks that moved, blockers first, with their new dates; `days`\nis negative for a task moved earlier.",
+            "items": {
+              "additionalProperties": false,
+              "description": "A task that \"also move dependents\" moved.",
+              "properties": {
+                "days": {
+                  "description": "How many days later it now is.",
+                  "type": "integer"
+                },
+                "due_date": {
+                  "description": "Its new due date.",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "The task's ID.",
+                  "type": "string"
+                },
+                "key": {
+                  "description": "The task's key.",
+                  "type": "string"
+                },
+                "start_date": {
+                  "description": "Its new start date.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "days",
+                "id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "moved"
+        ],
+        "title": "RescheduleResult",
+        "type": "object"
+      },
+      "title": "Reschedule a project",
       "toolset": "schedule"
     },
     {
@@ -97433,6 +98539,11 @@
                   "type": "string"
                 },
                 {
+                  "const": "work_days",
+                  "description": "The working days of the week (default: the first days per week\nfrom Monday).",
+                  "type": "string"
+                },
+                {
                   "const": "file_max_mb",
                   "description": "The largest file that can be attached (default 100 MB).",
                   "type": "string"
@@ -97504,6 +98615,50 @@
                 "type": "string"
               }
             ]
+          },
+          "work_days": {
+            "description": "The working days of the week, at least one (such as `sun` to\n`thu`).",
+            "items": {
+              "description": "A day of the week.",
+              "oneOf": [
+                {
+                  "const": "mon",
+                  "description": "Monday.",
+                  "type": "string"
+                },
+                {
+                  "const": "tue",
+                  "description": "Tuesday.",
+                  "type": "string"
+                },
+                {
+                  "const": "wed",
+                  "description": "Wednesday.",
+                  "type": "string"
+                },
+                {
+                  "const": "thu",
+                  "description": "Thursday.",
+                  "type": "string"
+                },
+                {
+                  "const": "fri",
+                  "description": "Friday.",
+                  "type": "string"
+                },
+                {
+                  "const": "sat",
+                  "description": "Saturday.",
+                  "type": "string"
+                },
+                {
+                  "const": "sun",
+                  "description": "Sunday.",
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array"
           }
         },
         "title": "SettingsPatch",
@@ -97823,6 +98978,50 @@
                     "type": "string"
                   }
                 ]
+              },
+              "work_days": {
+                "description": "The working days of the week, from Monday, for the critical path\nand automatic scheduling; left out: the first `days_per_week` days\nfrom Monday.",
+                "items": {
+                  "description": "A day of the week.",
+                  "oneOf": [
+                    {
+                      "const": "mon",
+                      "description": "Monday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "tue",
+                      "description": "Tuesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "wed",
+                      "description": "Wednesday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "thu",
+                      "description": "Thursday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "fri",
+                      "description": "Friday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sat",
+                      "description": "Saturday.",
+                      "type": "string"
+                    },
+                    {
+                      "const": "sun",
+                      "description": "Sunday.",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
               }
             },
             "required": [

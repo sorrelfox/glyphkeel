@@ -66,6 +66,9 @@ struct Record {
     /// A board across projects' folder, by ID.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     folder: Option<String>,
+    /// A workspace Gantt chart's projects, by ID.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    projects: Vec<String>,
     is_default: bool,
     rank: String,
     created_at: i64,
@@ -88,6 +91,8 @@ impl Record {
 struct Options {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     folder: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    projects: Vec<String>,
 }
 
 const COLUMNS: &str = "id, project_id, view_kind, name, description, query, columns, sort, \
@@ -123,6 +128,7 @@ fn read_row(r: &gk_store::rusqlite::Row<'_>) -> gk_store::rusqlite::Result<(Id, 
                 _ => ViewKind::List,
             },
             folder: options.folder,
+            projects: options.projects,
             name: r.get(3)?,
             description: r.get(4)?,
             query: r.get(5)?,
@@ -170,9 +176,10 @@ pub(crate) fn write_raw(w: &WriteCtx<'_>, id: Id, value: Option<&Value>) -> Resu
         (!v.is_empty()).then(|| serde_json::to_string(v).unwrap_or_else(|_| "[]".to_owned()))
     };
     let text = |v: &Option<String>| v.as_ref().map(|s| Value::from(s.as_str()).to_string());
-    let options = r.folder.as_ref().map(|f| {
+    let options = (r.folder.is_some() || !r.projects.is_empty()).then(|| {
         serde_json::to_string(&Options {
-            folder: Some(f.clone()),
+            folder: r.folder.clone(),
+            projects: r.projects.clone(),
         })
         .unwrap_or_else(|_| "{}".to_owned())
     });
@@ -261,6 +268,15 @@ fn output(tx: &Transaction<'_>, id: Id, r: &Record) -> Result<SavedView, Failure
                 )
                 .optional()?,
             None => None,
+        },
+        projects: {
+            let mut keys = Vec::with_capacity(r.projects.len());
+            for p in r.projects.iter().filter_map(|p| p.parse::<Id>().ok()) {
+                if let Some(key) = project_key(tx, Some(p))? {
+                    keys.push(key);
+                }
+            }
+            keys
         },
         is_default: r.is_default,
         rank: r.rank.clone(),
@@ -377,10 +393,38 @@ fn across_folder(
     let Some(text) = text.map(str::trim).filter(|t| !t.is_empty()) else {
         return Ok(None);
     };
-    if kind != ViewKind::BoardAcross {
+    if kind != ViewKind::BoardAcross && kind != ViewKind::Gantt {
         return Err(messages::invalid("folder", "view-folder-across-only", &[]));
     }
     Ok(Some(super::folder::find(tx, "folder", text)?.0.to_string()))
+}
+
+/// The project IDs of a workspace Gantt chart's `projects`; refused for
+/// any other view.
+fn timeline_projects(
+    tx: &Transaction<'_>,
+    kind: ViewKind,
+    project: Option<Id>,
+    given: &[String],
+) -> Result<Vec<String>, Failure> {
+    if given.is_empty() {
+        return Ok(Vec::new());
+    }
+    if kind != ViewKind::Gantt || project.is_some() {
+        return Err(messages::invalid(
+            "projects",
+            "view-projects-timeline-only",
+            &[],
+        ));
+    }
+    let mut out: Vec<String> = Vec::new();
+    for p in given {
+        let id = lookup::project(tx, "projects", p)?.id.to_string();
+        if !out.contains(&id) {
+            out.push(id);
+        }
+    }
+    Ok(out)
 }
 
 /// A board across projects groups its swimlanes by one of the kinds its
@@ -433,7 +477,11 @@ fn create(w: &mut WriteCtx<'_>, input: ViewCreateInput) -> Result<ViewChange, Fa
     if kind == ViewKind::BoardAcross && project.is_some() {
         return Err(messages::invalid("project", "view-across-project", &[]));
     }
+    if kind == ViewKind::Gantt && project.is_some() && input.folder.is_some() {
+        return Err(messages::invalid("folder", "view-folder-across-only", &[]));
+    }
     let folder = across_folder(w.tx(), kind, input.folder.as_deref())?;
+    let projects = timeline_projects(w.tx(), kind, project, &input.projects)?;
     let last = rows(w.tx(), Some(project))?
         .into_iter()
         .filter(|(_, r)| r.kind == kind)
@@ -457,6 +505,7 @@ fn create(w: &mut WriteCtx<'_>, input: ViewCreateInput) -> Result<ViewChange, Fa
             .map(str::to_owned),
         totals: clean_list("totals", &input.totals)?,
         folder,
+        projects,
         is_default: input.is_default,
         rank: rank.as_str().to_owned(),
         created_at: w.now(),
@@ -710,6 +759,7 @@ fn update(w: &mut WriteCtx<'_>, input: ViewUpdateInput) -> Result<ViewChange, Fa
         (input.group_by.is_some(), ViewField::GroupBy, "group_by"),
         (input.totals.is_some(), ViewField::Totals, "totals"),
         (input.folder.is_some(), ViewField::Folder, "folder"),
+        (input.projects.is_some(), ViewField::Projects, "projects"),
     ] {
         if given && clears(field) {
             return Err(messages::invalid(
@@ -752,7 +802,16 @@ fn update(w: &mut WriteCtx<'_>, input: ViewUpdateInput) -> Result<ViewChange, Fa
         r.totals = clean_list("totals", t)?;
     }
     if let Some(f) = &input.folder {
+        if r.kind == ViewKind::Gantt && r.project.is_some() {
+            return Err(messages::invalid("folder", "view-folder-across-only", &[]));
+        }
         r.folder = across_folder(w.tx(), r.kind, Some(f))?;
+    }
+    if let Some(p) = &input.projects {
+        r.projects = timeline_projects(w.tx(), r.kind, r.project_id(), p)?;
+    }
+    if clears(ViewField::Projects) {
+        r.projects.clear();
     }
     if let Some(d) = input.is_default {
         r.is_default = d;

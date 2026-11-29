@@ -370,7 +370,8 @@ Example: create_project {\"name\": \"Website\", \"key\": \"WEB\"}",
         title: "Update a project",
         description: "Changes a project in one step: `name`, `description`, `hue`, `icon`, `modules`, \
 a new `key` (old keys keep working), a new `parent` or place (`before`/`after`/`at`), `archived`, \
-and lists of `statuses`, `types` and `labels` to add (no `status`/`type`/`label` given), change \
+`schedule_automatically` (dependents move on working days when a task's dates change), its own \
+`work_days` (clear them to follow the workspace's), and lists of `statuses`, `types` and `labels` to add (no `status`/`type`/`label` given), change \
 or `remove`. Removing a status needs `move_tasks_to` when it has tasks; removals can't be undone \
 and need the full profile. To clear a field, list it in `clear`. \
 Example: update_project {\"project\": \"TM\", \"statuses\": [{\"name\": \"Blocked\", \"category\": \
@@ -923,7 +924,9 @@ list_versions), `sprint` (a planned or active sprint, or `active`), `parent`, `s
 ({\"Story points\": 3}; null clears one), and the description. With new dates, \
 `move_dependents: true` also \
 moves the tasks that depend on this one (blocks links, and theirs in turn) later, as far as each \
-must to begin after its blocker ends, in the same change; `moved` lists them. Prefer `description_edits` ([{old_text, new_text}], \
+must to begin after its blocker ends, in the same change; `moved` lists them. In a project that \
+schedules automatically this happens anyway, on working days; `pinned: true` keeps a task where it \
+is (a change that would move it is refused). Prefer `description_edits` ([{old_text, new_text}], \
 each old_text found exactly once) for changes to part of the description; a whole new \
 `description` needs `base_revision` (the `description_revision` from get_task): if someone saved \
 in between, edits to different lines are merged, and edits to the same lines are kept as a \
@@ -1935,7 +1938,8 @@ Example: import_wiki_pages {\"project\": \"TM\", \"path\": \"notes\", \"dry_run\
         toolset: Toolset::Schedule,
         title: "Get the schedule",
         description: "The Gantt chart's data for a `project` (add `include_subprojects: true` for \
-its sub-projects) or a `query`, or both: dated tasks as a tree with `depth`, each parent's \
+its sub-projects), several `projects` or a `folder` on one timeline, or a `query`, or a query with \
+any of those: dated tasks as a tree with `depth`, each parent's \
 `summary` range (earliest start to latest due date of it and its subtasks), milestones, \
 `unscheduled` tasks without dates, `dependencies` (blocks links, finish-to-start: a blocked task \
 may begin the day after its blocker's due date), how many tasks depend on each, and `problems`: \
@@ -1946,12 +1950,73 @@ and latest start and finish, `slack_days` and `critical`; `critical_path` names 
 tasks and the end it counts back from (`target`: a day, a milestone's key or a version name; \
 default the latest finish). `critical: true` keeps only the critical tasks. `baseline` (a name \
 from list_baselines) adds each task's baseline dates and `slip_days`, marks tasks added since \
-and lists the removed ones. Dates are changed with update_task (`move_dependents: true` also \
+and lists the removed ones. `projects` gives each project's colour, and `calendar` the working days \
+and holidays the working days count on. Dates are changed with update_task (`move_dependents: true` also \
 moves the tasks that depend on it later, as far as they must) or bulk_update_tasks; links with \
 link_tasks. Example: get_schedule {\"project\": \"TM\", \"query\": \"is:open\", \"from\": \"today\"}",
         main: "schedule.get",
         covers: &["schedule.get"],
         idempotent: true,
+    },
+    McpTool {
+        name: "get_work_calendar",
+        toolset: Toolset::Schedule,
+        title: "Get the working-day calendar",
+        description: "The working days of the week and the holidays of the workspace, or of a \
+`project` (its own working days or the workspace's, its holidays with the workspace's), and whether \
+the project schedules automatically. The critical path and automatic scheduling count these working \
+days. `from` and `to` narrow the holidays listed. Example: get_work_calendar {\"project\": \"TM\"}",
+        main: "workdays.get",
+        covers: &["workdays.get"],
+        idempotent: true,
+    },
+    McpTool {
+        name: "add_holiday",
+        toolset: Toolset::Schedule,
+        title: "Add a holiday",
+        description: "Adds a `day` off with a `name` to the workspace's calendar, or with \
+`project` to that project's. Only add holidays the person asked for. Example: add_holiday \
+{\"day\": \"2026-12-24\", \"name\": \"Christmas Eve\"}",
+        main: "holiday.add",
+        covers: &["holiday.add"],
+        idempotent: false,
+    },
+    McpTool {
+        name: "delete_holiday",
+        toolset: Toolset::Schedule,
+        title: "Remove a holiday",
+        description: "Removes a `holiday` (its day or ID) from the workspace's calendar, or with \
+`project` from that project's. revert_changes brings it back. Example: delete_holiday \
+{\"holiday\": \"2026-12-24\"}",
+        main: "holiday.delete",
+        covers: &["holiday.delete"],
+        idempotent: true,
+    },
+    McpTool {
+        name: "import_holidays",
+        toolset: Toolset::Schedule,
+        title: "Import holidays",
+        description: "Adds the days of the events in a local iCalendar (.ics) file at `path` as \
+holidays of the workspace, or with `project` of that project; nothing is fetched from the network. \
+A plain name is a file in the workspace's `exports` folder. Days that are holidays already are \
+`skipped`. `dry_run: true` only lists what would be added. Example: import_holidays \
+{\"path\": \"holidays.ics\", \"dry_run\": true}",
+        main: "holiday.import",
+        covers: &["holiday.import"],
+        idempotent: false,
+    },
+    McpTool {
+        name: "reschedule_project",
+        toolset: Toolset::Schedule,
+        title: "Reschedule a project",
+        description: "Moves a `project`'s tasks so that each begins after its blockers end, plus \
+the link's lag, on working days, keeping their lengths in working days; `earlier: true` also pulls \
+tasks earlier. A task scheduled by hand (`pinned`) that would have to move refuses the whole change. \
+`dry_run: true` only lists what would move; run that first and show the person. One change in \
+history. Example: reschedule_project {\"project\": \"TM\", \"dry_run\": true}",
+        main: "schedule.reschedule",
+        covers: &["schedule.reschedule"],
+        idempotent: false,
     },
     McpTool {
         name: "list_baselines",
@@ -2479,6 +2544,7 @@ mod tests {
                 "get_wiki_page",
                 "get_wiki_history",
                 "get_schedule",
+                "get_work_calendar",
                 "list_baselines",
                 "read_attachment",
                 "list_trash",

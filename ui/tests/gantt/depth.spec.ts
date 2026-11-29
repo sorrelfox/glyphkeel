@@ -228,7 +228,8 @@ test("in the pseudo-locale, the new controls and columns come from the message f
   const context = await browser.newContext({ locale: "en-XA", viewport: { width: 1400, height: 900 } });
   const page = await context.newPage();
   const grid = await toGantt(page);
-  const toggle = page.locator("[data-gantt-view] label").filter({ has: page.getByRole("switch") }).nth(2);
+  // The fourth switch: Include sub-projects, Schedule automatically, Also move dependents, Critical path.
+  const toggle = page.locator("[data-gantt-view] label").filter({ has: page.getByRole("switch") }).nth(3);
   test.skip(!PSEUDO_TEXT.test(await page.locator("[data-gantt-view]").innerText()), "the build doesn't show the pseudo-locale");
   await toggle.click();
   const heads = grid.locator("[data-column-head]");

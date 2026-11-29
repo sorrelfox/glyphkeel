@@ -27,6 +27,7 @@ import { IconPicker } from "./IconPicker";
 import { AutomationSettings } from "./AutomationSettings";
 import { RulesSettings } from "./RulesSettings";
 import { TemplateContents } from "./TemplateContents";
+import { WorkCalendarSettings } from "./WorkCalendar";
 import styles from "./Project.module.css";
 
 interface ProjectSettingsProps {
@@ -36,7 +37,8 @@ interface ProjectSettingsProps {
 
 /**
  * Project settings: general, statuses (with WIP limits), task types,
- * labels, custom fields, rules, automation, templates and git. Every change applies at once, as in Preferences.
+ * labels, custom fields, rules, automation, templates, git and the
+ * schedule (automatic scheduling and the working-day calendar). Every change applies at once, as in Preferences.
  */
 export function ProjectSettings({ projectKey, onClose }: ProjectSettingsProps) {
   const t = useT();
@@ -82,6 +84,9 @@ export function ProjectSettings({ projectKey, onClose }: ProjectSettingsProps) {
               <Tab id="git" className={({ isSelected }) => (isSelected ? "tab on" : "tab")}>
                 {t("project-settings-git")}
               </Tab>
+              <Tab id="schedule" className={({ isSelected }) => (isSelected ? "tab on" : "tab")}>
+                {t("project-settings-schedule")}
+              </Tab>
             </TabList>
             <TabPanel id="general" className={classes(styles.panel)}>
               <General project={project.data} onDeleted={onClose} />
@@ -109,6 +114,9 @@ export function ProjectSettings({ projectKey, onClose }: ProjectSettingsProps) {
             </TabPanel>
             <TabPanel id="git" className={classes(styles.panel)}>
               <GitSettings project={project.data} />
+            </TabPanel>
+            <TabPanel id="schedule" className={classes(styles.panel)}>
+              <WorkCalendarSettings project={project.data.key} />
             </TabPanel>
           </Tabs>
         )}

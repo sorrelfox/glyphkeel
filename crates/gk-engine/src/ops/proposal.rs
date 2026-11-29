@@ -491,6 +491,7 @@ fn preview(
         let mut inner = WriteCtx::new(tx, &meta);
         f(&mut inner, input.clone())?;
         crate::ops::recurrence::after_command(&mut inner)?;
+        crate::ops::workdays::after_command(&mut inner)?;
         crate::ops::rules::enforce(&mut inner)?;
         let pending = inner.pending();
         // While the preview's items still exist: a new comment's task.

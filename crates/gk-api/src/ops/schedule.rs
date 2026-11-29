@@ -21,10 +21,20 @@ use crate::ops::task::{Claim, LabelRef, StatusRef};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ScheduleInput {
-    /// The project (key or ID). Give this, `query`, or both.
+    /// The project (key or ID). Give this, `projects`, `folder`, `query`,
+    /// or a query with any of the others.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
-    /// With `project`: its sub-projects' tasks too. Off unless asked.
+    /// Several projects (keys or IDs) on one timeline, with `project` too
+    /// when given; rows go project by project.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub projects: Vec<String>,
+    /// The top-level projects of this folder (ID or name), on one
+    /// timeline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
+    /// With `project`, `projects` or `folder`: their sub-projects' tasks
+    /// too. Off unless asked.
     #[serde(default)]
     pub include_subprojects: bool,
     /// Only the tasks matching this query (`is:open label:release`); with
@@ -57,7 +67,8 @@ pub struct ScheduleInput {
 }
 
 /// A task's place on the critical path, in days (`YYYY-MM-DD`) and working
-/// days. Working days are the workspace's days per week, from Monday.
+/// days. Working days come from the calendar: the project's, or for
+/// several projects the workspace's.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TaskTiming {
@@ -105,7 +116,7 @@ pub struct CriticalPath {
     pub end: String,
     /// The earliest day the plan can finish.
     pub finish: String,
-    /// Working days per week, from the workspace settings.
+    /// Working days per week, from the calendar.
     pub working_days_per_week: u32,
     /// The critical tasks' keys, in the order of the chart's rows.
     pub tasks: Vec<String>,
@@ -237,6 +248,9 @@ pub struct ScheduledTask {
     /// Whether it is the open occurrence of a recurring task.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub recurring: bool,
+    /// Scheduled by hand: automatic scheduling never moves it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pinned: bool,
     /// How the chart draws it.
     pub shape: ScheduleShape,
     /// Its own start date.
@@ -379,6 +393,34 @@ pub struct ScheduleProblem {
     pub args: BTreeMap<String, String>,
 }
 
+/// A project with tasks in the schedule, for the rows' groups and the
+/// bars' colours.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScheduleProject {
+    /// Its key.
+    pub key: String,
+    /// Its name.
+    pub name: String,
+    /// Its colour.
+    pub hue: crate::ops::common::Hue,
+    /// Whether it schedules automatically.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub schedule_automatically: bool,
+}
+
+/// The working days the schedule counts on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScheduleCalendar {
+    /// The working days of the week, from Monday.
+    pub work_days: Vec<crate::ops::recurrence::Weekday>,
+    /// The holidays, by day: the workspace's, and with one project its
+    /// own too. At most 2,000.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub holidays: Vec<crate::ops::workdays::Holiday>,
+}
+
 /// The schedule of a project or a query.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -413,6 +455,12 @@ pub struct Schedule {
     /// The baseline compared with, when one was asked for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub baseline: Option<ScheduleBaseline>,
+    /// The projects of the tasks shown, in the order their rows come.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub projects: Vec<ScheduleProject>,
+    /// The calendar of working days: the project's, or for several
+    /// projects the workspace's.
+    pub calendar: ScheduleCalendar,
 }
 
 /// A task that "also move dependents" moved.
@@ -579,7 +627,7 @@ op!(
 );
 
 pub(crate) const SCHEDULE_GET: OpDescriptor = OpDescriptor::of::<ScheduleGet>(Meta {
-    summary: "The schedule of a project or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline.",
+    summary: "The schedule of a project, several projects, a folder or a query for the Gantt chart: dated tasks as a tree with summary ranges for parents, milestones, the tasks without dates, blocks links as finish-to-start dependencies, problems such as a task starting before its blocker ends, each task's slack on the critical path, and its slip against a baseline.",
     kind: OpKind::Query,
     safety: Safety::Read,
     exposure: Exposure::Data,
