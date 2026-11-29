@@ -80,6 +80,7 @@ trash-restore-task-first = This can't come back on its own: its task { $containe
 trash-restore-page-first = This page can't come back on its own: the page "{ $container }" that holds it is in the trash too.
 trash-restore-project-first = This can't come back on its own: its project { $container } is in the trash too.
 trash-restore-owner-first = This file can't come back on its own: what it is attached to is in the trash too.
+trash-restore-file-first = This version can't come back on its own: its file "{ $container }" is in the trash. Restore the file first.
 trash-purge-all-agents = Agents purge only entries they name; the person empties the whole trash.
 trash-purge-all-agents-hint = Name the entries to purge in `items`.
 trash-purge-all-and-items = Name entries or ask for the whole trash, not both.
@@ -269,6 +270,7 @@ transfer-invalid-revision-size = { $path }, line { $line }: the revision is larg
 transfer-invalid-file-owner = { $path }, line { $line }: the attachment's owner is not in the project.
 transfer-invalid-file-missing = { $path }, line { $line }: the attachment's file is not in the archive.
 transfer-invalid-file-name = { $path }, line { $line }: the attachment's name is empty or too long.
+transfer-invalid-file-versions = { $path }, line { $line }: the file's versions don't fit: a number twice, content missing from the archive, or no current version with the file's content.
 transfer-keys-taken = { $count ->
         [one] The project key { $keys } is taken in this workspace.
        *[other] The project keys { $keys } are taken in this workspace.
@@ -941,6 +943,7 @@ proposal-read-only-mode = Read-only agents propose every change or none: use off
 ## Settings
 
 settings-given-and-cleared = { $name } is both given and cleared.
+settings-person-only = Only the person changes { $name }, in the app's Preferences or on the command line.
 settings-not-a-time = "{ $time }" is not a time of day; write it as HH:MM, for example 09:00.
 settings-out-of-range = { $field } must be from { $min } to { $max }; got { $value }.
 
@@ -972,6 +975,12 @@ file-data-needs-name = A file given as `data_base64` needs a `name`.
 file-not-stored = The file can't be stored: { $error }.
 file-task-or-comment = Name the task, the comment or the wiki page.
 file-content-gone = The file's content is no longer stored, so it can't come back.
+file-version-not-found = The file has no version { $version } outside the trash.
+file-version-not-found-hint = The file's versions are listed by file.versions, or by read_attachment for a file with more than one.
+file-version-delete-current = Version { $version } is the current version, so it can't be deleted.
+file-version-delete-current-hint = Restore another version first, or delete the whole file.
+file-version-current = The current version of a file can't go to the trash.
+file-version-gone = That version of the file is no longer there.
 file-cover-other-task = "{ $file }" isn't attached to this task itself, so it can't be its cover.
 file-cover-not-image = A cover must be a PNG, JPEG, GIF or WebP image, not { $mime }.
 

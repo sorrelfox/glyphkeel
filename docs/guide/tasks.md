@@ -102,6 +102,37 @@ Drop files on the task, or choose **Attach files**. Images show a preview.
 **Open** opens a file in its own program, and **Save a copy…** saves it
 somewhere else. Removing a file moves it to the trash.
 
+#### File versions
+
+A file keeps its earlier versions. Dropping or attaching a file with the
+name of one the task has asks whether it is a **New version** of that file
+or a **Separate file**; tick **Do the same for the rest of this session** to
+stop asking until the app closes. **Upload new version…** in the file's menu
+uploads a version from any file. A file with the same content as its current
+version changes nothing.
+
+A file with versions shows its version number and date (*v3*). Choose it, or
+**Versions…** in the file's menu, to list the versions with who uploaded each
+and when:
+
+- **Download** saves a copy of that version;
+- **Restore** makes it current again by adding it as the newest version, so
+  no version is lost; **Undo** takes it back, like an upload;
+- **Delete** deletes that version for good, after asking. The current version
+  can't be deleted.
+
+The card's cover, search and agents use the current version. Each version
+counts against the largest file size on its own, and versions with the same
+content are stored once. The workspace keeps at most 10 versions of a file
+(`file_versions_max`, from 1 to 100): each new version moves the oldest beyond
+that to the [trash](history-and-trash.md), from where it can come back until
+the trash is emptied. Archives carry every version, and in an encrypted
+workspace every version is encrypted.
+
+From the command line: `glyphkeel file upload-version <attachment> --path
+<file>`, `file versions`, `file restore-version <attachment> <version>`,
+`file delete-version`, and `file attach … --as-version true`.
+
 ### Commits
 
 When a git repository is linked to the project, **Commits** lists the commits

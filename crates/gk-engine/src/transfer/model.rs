@@ -640,6 +640,31 @@ pub(crate) struct Attachment {
     pub(crate) created_at: i64,
     pub(crate) deleted_at: Option<i64>,
     pub(crate) deleted_group: Option<String>,
+    /// The number of the current version, whose content the fields above
+    /// are; left out for a file with only its first version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) version: Option<u32>,
+    /// Every version, oldest first, the current one and those in the
+    /// trash included; left out for a file with only its first version.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) versions: Vec<AttachmentVersion>,
+}
+
+/// One version of an attached file. Its bytes are in `files/<sha256>`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AttachmentVersion {
+    pub(crate) number: u32,
+    pub(crate) mime: String,
+    pub(crate) size: u64,
+    pub(crate) sha256: String,
+    pub(crate) width: Option<u32>,
+    pub(crate) height: Option<u32>,
+    pub(crate) actor_kind: String,
+    pub(crate) actor_name: String,
+    pub(crate) created_at: i64,
+    pub(crate) deleted_at: Option<i64>,
+    pub(crate) deleted_group: Option<String>,
 }
 
 /// One line of `projects/<KEY>/activity.jsonl`. `seq` is strictly increasing

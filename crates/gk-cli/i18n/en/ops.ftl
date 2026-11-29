@@ -22,6 +22,8 @@ op-settings-update = Change workspace settings that are not about agents: trash 
 op-settings-update--clear = Settings to set back to their default.
 op-settings-update--days-per-week = Working days in a week, 1 to 7.
 op-settings-update--file-max-mb = The largest file that can be attached, in megabytes, 1 to 1024.
+op-settings-update--file-versions-max = The most versions kept of each attached file, 1 to 100; older ones
+    go to the trash. Only the person changes it.
 op-settings-update--hours-per-day = Working hours in a day, 1 to 24.
 op-settings-update--reminder-time = Reminder time, `HH:MM` (24-hour).
 op-settings-update--timer-reminder-hours = Hours a timer runs before it reminds that it is still running, 0
@@ -1655,10 +1657,15 @@ op-file-get--attachment = The attachment's ID.
 
 op-file-read = An attached file's content: text for text files, Base64 for images, otherwise only its details.
 op-file-read--attachment = The attachment's ID.
+op-file-read--version = The number of the version to read; left out: the current one.
 
 ## glyphkeel file attach
 
 op-file-attach = Attach a local file, or Base64 data with a name, to a task, a comment or a wiki page.
+op-file-attach--as-version = When a file of the same name is attached to the same task, comment
+    or page already, upload this as its new version instead of
+    attaching a second file. Content the same as its current version
+    changes nothing.
 op-file-attach--client-request-id = Your own ID for this request; repeating it within 24 hours returns
     the first answer instead of attaching the file again.
 op-file-attach--comment = The comment to attach it to: its ID.
@@ -1682,6 +1689,34 @@ op-file-cover = Choose the PNG, JPEG, GIF or WebP image attached to a task that 
 op-file-cover--attachment = The image attached to the task itself to show, by its ID; left out
     to choose none.
 op-file-cover--task = The task: its key or ID.
+
+## glyphkeel file versions <attachment>
+
+op-file-versions = An attached file's versions outside the trash, newest first: number, size, type, who uploaded each and when.
+op-file-versions--attachment = The attachment's ID.
+
+## glyphkeel file upload-version <attachment>
+
+op-file-upload-version = Upload a new version of an attached file, from a local file or Base64 data; the earlier versions are kept, the oldest beyond the workspace's file_versions_max go to the trash, and content the same as the current version changes nothing.
+op-file-upload-version--attachment = The attachment's ID.
+op-file-upload-version--client-request-id = Your own ID for this request; repeating it within 24 hours returns
+    the first answer instead of uploading again.
+op-file-upload-version--data-base64 = The content as Base64, instead of `path`.
+op-file-upload-version--path = The path of a local file to read. For agents, a plain name is a file
+    in the workspace's `exports` folder; other paths must be inside a
+    folder agents may use.
+
+## glyphkeel file restore-version <attachment> <version>
+
+op-file-restore-version = Make an earlier version of an attached file current again, as a new version: no version is lost.
+op-file-restore-version--attachment = The attachment's ID.
+op-file-restore-version--version = The version's number.
+
+## glyphkeel file delete-version <attachment> <version>
+
+op-file-delete-version = Delete one earlier version of an attached file for good, with its content when nothing else uses it. The current version can't be deleted. Can't be undone.
+op-file-delete-version--attachment = The attachment's ID.
+op-file-delete-version--version = The version's number.
 
 ## glyphkeel agents sessions
 

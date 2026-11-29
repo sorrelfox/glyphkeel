@@ -6,6 +6,13 @@
 //! A file is attached to a task, a comment or a wiki page, and named by the
 //! attachment's ID. The same content attached twice is stored once. Its type
 //! is read from its bytes, never taken from its name.
+//!
+//! A file has versions, numbered from 1. Uploading a new version keeps the
+//! earlier ones; the current version is what the file shows, a card's cover
+//! uses and search finds. Restoring an earlier version adds it again as a
+//! new current version, so no version is ever lost by it. The workspace
+//! keeps at most `file_versions_max` versions of each file: older ones go
+//! to the trash.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -67,6 +74,124 @@ pub struct Attachment {
     /// Whether it is chosen as its task's cover on the board.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cover: bool,
+    /// The number of the current version; left out for the first.
+    #[serde(default = "first", skip_serializing_if = "is_first")]
+    pub version: u32,
+    /// How many versions it has outside the trash; left out when it has
+    /// one.
+    #[serde(default = "first", skip_serializing_if = "is_first")]
+    pub versions: u32,
+    /// When the current version was uploaded (RFC 3339, UTC); left out for
+    /// the first version, which is `created_at`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version_at: Option<String>,
+}
+
+const fn first() -> u32 {
+    1
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+const fn is_first(n: &u32) -> bool {
+    *n <= 1
+}
+
+/// One version of an attached file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileVersion {
+    /// The version's ID; it names the version in the trash.
+    pub id: String,
+    /// Its number, from 1.
+    pub number: u32,
+    /// Whether it is the current version.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub current: bool,
+    /// The media type, read from the content.
+    pub mime: String,
+    /// What it holds.
+    pub kind: FileKind,
+    /// The size in bytes.
+    pub size: u64,
+    /// The content's SHA-256.
+    pub sha256: String,
+    /// An image's width in pixels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// An image's height in pixels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// Who uploaded it.
+    pub added_by: Actor,
+    /// When it was uploaded (RFC 3339, UTC).
+    pub created_at: String,
+}
+
+/// An attached file's versions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileVersions {
+    /// The file, as its current version.
+    pub file: Attachment,
+    /// Its versions outside the trash, newest first.
+    pub versions: Vec<FileVersion>,
+    /// The most versions the workspace keeps of a file.
+    pub keep: u32,
+}
+
+/// A new version of an attached file: from a local path, or as Base64
+/// data.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileUploadVersionInput {
+    /// The attachment's ID.
+    pub attachment: String,
+    /// The path of a local file to read. For agents, a plain name is a file
+    /// in the workspace's `exports` folder; other paths must be inside a
+    /// folder agents may use.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// The content as Base64, instead of `path`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_base64: Option<String>,
+    /// Your own ID for this request; repeating it within 24 hours returns
+    /// the first answer instead of uploading again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_request_id: Option<String>,
+}
+
+/// Names one version of an attached file.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileVersionRef {
+    /// The attachment's ID.
+    pub attachment: String,
+    /// The version's number.
+    pub version: u32,
+}
+
+/// What a change to a file's versions did, with the history group.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileVersionChange {
+    /// The file, as its current version now.
+    pub file: Attachment,
+    /// The version made, or the one deleted; left out when nothing
+    /// changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<FileVersion>,
+    /// Whether the content was the same as the current version's, so no
+    /// version was made.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unchanged: bool,
+    /// The oldest versions moved to the trash to keep at most
+    /// `file_versions_max` of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pruned: Vec<FileVersion>,
+    /// The history group, for revert and Undo; left out when nothing
+    /// changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 /// A file to attach: from a local path, or as Base64 data with a name.
@@ -96,6 +221,12 @@ pub struct FileAttachInput {
     /// The content as Base64, instead of `path`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data_base64: Option<String>,
+    /// When a file of the same name is attached to the same task, comment
+    /// or page already, upload this as its new version instead of
+    /// attaching a second file. Content the same as its current version
+    /// changes nothing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub as_version: bool,
     /// Your own ID for this request; repeating it within 24 hours returns
     /// the first answer instead of attaching the file again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -110,12 +241,28 @@ pub struct FileRef {
     pub attachment: String,
 }
 
+/// Names an attached file, and one of its versions.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileReadInput {
+    /// The attachment's ID.
+    pub attachment: String,
+    /// The number of the version to read; left out: the current one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<u32>,
+}
+
 /// An attached file's content.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FileContent {
-    /// The file.
+    /// The file, as the version read: its `version`, size, type and hash
+    /// are that version's.
     pub file: Attachment,
+    /// The file's versions outside the trash, newest first; left out when
+    /// it has only one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub versions: Vec<FileVersion>,
     /// The text, for a text file (at most 256 KB).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
@@ -155,6 +302,14 @@ pub struct FileChange {
     /// Whether it is in the trash now.
     #[serde(default)]
     pub deleted: bool,
+    /// Whether it was uploaded as a new version of a file attached already
+    /// (`as_version`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub new_version: bool,
+    /// Whether, as a new version, its content was the same as the current
+    /// version's, so nothing changed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unchanged: bool,
     /// The history group, for revert and Undo; left out when nothing
     /// changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -199,7 +354,7 @@ op!(
     /// An attached file's content.
     FileRead,
     "file.read",
-    FileRef,
+    FileReadInput,
     FileContent
 );
 op!(
@@ -222,6 +377,34 @@ op!(
     "file.cover",
     FileCoverInput,
     FileCoverChange
+);
+op!(
+    /// An attached file's versions.
+    FileVersionList,
+    "file.versions",
+    FileRef,
+    FileVersions
+);
+op!(
+    /// Uploads a new version of an attached file.
+    FileUploadVersion,
+    "file.upload_version",
+    FileUploadVersionInput,
+    FileVersionChange
+);
+op!(
+    /// Makes an earlier version of an attached file current again.
+    FileRestoreVersion,
+    "file.restore_version",
+    FileVersionRef,
+    FileVersionChange
+);
+op!(
+    /// Deletes one earlier version of an attached file for good.
+    FileDeleteVersion,
+    "file.delete_version",
+    FileVersionRef,
+    FileVersionChange
 );
 op!(
     /// A thumbnail of an attached image.
@@ -286,8 +469,50 @@ pub(crate) const FILE_READ: OpDescriptor = OpDescriptor::of::<FileRead>(Meta {
     safety: Safety::Read,
     exposure: Exposure::Data,
     cli: Some("file cat <attachment>"),
-    input_name: "FileRef",
+    input_name: "FileReadInput",
     output_name: "FileContent",
+});
+
+pub(crate) const FILE_VERSIONS: OpDescriptor = OpDescriptor::of::<FileVersionList>(Meta {
+    summary: "An attached file's versions outside the trash, newest first: number, size, type, who uploaded each and when.",
+    kind: OpKind::Query,
+    safety: Safety::Read,
+    exposure: Exposure::Data,
+    cli: Some("file versions <attachment>"),
+    input_name: "FileRef",
+    output_name: "FileVersions",
+});
+
+pub(crate) const FILE_UPLOAD_VERSION: OpDescriptor = OpDescriptor::of::<FileUploadVersion>(Meta {
+    summary: "Upload a new version of an attached file, from a local file or Base64 data; the earlier versions are kept, the oldest beyond the workspace's file_versions_max go to the trash, and content the same as the current version changes nothing.",
+    kind: OpKind::Command,
+    safety: Safety::Write,
+    exposure: Exposure::Data,
+    cli: Some("file upload-version <attachment>"),
+    input_name: "FileUploadVersionInput",
+    output_name: "FileVersionChange",
+});
+
+pub(crate) const FILE_RESTORE_VERSION: OpDescriptor = OpDescriptor::of::<FileRestoreVersion>(
+    Meta {
+        summary: "Make an earlier version of an attached file current again, as a new version: no version is lost.",
+        kind: OpKind::Command,
+        safety: Safety::Write,
+        exposure: Exposure::Data,
+        cli: Some("file restore-version <attachment> <version>"),
+        input_name: "FileVersionRef",
+        output_name: "FileVersionChange",
+    },
+);
+
+pub(crate) const FILE_DELETE_VERSION: OpDescriptor = OpDescriptor::of::<FileDeleteVersion>(Meta {
+    summary: "Delete one earlier version of an attached file for good, with its content when nothing else uses it. The current version can't be deleted. Can't be undone.",
+    kind: OpKind::Command,
+    safety: Safety::Permanent,
+    exposure: Exposure::Data,
+    cli: Some("file delete-version <attachment> <version>"),
+    input_name: "FileVersionRef",
+    output_name: "FileVersionChange",
 });
 
 pub(crate) const FILE_ATTACH: OpDescriptor = OpDescriptor::of::<FileAttach>(Meta {

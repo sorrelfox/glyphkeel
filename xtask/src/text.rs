@@ -97,6 +97,16 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "an invariant: the operation is in the catalog",
     ),
     (
+        "crates/gk-engine/src/ops/file_version.rs",
+        "file.upload_version is not in the catalog",
+        "an invariant: the operation is in the catalog",
+    ),
+    (
+        "crates/gk-engine/src/ops/file_version.rs",
+        "file.delete_version is not in the catalog",
+        "an invariant: the operation is in the catalog",
+    ),
+    (
         "crates/gk-engine/src/transfer/csv/mod.rs",
         "transfer.import_csv is not in the catalog",
         "an invariant: the operation is in the catalog",

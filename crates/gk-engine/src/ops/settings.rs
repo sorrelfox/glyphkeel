@@ -32,6 +32,20 @@ pub(super) fn register(r: &mut Registry) {
 }
 
 fn update(w: &mut WriteCtx<'_>, patch: SettingsPatch) -> Result<SettingsChange, Failure> {
+    // How many versions of a file are kept decides what goes to the trash:
+    // the person's choice, never an agent's.
+    if w.caller().is_agent()
+        && (patch.file_versions_max.is_some() || patch.clear.contains(&SettingKey::FileVersionsMax))
+    {
+        return Err(Failure::Op(messages::tag(
+            gk_api::OpError::forbidden(messages::text(
+                "settings-person-only",
+                &[("name", "file_versions_max".to_owned())],
+            )),
+            "settings-person-only",
+            &[("name", "file_versions_max".to_owned())],
+        )));
+    }
     let mut cleared = Vec::new();
     for key in &patch.clear {
         let name = key.as_str();
@@ -42,6 +56,7 @@ fn update(w: &mut WriteCtx<'_>, patch: SettingsPatch) -> Result<SettingsChange, 
             SettingKey::DaysPerWeek => patch.days_per_week.is_some(),
             SettingKey::WeekStart => patch.week_start.is_some(),
             SettingKey::FileMaxMb => patch.file_max_mb.is_some(),
+            SettingKey::FileVersionsMax => patch.file_versions_max.is_some(),
             SettingKey::TimerReminderHours => patch.timer_reminder_hours.is_some(),
         };
         if given {
@@ -82,6 +97,10 @@ fn update(w: &mut WriteCtx<'_>, patch: SettingsPatch) -> Result<SettingsChange, 
     if let Some(mb) = patch.file_max_mb {
         in_range("file_max_mb", mb, 1, 1024)?;
         wanted.push(("file_max_mb", mb.into()));
+    }
+    if let Some(n) = patch.file_versions_max {
+        in_range("file_versions_max", n, 1, 100)?;
+        wanted.push(("file_versions_max", n.into()));
     }
     if let Some(hours) = patch.timer_reminder_hours {
         in_range("timer_reminder_hours", hours, 0, 24)?;

@@ -11,7 +11,7 @@
 
 import { Channel, convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
 
-import { type Call, type CallError, type FileChange } from "../generated/ops";
+import { type Call, type CallError, type FileChange, type FileVersionChange } from "../generated/ops";
 import { OpFailure, toCallError } from "../data/transport";
 
 /** What an attach did: the files attached, and the ones that failed with why. */
@@ -47,19 +47,39 @@ async function command<T>(name: string, args: Record<string, unknown>): Promise<
   }
 }
 
-/** The address of an attached image for an `<img>`, served by the app. */
-export function imageUrl(attachment: string): string {
-  return convertFileSrc(attachment, "gk-file");
+/**
+ * The address of an attached image for an `<img>`, served by the app. With
+ * `content` (its hash or version), the address names that content, which
+ * the web view may keep; without, it asks again each time, as a new version
+ * may have come.
+ */
+export function imageUrl(attachment: string, content?: string | number): string {
+  return `${convertFileSrc(attachment, "gk-file")}${content === undefined ? "" : `?v=${encodeURIComponent(String(content))}`}`;
 }
 
-/** The address of an attached image's thumbnail (a PNG, at most 256 pixels a side), served by the app. */
-export function thumbnailUrl(attachment: string): string {
-  return `${imageUrl(attachment)}/thumb`;
+/** The address of an attached image's thumbnail (a PNG, at most 256 pixels a side), served by the app; `content` as for {@link imageUrl}. */
+export function thumbnailUrl(attachment: string, content?: string | number): string {
+  return `${convertFileSrc(attachment, "gk-file")}/thumb${content === undefined ? "" : `?v=${encodeURIComponent(String(content))}`}`;
 }
 
-/** Lets the person choose files in the system's dialog and attaches them to `owner`. */
-export function chooseAndAttach(owner: FileOwner): Promise<Attached> {
-  return command<Attached>("attach_files", ownerInput(owner));
+/** Lets the person choose files in the system's dialog and attaches them to `owner`; `ask` answers, from their names, whether they are new versions of files attached already (`null`: attach nothing). */
+export async function chooseAndAttach(owner: FileOwner, ask: (names: readonly string[]) => Promise<boolean | null>): Promise<Attached> {
+  const chosen = await command<{ id: number; names: string[] } | null>("choose_files", {});
+  if (chosen === null) {
+    return { files: [], failed: [] };
+  }
+  const asVersion = await ask(chosen.names);
+  return asVersion === null ? { files: [], failed: [] } : attachDrop(chosen.id, owner, asVersion);
+}
+
+/** Lets the person choose one file in the system's dialog and uploads it as the new version of `attachment`; `null` when nothing was chosen. */
+export function chooseVersion(attachment: string): Promise<FileVersionChange | null> {
+  return command<FileVersionChange | null>("upload_version", { attachment });
+}
+
+/** Uploads a file the page holds as the new version of `attachment`. */
+export async function uploadBrowserVersion(call: Call, attachment: string, file: File): Promise<FileVersionChange> {
+  return call("file.upload_version", { attachment, data_base64: await base64Of(file), client_request_id: crypto.randomUUID() });
 }
 
 /** Reads a file of the page's own as Base64. */
@@ -77,13 +97,13 @@ function base64Of(file: Blob): Promise<string> {
   });
 }
 
-/** Attaches files the page holds (from its file field or a drop in a browser), one call each. */
-export async function attachBrowserFiles(call: Call, owner: FileOwner, files: readonly File[]): Promise<Attached> {
+/** Attaches files the page holds (from its file field or a drop in a browser), one call each; with `asVersion`, a file of the same name attached already gets it as its new version. */
+export async function attachBrowserFiles(call: Call, owner: FileOwner, files: readonly File[], asVersion = false): Promise<Attached> {
   const attached: Attached = { files: [], failed: [] };
   for (const file of files) {
     try {
       const data = await base64Of(file);
-      attached.files.push(await call("file.attach", { ...ownerInput(owner), name: file.name, data_base64: data, client_request_id: crypto.randomUUID() }));
+      attached.files.push(await call("file.attach", { ...ownerInput(owner), name: file.name, data_base64: data, client_request_id: crypto.randomUUID(), ...(asVersion ? { as_version: true } : {}) }));
     } catch (error: unknown) {
       attached.failed.push({ name: file.name, error: error instanceof OpFailure ? error.error : toCallError(error) });
     }
@@ -91,14 +111,14 @@ export async function attachBrowserFiles(call: Call, owner: FileOwner, files: re
   return attached;
 }
 
-/** Opens an attached file in the desktop's default app. Executables are refused: save them. */
-export function openAttachment(attachment: string): Promise<void> {
-  return command<undefined>("open_file", { attachment });
+/** Opens an attached file (its version numbered `version`, or the current one) in the desktop's default app. Executables are refused: save them. */
+export function openAttachment(attachment: string, version?: number): Promise<void> {
+  return command<undefined>("open_file", { attachment, ...(version === undefined ? {} : { version }) });
 }
 
-/** Saves a copy of an attached file where the person chooses; whether it was saved. */
-export function saveAttachment(attachment: string): Promise<boolean> {
-  return command<boolean>("save_file", { attachment });
+/** Saves a copy of an attached file (its version numbered `version`, or the current one) where the person chooses; whether it was saved. */
+export function saveAttachment(attachment: string, version?: number): Promise<boolean> {
+  return command<boolean>("save_file", { attachment, ...(version === undefined ? {} : { version }) });
 }
 
 /** Files dragged over the window from the desktop, in CSS pixels. */
@@ -134,9 +154,9 @@ export function onDesktopDrop(listener: (event: DesktopDrop) => void): () => voi
   };
 }
 
-/** Attaches the files of a desktop drop to `owner`. */
-export function attachDrop(drop: number, owner: FileOwner): Promise<Attached> {
-  return command<Attached>("attach_drop", { drop, ...ownerInput(owner) });
+/** Attaches the files of a desktop drop to `owner`; with `asVersion`, files of names attached already become their new versions. */
+export function attachDrop(drop: number, owner: FileOwner, asVersion = false): Promise<Attached> {
+  return command<Attached>("attach_drop", { drop, ...ownerInput(owner), ...(asVersion ? { asVersion: true } : {}) });
 }
 
 /** What takes files dropped at a point of the window, if anything: a task's panel or a wiki page ({@link ownerKey}). */

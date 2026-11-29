@@ -890,6 +890,8 @@ fn settings_can_be_set_back_to_their_default() {
 /// migration after version 3 must be undone here, which
 /// `going_back_to_3_drops_everything_later_migrations_made` checks.
 const BACK_TO_3: &str = "
+    DROP TRIGGER attachments_first_version; ALTER TABLE attachments DROP COLUMN version_id;
+    DROP TABLE attachment_versions;
     DROP TABLE wiki_mirror_files; DROP TABLE wiki_mirror_syncs;
     DROP TABLE calendar_feeds;
     DROP TABLE commit_tasks; DROP TABLE commit_branches; DROP TABLE commits;

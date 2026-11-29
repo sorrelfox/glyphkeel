@@ -366,6 +366,7 @@ export function seed(today: Date, seedNumber = 7): FakeState {
       agent_approvals: { read_only: "off", standard: "off", full: "off", expire_days: 14 },
       days_per_week: 5,
       file_max_mb: 100,
+      file_versions_max: 10,
       hours_per_day: 8,
       reminder_time: "09:00",
       timer_reminder_hours: 8,

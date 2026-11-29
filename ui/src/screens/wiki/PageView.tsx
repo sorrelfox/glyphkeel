@@ -107,7 +107,11 @@ export function PageView(props: PageViewProps) {
   const lookup = useCall();
   // Files dropped on the page are attached to it.
   const owner = { page: pageId };
-  const drop = useFileDrop(owner, writable && found.data !== undefined);
+  const drop = useFileDrop(
+    owner,
+    writable && found.data !== undefined,
+    (found.data?.files ?? []).map((file) => file.name),
+  );
 
   // `E` edits the page from anywhere in the window but a text field, an open
   // dialog or menu, and a task panel beside the page (which has its own).
@@ -315,6 +319,7 @@ export function PageView(props: PageViewProps) {
           {t("wiki-files-drop-here", { page: page.title })}
         </div>
       )}
+      {drop.prompt}
       {exporting && (
         <ExportPageDialog
           page={{ id: page.id, slug: page.slug, title: page.title, project: page.project, hasChildren: (page.children ?? []).length > 0 }}

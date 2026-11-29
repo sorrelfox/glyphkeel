@@ -50,6 +50,8 @@ import {
   type EntityChange,
   type TrashEntry,
   type FileChange,
+  type FileVersion,
+  type FileVersionChange,
   type FileIndexStatus,
   type Hue,
   type Link,
@@ -108,7 +110,7 @@ import { decodeBase64, materialize, recordedFields, sniff, textInside } from "./
 import { type FakeField, applyValues, createField, deleteField, fieldOut, fieldsFor, fieldsOf, fillRequired, findField, followField, lackingRequired, listedValues, moveMatches, moveValues, placeField, queryFields, queryName, shownFor as shownFieldFor, taskValues, updateField } from "./fields";
 import { checklistOf, escapeHtml, merge3, publicChecklist, renderFake, setChecked, unifiedDiff } from "./markdown";
 import { newProject, nextFileId, nextId, nextUuid, SAMPLE_AGENT } from "./seed";
-import { type FakeComment, type FakeFile, type FakeProject, type FakeRelation, type FakeReminder, type FakeRevision, type FakeState, type FakeStatus, type FakeTask, type FakeTimeEntry, type FakeWikiMirror, type FakeWikiPage, type FakeWorkKind } from "./state";
+import { type FakeComment, type FakeFile, type FakeFileVersion, type FakeProject, type FakeRelation, type FakeReminder, type FakeRevision, type FakeState, type FakeStatus, type FakeTask, type FakeTimeEntry, type FakeWikiMirror, type FakeWikiPage, type FakeWorkKind } from "./state";
 import { BUILT_IN_TEMPLATES, fillPlaceholders, inTemplates } from "./wikiExtras";
 import { checkReadOnly, enter as enterRules } from "./rules";
 import { parseNaturalDay } from "./naturalDate";
@@ -1601,10 +1603,128 @@ export class FakeWorkspace {
     return { files: live.length, read: live.length, waiting: 0, with_text: withText, skipped: live.filter((file) => read(file) && file.text === undefined).length };
   }
 
+  /** The versions of `file`, oldest first, its first made from the file itself. */
+  private versionsOf(file: FakeFile): FakeFileVersion[] {
+    file.versions ??= [
+      {
+        id: `${file.id}-v1`,
+        number: 1,
+        mime: file.mime,
+        kind: file.kind,
+        size: file.size,
+        base64: file.base64,
+        ...(file.text === undefined ? {} : { text: file.text }),
+        ...(file.width === undefined ? {} : { width: file.width }),
+        ...(file.height === undefined ? {} : { height: file.height }),
+        createdAt: file.createdAt,
+        deletedAt: null,
+      },
+    ];
+    file.current ??= 1;
+    return file.versions;
+  }
+
+  private fileVersion(file: FakeFile, version: FakeFileVersion): FileVersion {
+    return {
+      id: version.id,
+      number: version.number,
+      ...(version.number === (file.current ?? 1) ? { current: true } : {}),
+      mime: version.mime,
+      kind: version.kind,
+      size: version.size,
+      sha256: `sample-${version.id}`,
+      ...some("width", version.width),
+      ...some("height", version.height),
+      added_by: { kind: "user", name: "You" },
+      created_at: version.createdAt,
+    };
+  }
+
+  /** The versions of `file` outside the trash, newest first. */
+  private liveVersions(file: FakeFile): FileVersion[] {
+    return this.versionsOf(file)
+      .filter((version) => version.deletedAt === null)
+      .reverse()
+      .map((version) => this.fileVersion(file, version));
+  }
+
+  /** Makes `version` the current version of `file`. */
+  private makeCurrent(file: FakeFile, version: FakeFileVersion): void {
+    file.current = version.number;
+    file.mime = version.mime;
+    file.kind = version.kind;
+    file.size = version.size;
+    file.base64 = version.base64;
+    delete file.text;
+    delete file.width;
+    delete file.height;
+    Object.assign(file, version.text === undefined ? {} : { text: version.text }, version.width === undefined ? {} : { width: version.width }, version.height === undefined ? {} : { height: version.height });
+  }
+
+  /** Adds a version of `file` with this content, makes it current and moves the oldest beyond the limit to the trash. */
+  private addVersion(file: FakeFile, content: Omit<FakeFileVersion, "id" | "number" | "createdAt" | "deletedAt">): Result<FileVersionChange> {
+    const all = this.versionsOf(file);
+    const number = Math.max(...all.map((version) => version.number)) + 1;
+    const version: FakeFileVersion = { ...content, id: `${file.id}-v${String(number)}`, number, createdAt: this.today().toISOString(), deletedAt: null };
+    all.push(version);
+    this.makeCurrent(file, version);
+    const keep = this.state.settings.file_versions_max;
+    const pruned: FileVersion[] = [];
+    let live = all.filter((each) => each.deletedAt === null);
+    while (live.length > keep) {
+      const oldest = live.find((each) => each.number !== file.current);
+      if (!oldest) {
+        break;
+      }
+      oldest.deletedAt = this.today().toISOString();
+      pruned.push(this.fileVersion(file, oldest));
+      live = all.filter((each) => each.deletedAt === null);
+    }
+    const task = this.state.tasks.find((candidate) => candidate.id === file.taskId);
+    if (task) {
+      this.touch(task, false);
+    }
+    return {
+      output: { file: this.attachment(file), version: this.fileVersion(file, version), ...(pruned.length > 0 ? { pruned } : {}) },
+      changes: [{ entity: "attachment", id: file.id, fields: ["version"], ...some("project", task && this.projectOf(task).key) }],
+    };
+  }
+
+  private uploadVersion(file: FakeFile, data: string): Result<FileVersionChange> {
+    const bytes = decodeBase64(data);
+    if (!bytes) {
+      fail("invalid", "Give the file's content as Base64.", { details: { path: "data_base64" } });
+    }
+    const limit = this.state.settings.file_max_mb * 1024 * 1024;
+    if (bytes.length > limit) {
+      fail("limit", `A file has at most ${String(this.state.settings.file_max_mb)} MB.`, { details: { max: limit } });
+    }
+    if (data === file.base64) {
+      return { output: { file: this.attachment(file), unchanged: true }, changes: [] };
+    }
+    const sniffed = sniff(bytes, file.name);
+    const inside = textInside(bytes, sniffed.mime);
+    return this.addVersion(file, { ...sniffed, size: bytes.length, base64: data, ...(inside === undefined ? {} : { text: inside }) });
+  }
+
+  /** Version `number` of `file`, outside the trash. */
+  private liveVersion(file: FakeFile, number: number): FakeFileVersion {
+    const version = this.versionsOf(file).find((each) => each.number === number && each.deletedAt === null);
+    if (!version) {
+      fail("not_found", `The file has no version ${String(number)} outside the trash.`, { details: { field: "version", message_id: "file-version-not-found" } });
+    }
+    return version;
+  }
+
   private attachment(file: FakeFile): Attachment {
     const task = this.state.tasks.find((candidate) => candidate.id === file.taskId);
     const page = file.pageId === undefined ? undefined : (this.state.wiki ?? []).find((candidate) => candidate.id === file.pageId);
+    const current = file.current ?? 1;
+    const versions = file.versions?.filter((version) => version.deletedAt === null).length ?? 1;
+    const at = file.versions?.find((version) => version.number === current)?.createdAt;
     return {
+      ...(current > 1 ? { version: current, ...(at === undefined ? {} : { version_at: at }) } : {}),
+      ...(versions > 1 ? { versions } : {}),
       ...(page ? { page: page.id, project: this.projectKeyOf(page) } : {}),
       id: file.id,
       name: file.name,
@@ -1713,6 +1833,17 @@ export class FakeWorkspace {
       fail("not_found", `There is no comment ${id}.`);
     }
     return comment;
+  }
+
+  /** Refuses changes to `file` while its task's project is archived or its page's wiki can't change. */
+  private fileWritable(file: FakeFile): void {
+    const task = this.state.tasks.find((candidate) => candidate.id === file.taskId);
+    const page = file.pageId === undefined ? undefined : (this.state.wiki ?? []).find((candidate) => candidate.id === file.pageId);
+    if (page) {
+      this.wikiWritable(this.projectKeyOf(page));
+    } else if (task) {
+      this.writable(this.projectOf(task).key);
+    }
   }
 
   private liveFile(id: string): FakeFile {
@@ -4498,16 +4629,67 @@ export class FakeWorkspace {
       return this.commentChange(comment, ["trashed"]);
     },
     "file.get": ({ attachment }) => this.attachment(this.liveFile(attachment)),
-    "file.read": ({ attachment }) => {
-      const file = this.liveFile(attachment);
+    "file.read": ({ attachment, version: number }) => {
+      const live = this.liveFile(attachment);
+      const chosen = number === null || number === undefined ? null : this.liveVersion(live, number);
+      const file: FakeFile = chosen ? { ...live } : live;
+      if (chosen) {
+        this.makeCurrent(file, chosen);
+      }
+      const shown = this.attachment(file);
+      const versions = (live.versions?.filter((each) => each.deletedAt === null).length ?? 1) > 1 ? { versions: this.liveVersions(live) } : {};
       if (file.kind === "image") {
-        return { file: this.attachment(file), data_base64: file.base64, truncated: false };
+        return { file: shown, ...versions, data_base64: file.base64, truncated: false };
       }
       if (file.kind === "text") {
         const bytes = decodeBase64(file.base64) ?? new Uint8Array();
-        return { file: this.attachment(file), text: new TextDecoder().decode(bytes), truncated: false };
+        return { file: shown, ...versions, text: new TextDecoder().decode(bytes), truncated: false };
       }
-      return { file: this.attachment(file), note: "Only text files and images are shown.", truncated: false };
+      return { file: shown, ...versions, note: "Only text files and images are shown.", truncated: false };
+    },
+    "file.versions": ({ attachment }) => {
+      const file = this.liveFile(attachment);
+      return { file: this.attachment(file), versions: this.liveVersions(file), keep: this.state.settings.file_versions_max };
+    },
+    "file.upload_version": ({ attachment, data_base64, path }) => {
+      if (path !== null && path !== undefined) {
+        fail("invalid", "The sample workspace can't read files from disk.", { details: { path: "path" } });
+      }
+      const file = this.liveFile(attachment);
+      this.fileWritable(file);
+      return this.uploadVersion(file, data_base64 ?? "");
+    },
+    "file.restore_version": ({ attachment, version: number }) => {
+      const file = this.liveFile(attachment);
+      this.fileWritable(file);
+      const version = this.liveVersion(file, number);
+      if (version.number === (file.current ?? 1)) {
+        return { output: { file: this.attachment(file), unchanged: true }, changes: [] };
+      }
+      return this.addVersion(file, {
+        mime: version.mime,
+        kind: version.kind,
+        size: version.size,
+        base64: version.base64,
+        ...(version.text === undefined ? {} : { text: version.text }),
+        ...(version.width === undefined ? {} : { width: version.width }),
+        ...(version.height === undefined ? {} : { height: version.height }),
+      });
+    },
+    "file.delete_version": ({ attachment, version: number }) => {
+      const file = this.liveFile(attachment);
+      this.fileWritable(file);
+      const version = this.liveVersion(file, number);
+      if (version.number === (file.current ?? 1)) {
+        fail("conflict", `Version ${String(number)} is the current version, so it can't be deleted.`, { hint: "Restore another version first, or delete the whole file.", details: { message_id: "file-version-delete-current" } });
+      }
+      const shown = this.fileVersion(file, version);
+      file.versions = this.versionsOf(file).filter((each) => each !== version);
+      const task = this.state.tasks.find((candidate) => candidate.id === file.taskId);
+      return {
+        output: { file: this.attachment(file), version: shown },
+        changes: [{ entity: "attachment_version", id: version.id, fields: ["purged"], ...some("project", task && this.projectOf(task).key) }],
+      };
     },
     "file.thumbnail": ({ attachment }) => {
       const file = this.liveFile(attachment);
@@ -4523,7 +4705,7 @@ export class FakeWorkspace {
         height: Math.max(1, Math.round(file.height * scale)),
       };
     },
-    "file.attach": ({ task: key, comment: commentId, page: pageRef, project: projectRef, data_base64, name, path }) => {
+    "file.attach": ({ task: key, comment: commentId, page: pageRef, project: projectRef, data_base64, name, path, as_version }) => {
       if (path !== null && path !== undefined) {
         fail("invalid", "The sample workspace can't read files from disk.", { details: { path: "path" } });
       }
@@ -4545,6 +4727,15 @@ export class FakeWorkspace {
       const limit = this.state.settings.file_max_mb * 1024 * 1024;
       if (bytes.length > limit) {
         fail("limit", `A file has at most ${String(this.state.settings.file_max_mb)} MB.`, { details: { max: limit } });
+      }
+      if (as_version === true) {
+        const same = this.state.files
+          .filter((candidate) => candidate.deletedAt === null && candidate.name === name.trim() && (page ? candidate.pageId === page.id : candidate.taskId === task?.id && candidate.commentId === (comment?.id ?? null)))
+          .at(-1);
+        if (same) {
+          const change = this.uploadVersion(same, data_base64 ?? "");
+          return { output: { file: change.output.file, deleted: false, new_version: true, ...(change.output.unchanged === true ? { unchanged: true } : {}) }, changes: change.changes };
+        }
       }
       const sniffed = sniff(bytes, name);
       const inside = textInside(bytes, sniffed.mime);

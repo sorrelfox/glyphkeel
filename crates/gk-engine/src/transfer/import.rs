@@ -819,6 +819,9 @@ fn check(parsed: &mut Parsed) -> Result<(), Rejected> {
             if a.file_name.is_empty() || a.file_name.len() > 1024 {
                 return Err(bad(fp, i + 1, "transfer-invalid-file-name"));
             }
+            if !versions_fit(a, &parsed.blobs) {
+                return Err(bad(fp, i + 1, "transfer-invalid-file-versions"));
+            }
             counts.attachments += 1;
         }
         let ap = format!("{dir}/activity.jsonl");
@@ -2185,6 +2188,7 @@ fn write(
                 a.deleted_at,
                 plan.group(a.deleted_group.as_ref()),
             ])?;
+            write_versions(tx, a, aid, now, |g| plan.group(g))?;
             let task = match a.owner_kind.as_str() {
                 "task" => Some(&a.owner_id),
                 "comment" => comment_task.get(&a.owner_id).copied(),
@@ -2561,4 +2565,78 @@ fn work_kind(
         params![b(id), name, fold(&name), at, actor_kind, actor_name],
     )?;
     Ok(id)
+}
+
+/// Whether the versions of archived file `a` fit: numbered once each, their
+/// contents in the archive, and the current one (`version`) among them
+/// with the file's own content.
+fn versions_fit(a: &Attachment, blobs: &BTreeMap<String, u64>) -> bool {
+    if a.versions.is_empty() {
+        return a.version.is_none_or(|n| n == 1);
+    }
+    let mut numbers = HashSet::new();
+    for v in &a.versions {
+        if v.number == 0 || !numbers.insert(v.number) || blobs.get(&v.sha256) != Some(&v.size) {
+            return false;
+        }
+    }
+    a.versions
+        .iter()
+        .any(|v| Some(v.number) == a.version && v.sha256 == a.sha256 && v.deleted_at.is_none())
+}
+
+/// Writes the versions of archived file `a`, imported as attachment `aid`,
+/// in place of the first version its row was given.
+fn write_versions(
+    tx: &Transaction<'_>,
+    a: &Attachment,
+    aid: Id,
+    now: i64,
+    group: impl Fn(Option<&String>) -> Option<Vec<u8>>,
+) -> Result<(), Failure> {
+    if a.versions.is_empty() {
+        return Ok(());
+    }
+    tx.execute(
+        "DELETE FROM attachment_versions WHERE attachment_id = ?1",
+        [b(aid)],
+    )?;
+    for v in &a.versions {
+        tx.prepare_cached(
+            "INSERT OR IGNORE INTO blobs (sha256, size, created_at) VALUES (?1, ?2, ?3)",
+        )?
+        .execute(params![
+            v.sha256,
+            i64::try_from(v.size).unwrap_or(i64::MAX),
+            now
+        ])?;
+        let vid = Id::generate_at(u64::try_from(v.created_at).unwrap_or(0));
+        tx.prepare_cached(
+            "INSERT INTO attachment_versions (id, attachment_id, number, mime, size, sha256,
+               width, height, actor_kind, actor_name, created_at, deleted_at, deleted_group)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+        )?
+        .execute(params![
+            b(vid),
+            b(aid),
+            v.number,
+            v.mime,
+            i64::try_from(v.size).unwrap_or(i64::MAX),
+            v.sha256,
+            v.width,
+            v.height,
+            v.actor_kind,
+            v.actor_name,
+            v.created_at,
+            v.deleted_at,
+            group(v.deleted_group.as_ref()),
+        ])?;
+        if Some(v.number) == a.version {
+            tx.execute(
+                "UPDATE attachments SET version_id = ?2 WHERE id = ?1",
+                params![b(aid), b(vid)],
+            )?;
+        }
+    }
+    Ok(())
 }

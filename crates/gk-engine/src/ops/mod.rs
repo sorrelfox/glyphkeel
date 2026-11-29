@@ -27,6 +27,7 @@ pub(crate) mod draft;
 pub(crate) mod duplicate;
 pub(crate) mod fields;
 pub(crate) mod file;
+pub(crate) mod file_version;
 pub(crate) mod folder;
 pub(crate) mod gantt_layout;
 pub(crate) mod git;

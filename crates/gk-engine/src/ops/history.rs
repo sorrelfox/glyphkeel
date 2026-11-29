@@ -33,7 +33,7 @@ use super::{
     lookup, project, relation, reminder, settings, sprint, task, time, trash, version, view, wiki,
     work_kind,
 };
-use super::{automation, baseline, dashboard, folder, git, recurrence, template};
+use super::{automation, baseline, dashboard, file_version, folder, git, recurrence, template};
 use crate::failure::Failure;
 use crate::messages;
 use crate::registry::{QueryCtx, Registry};
@@ -280,6 +280,14 @@ pub(crate) fn task_of(
                      END
                 FROM attachments a WHERE a.id = ?1)"
         }
+        file_version::ENTITY => {
+            "(SELECT CASE a.owner_kind
+                       WHEN 'task' THEN a.owner_id
+                       WHEN 'comment' THEN (SELECT c.task_id FROM comments c WHERE c.id = a.owner_id)
+                     END
+                FROM attachment_versions v JOIN attachments a ON a.id = v.attachment_id
+               WHERE v.id = ?1)"
+        }
         _ => return Ok(None),
     };
     let Ok(id) = id.parse::<Id>() else {
@@ -478,6 +486,8 @@ pub(crate) fn current(
         (comment::ENTITY, "created" | "trashed") => comment::raw_life(tx, id, field)?,
         (comment::ENTITY, "body") => comment::raw_body(tx, id)?,
         (file::ENTITY, "created" | "trashed") => file::raw_life(tx, id, field)?,
+        (file::ENTITY, file_version::CURRENT) => file_version::raw_current(tx, id)?,
+        (file_version::ENTITY, "created" | "trashed") => file_version::raw_life(tx, id, field)?,
         (time::ENTRY, "created" | "trashed") => time::raw_life(tx, id, field)?,
         (time::ENTRY, "date" | "minutes" | "note" | time::WORK_KIND_FIELD) => {
             time::raw_field(tx, id, field)?
@@ -631,6 +641,10 @@ fn apply(
             comment::set_body(w, id, project, body).map(drop)
         }
         (file::ENTITY, "created" | "trashed") => file::set_live(w, id, project, field, value),
+        (file::ENTITY, file_version::CURRENT) => file_version::apply_current(w, id, project, value),
+        (file_version::ENTITY, "created" | "trashed") => {
+            file_version::set_live(w, id, project, field, value)
+        }
         (time::ENTRY, "created" | "trashed") => time::set_live(w, id, project, field, value),
         (time::ENTRY, "date" | "minutes" | "note" | time::WORK_KIND_FIELD) => {
             time::apply_field(w, id, project, field, value)

@@ -428,6 +428,11 @@ export function describeEntry(t: Translate, names: Names, entry: ActivityEntry):
       if (has("created")) {
         return [t("history-file-attached", { name })];
       }
+      if (has("version")) {
+        // Its current version changed: an upload, a restore, or their Undo.
+        const file = names.task.files?.find((each) => each.id === entry.id);
+        return [file ? t("history-file-version-named", { name: file.name }) : t("history-file-version")];
+      }
       return [t(fields.trashed?.after === true ? "history-file-trashed" : "history-file-restored")];
     }
     case "time_entry": {

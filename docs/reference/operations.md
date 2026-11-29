@@ -193,6 +193,10 @@ The safety class decides who may run an operation:
 | `file.attach` | write | app, command line, MCP | `attach_file` | `glyphkeel file attach` |
 | `file.delete` | trash | app, command line, MCP | `delete_attachment` | `glyphkeel file delete <attachment>` |
 | `file.cover` | write | app, command line, MCP | `set_card_cover` | `glyphkeel file cover <task>` |
+| `file.versions` | read | app, command line, MCP | `read_attachment` | `glyphkeel file versions <attachment>` |
+| `file.upload_version` | write | app, command line, MCP | `attach_file` | `glyphkeel file upload-version <attachment>` |
+| `file.restore_version` | write | app, command line, MCP | `restore_file_version` | `glyphkeel file restore-version <attachment> <version>` |
+| `file.delete_version` | permanent | app, command line, MCP | `delete_file_version` | `glyphkeel file delete-version <attachment> <version>` |
 | `file.index_status` | read | app | — | — |
 | `file.reindex` | write | app | — | — |
 | `agent.sessions` | read | app, command line, MCP | `get_activity` | `glyphkeel agents sessions` |
@@ -1327,7 +1331,7 @@ Input: `FileRef`. Output: `Attachment`. Schemas: [catalog.schema.json](catalog.s
 
 An attached file's content: text for text files, Base64 for images, otherwise only its details.
 
-Input: `FileRef`. Output: `FileContent`. Schemas: [catalog.schema.json](catalog.schema.json).
+Input: `FileReadInput`. Output: `FileContent`. Schemas: [catalog.schema.json](catalog.schema.json).
 
 ## `file.thumbnail`
 
@@ -1354,6 +1358,30 @@ Input: `FileRef`. Output: `FileChange`. Schemas: [catalog.schema.json](catalog.s
 Choose the PNG, JPEG, GIF or WebP image attached to a task that its board card shows as its cover, or choose none; boards show covers when their layout's covers setting is on.
 
 Input: `FileCoverInput`. Output: `FileCoverChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `file.versions`
+
+An attached file's versions outside the trash, newest first: number, size, type, who uploaded each and when.
+
+Input: `FileRef`. Output: `FileVersions`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `file.upload_version`
+
+Upload a new version of an attached file, from a local file or Base64 data; the earlier versions are kept, the oldest beyond the workspace's file_versions_max go to the trash, and content the same as the current version changes nothing.
+
+Input: `FileUploadVersionInput`. Output: `FileVersionChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `file.restore_version`
+
+Make an earlier version of an attached file current again, as a new version: no version is lost.
+
+Input: `FileVersionRef`. Output: `FileVersionChange`. Schemas: [catalog.schema.json](catalog.schema.json).
+
+## `file.delete_version`
+
+Delete one earlier version of an attached file for good, with its content when nothing else uses it. The current version can't be deleted. Can't be undone.
+
+Input: `FileVersionRef`. Output: `FileVersionChange`. Schemas: [catalog.schema.json](catalog.schema.json).
 
 ## `file.index_status`
 

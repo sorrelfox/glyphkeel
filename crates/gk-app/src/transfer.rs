@@ -89,6 +89,8 @@ pub(crate) const CHOSEN_PATHS: &[(&str, &str)] = &[
     // Keeping the folder a mirror has, or changing its mode, is fine.
     ("wiki.mirror.update", "to"),
     ("file.attach", "path"),
+    // The app's `upload_version` command reads the chosen file itself.
+    ("file.upload_version", "path"),
     // The app's folder chooser sets it (`save_calendar_feed_in_folder`).
     ("calendar.feed.save", "folder"),
     // Setting it back to the default, with no folder, is fine.

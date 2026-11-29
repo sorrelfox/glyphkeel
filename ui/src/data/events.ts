@@ -46,7 +46,9 @@ export const ENTITY_QUERIES: Readonly<Record<string, readonly OpId[]>> = {
   gantt_layout: ["gantt.layout.get"],
   // Cards count comments and files, and show the Blocked badge.
   comment: ["trash.list", "comment.list", "task.get", "board.get", "board.get_across", "markdown.render", "task.search", "today.get", "search.query", ...LINKS],
-  attachment: ["trash.list", "comment.list", "task.get", "board.get", "board.get_across", "file.get", "file.read", "task.search", "search.query", "wiki.get"],
+  attachment: ["trash.list", "comment.list", "task.get", "board.get", "board.get_across", "file.get", "file.read", "file.versions", "file.thumbnail", "task.search", "search.query", "wiki.get"],
+  // A file's versions: the file's row and its versions, the trash.
+  attachment_version: ["trash.list", "task.get", "file.get", "file.read", "file.versions", "wiki.get"],
   // The Gantt chart draws blocks links as dependencies.
   relation: ["task.get", "board.get", "board.get_across", "task.search", "schedule.get", "schedule.preview_move"],
   // Cards and the task show the time spent; the report adds it up.

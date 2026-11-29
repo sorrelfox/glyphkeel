@@ -741,6 +741,22 @@ function WorkspacePage() {
           </Row>
         </Group>
       )}
+      {settings.data && (
+        <Group title={t("preferences-files")}>
+          <Row label={t("preferences-file-versions")} about={t("preferences-file-versions-about")}>
+            <NumberSetting
+              label={t("preferences-file-versions")}
+              value={settings.data.file_versions_max}
+              min={1}
+              max={100}
+              unit={t("preferences-unit-versions", { count: settings.data.file_versions_max })}
+              onSave={(file_versions_max) => {
+                change({ file_versions_max });
+              }}
+            />
+          </Row>
+        </Group>
+      )}
     </>
   );
 }

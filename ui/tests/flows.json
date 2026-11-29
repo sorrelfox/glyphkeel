@@ -211,6 +211,12 @@
       "ports": { "ui": 5362 }
     },
     {
+      "name": "fileversions",
+      "config": "playwright.fileversions.config.ts",
+      "about": "versions of attached files: the same-name question, the versions popover, Restore, Delete and a new upload, on sample data",
+      "ports": { "ui": 5374 }
+    },
+    {
       "name": "pseudo",
       "config": "playwright.pseudo.config.ts",
       "about": "screenshots in a pseudo-locale, on the development server (the pseudo suite)",

@@ -27,6 +27,9 @@ pub struct Settings {
     pub week_start: WeekStart,
     /// The largest file that can be attached, in megabytes.
     pub file_max_mb: u32,
+    /// The most versions kept of each attached file; older ones go to the
+    /// trash.
+    pub file_versions_max: u32,
     /// The most an agent may do, whatever profile it asks for.
     pub agent_max_profile: Profile,
     /// Whether an agent whose client can ask the person may ask to make
@@ -63,6 +66,7 @@ impl Default for Settings {
             days_per_week: 5,
             week_start: WeekStart::Monday,
             file_max_mb: 100,
+            file_versions_max: 10,
             agent_max_profile: Profile::Standard,
             agent_confirmations: true,
             agent_limits: AgentLimits::DEFAULT,
@@ -114,6 +118,10 @@ pub struct SettingsPatch {
     /// The largest file that can be attached, in megabytes, 1 to 1024.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_max_mb: Option<u32>,
+    /// The most versions kept of each attached file, 1 to 100; older ones
+    /// go to the trash. Only the person changes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file_versions_max: Option<u32>,
     /// Hours a timer runs before it reminds that it is still running, 0
     /// (never) to 24.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -139,6 +147,8 @@ pub enum SettingKey {
     WeekStart,
     /// The largest file that can be attached (default 100 MB).
     FileMaxMb,
+    /// The most versions kept of each attached file (default 10).
+    FileVersionsMax,
     /// Hours before a running timer reminds (default 8).
     TimerReminderHours,
 }
@@ -154,6 +164,7 @@ impl SettingKey {
             Self::DaysPerWeek => "days_per_week",
             Self::WeekStart => "week_start",
             Self::FileMaxMb => "file_max_mb",
+            Self::FileVersionsMax => "file_versions_max",
             Self::TimerReminderHours => "timer_reminder_hours",
         }
     }

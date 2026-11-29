@@ -61,13 +61,51 @@ struct FileInfo {
 
 fn file_info(workspace: &Workspace, attachment: &str) -> Result<FileInfo, OpError> {
     let value = workspace.call("file.get", json!({ "attachment": attachment }), None)?;
-    serde_json::from_value(value).map_err(|e| {
-        crate::messages::error(
-            "file-details-unreadable",
-            &[("error", e.to_string())],
-            OpError::storage,
-        )
-    })
+    serde_json::from_value(value).map_err(unreadable)
+}
+
+fn unreadable(e: serde_json::Error) -> OpError {
+    crate::messages::error(
+        "file-details-unreadable",
+        &[("error", e.to_string())],
+        OpError::storage,
+    )
+}
+
+/// The details of attached file `attachment` as its version `version`
+/// (its number), or as its current version.
+fn version_info(
+    workspace: &Workspace,
+    attachment: &str,
+    version: Option<u32>,
+) -> Result<FileInfo, OpError> {
+    let info = file_info(workspace, attachment)?;
+    let Some(number) = version else {
+        return Ok(info);
+    };
+    let listed = workspace.call("file.versions", json!({ "attachment": attachment }), None)?;
+    let found = listed["versions"]
+        .as_array()
+        .and_then(|all| all.iter().find(|v| v["number"] == number))
+        .cloned()
+        .ok_or_else(|| {
+            crate::messages::error(
+                "file-version-unknown",
+                &[("version", number.to_string())],
+                |m| OpError::not_found(m, &[]),
+            )
+        })?;
+    serde_json::from_value(json!({
+        "id": info.id,
+        "name": info.name,
+        "kind": found["kind"],
+        "mime": found["mime"],
+        "sha256": found["sha256"],
+        "size": found["size"],
+        "width": found["width"],
+        "height": found["height"],
+    }))
+    .map_err(unreadable)
 }
 
 /// The stored content of `info`.
@@ -123,7 +161,29 @@ fn status(code: StatusCode) -> Response<Vec<u8>> {
     response
 }
 
-/// Answers a `gk-file:` request for the page.
+/// Answers a `gk-file:` request with the query `query`. A file's content
+/// changes with a new version, so only an address that names the content
+/// (`?v=` and its hash or version) may be kept for good; any other is
+/// asked for again.
+pub(crate) fn respond_to(
+    workspace: &Workspace,
+    method: &str,
+    path: &str,
+    query: Option<&str>,
+) -> Response<Vec<u8>> {
+    let mut response = respond(workspace, method, path);
+    let keyed = query.is_some_and(|q| q.split('&').any(|part| part.starts_with("v=")));
+    if !keyed && response.status() == StatusCode::OK {
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            header::HeaderValue::from_static("private, no-cache"),
+        );
+    }
+    response
+}
+
+/// Answers a `gk-file:` request for the page, for an address that names
+/// the content.
 pub(crate) fn respond(workspace: &Workspace, method: &str, path: &str) -> Response<Vec<u8>> {
     if method != "GET" {
         return status(StatusCode::METHOD_NOT_ALLOWED);
@@ -245,7 +305,7 @@ fn image_response(mime: &str, bytes: Vec<u8>) -> Response<Vec<u8>> {
             header::CONTENT_SECURITY_POLICY,
             "default-src 'none'; style-src 'unsafe-inline'; sandbox",
         )
-        // The content of an attachment never changes.
+        // The address names the content; see `respond_to`.
         .header(header::CACHE_CONTROL, "private, max-age=86400, immutable")
         .body(bytes)
         .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR))
@@ -287,14 +347,24 @@ fn owner(task: Option<String>, page: Option<String>) -> Result<Value, OpError> {
     }
 }
 
-/// Attaches each of `paths` to `owner`, one command each.
-fn attach_paths(workspace: &Workspace, owner: &Value, paths: &[PathBuf]) -> Attached {
+/// Attaches each of `paths` to `owner`, one command each; with
+/// `as_version`, a file of the same name attached there already gets it as
+/// its new version.
+fn attach_paths(
+    workspace: &Workspace,
+    owner: &Value,
+    paths: &[PathBuf],
+    as_version: bool,
+) -> Attached {
     let mut attached = Attached::default();
     for path in paths {
         let result = match path.to_str() {
             Some(text) => {
                 let mut input = owner.clone();
                 input["path"] = json!(text);
+                if as_version {
+                    input["as_version"] = json!(true);
+                }
                 workspace.call("file.attach", input, None)
             }
             None => Err(crate::messages::error(
@@ -314,19 +384,62 @@ fn attach_paths(workspace: &Workspace, owner: &Value, paths: &[PathBuf]) -> Atta
     attached
 }
 
-/// Lets the person choose files and attaches them to `task` or to wiki
-/// page `page`. Choosing nothing attaches nothing.
+/// Files the person chose to attach, kept in Rust like a drop: the page
+/// hears only their names and attaches them with [`attach_drop`], after
+/// asking about names attached already.
+#[derive(Debug, Serialize)]
+pub(crate) struct Chosen {
+    /// The ID to attach them by.
+    id: u64,
+    names: Vec<String>,
+}
+
+/// Lets the person choose files to attach. Choosing nothing gives nothing.
 #[tauri::command]
-pub(crate) async fn attach_files(
+pub(crate) async fn choose_files(
+    window: WebviewWindow,
+    drops: State<'_, Drops>,
+) -> Result<Option<Chosen>, OpError> {
+    let paths = dialog::choose(&window, dialog::Mode::Open).await?;
+    if paths.is_empty() {
+        return Ok(None);
+    }
+    let names = paths.iter().map(|p| display_name(p)).collect();
+    let id = drops.keep(window.label(), paths);
+    Ok(Some(Chosen { id, names }))
+}
+
+/// Lets the person choose one file and uploads it as the new version of
+/// attached file `attachment`. Returns the engine's answer
+/// (`FileVersionChange`), or nothing when nothing was chosen.
+#[tauri::command]
+pub(crate) async fn upload_version(
     window: WebviewWindow,
     workspace: State<'_, Arc<Workspace>>,
-    task: Option<String>,
-    page: Option<String>,
-) -> Result<Attached, OpError> {
-    let owner = owner(task, page)?;
-    let paths = dialog::choose(&window, dialog::Mode::Open).await?;
+    attachment: String,
+) -> Result<Option<Value>, OpError> {
+    let chosen = dialog::choose(&window, dialog::Mode::Version).await?;
+    let Some(path) = chosen.into_iter().next() else {
+        return Ok(None);
+    };
     let workspace = Arc::clone(&workspace);
-    blocking(move || Ok(attach_paths(&workspace, &owner, &paths))).await
+    blocking(move || {
+        let text = path.to_str().ok_or_else(|| {
+            crate::messages::error(
+                "file-path-not-text",
+                &[("name", display_name(&path))],
+                OpError::invalid,
+            )
+        })?;
+        workspace
+            .call(
+                "file.upload_version",
+                json!({ "attachment": attachment, "path": text }),
+                None,
+            )
+            .map(Some)
+    })
+    .await
 }
 
 pub(crate) async fn blocking<T: Send + 'static>(
@@ -447,8 +560,11 @@ pub(crate) fn watch_drops<R: Runtime>(
         .insert(window.label().to_owned(), channel);
 }
 
-/// Attaches the files of drop `drop` to `task` or to wiki page `page`. A
-/// drop can be attached once, only by the window it was made on.
+/// Attaches the files of drop `drop` (or of files chosen with
+/// [`choose_files`]) to `task` or to wiki page `page`; with
+/// `as_version`, files of names attached there already become their new
+/// versions. A drop can be attached once, only by the window it was made
+/// on.
 #[tauri::command]
 pub(crate) async fn attach_drop(
     window: WebviewWindow,
@@ -457,6 +573,7 @@ pub(crate) async fn attach_drop(
     drop: u64,
     task: Option<String>,
     page: Option<String>,
+    as_version: Option<bool>,
 ) -> Result<Attached, OpError> {
     let owner = owner(task, page)?;
     let paths = drops.take(window.label(), drop).ok_or_else(|| {
@@ -467,7 +584,8 @@ pub(crate) async fn attach_drop(
         )
     })?;
     let workspace = Arc::clone(&workspace);
-    blocking(move || Ok(attach_paths(&workspace, &owner, &paths))).await
+    let as_version = as_version.unwrap_or(false);
+    blocking(move || Ok(attach_paths(&workspace, &owner, &paths, as_version))).await
 }
 
 /// Tauri's drop handler, for every window: tells the page, keeping the
@@ -590,18 +708,19 @@ fn may_open(name: &str, mime: &str, kind: &str) -> bool {
         && !(cfg!(windows) && windows_risky(&safe_name(name)))
 }
 
-/// Opens an attached file in the desktop's default app, from a copy in the
-/// workspace's cache. Executables and scripts are refused: save them
-/// instead.
+/// Opens an attached file (its `version`, or its current version) in the
+/// desktop's default app, from a copy in the workspace's cache. Executables
+/// and scripts are refused: save them instead.
 #[tauri::command]
 pub(crate) async fn open_file(
     app: AppHandle,
     workspace: State<'_, Arc<Workspace>>,
     attachment: String,
+    version: Option<u32>,
 ) -> Result<(), OpError> {
     let workspace = Arc::clone(&workspace);
     let copy = blocking(move || {
-        let info = file_info(&workspace, &attachment)?;
+        let info = version_info(&workspace, &attachment, version)?;
         if !may_open(&info.name, &info.mime, &info.kind) {
             return Err(crate::messages::hint(
                 crate::messages::error(
@@ -625,15 +744,18 @@ pub(crate) async fn open_file(
                 OpError::storage,
             )
         };
+        // Each version opens from a folder of its own.
+        let place = match version {
+            Some(n) => format!("{}-{n}", info.id),
+            None => info.id.clone(),
+        };
         let folder = if gk_store::workspace_seals(&layout).is_some()
             || gk_store::file_path(&layout, &info.sha256)
                 .is_some_and(|p| gk_store::looks_sealed(&p).unwrap_or(false))
         {
-            private_copies::folder()
-                .map_err(copy_failed)?
-                .join(&info.id)
+            private_copies::folder().map_err(copy_failed)?.join(&place)
         } else {
-            layout.cache_dir().join("open").join(&info.id)
+            layout.cache_dir().join("open").join(&place)
         };
         let target = folder.join(safe_name(&info.name));
         std::fs::create_dir_all(&folder)
@@ -648,18 +770,19 @@ pub(crate) async fn open_file(
     system::open(&app, &copy).await
 }
 
-/// Saves a copy of an attached file where the person chooses. Returns
-/// whether it was saved.
+/// Saves a copy of an attached file (its `version`, or its current
+/// version) where the person chooses. Returns whether it was saved.
 #[tauri::command]
 pub(crate) async fn save_file(
     window: WebviewWindow,
     workspace: State<'_, Arc<Workspace>>,
     attachment: String,
+    version: Option<u32>,
 ) -> Result<bool, OpError> {
     let workspace = Arc::clone(&workspace);
     let info_workspace = Arc::clone(&workspace);
     let id = attachment.clone();
-    let info = blocking(move || file_info(&info_workspace, &id)).await?;
+    let info = blocking(move || version_info(&info_workspace, &id, version)).await?;
     let chosen = dialog::choose(&window, dialog::Mode::Save(safe_name(&info.name))).await?;
     let Some(target) = chosen.into_iter().next() else {
         return Ok(false);
@@ -903,6 +1026,8 @@ fn decode_base64(text: &str) -> Option<Vec<u8>> {
 pub(crate) enum Mode {
     /// Choose files to read.
     Open,
+    /// Choose one file to upload as a new version of an attached file.
+    Version,
     /// Choose where to write, starting with this name.
     Save(String),
     /// Choose where to write an export archive (a `.zip` file, or a new
@@ -967,6 +1092,7 @@ impl Mode {
         };
         match self {
             Mode::Open => spec(Choose::Files, "chooser-attach-title", "chooser-attach"),
+            Mode::Version => spec(Choose::File, "chooser-version-title", "chooser-version"),
             Mode::Save(name) => Spec {
                 name: Some(name),
                 ..spec(Choose::Save, "chooser-save-title", "chooser-save")
@@ -1402,6 +1528,16 @@ mod tests {
         let response = respond(&ws, "GET", &format!("/{id}"));
         assert_eq!(response.status(), StatusCode::OK);
         assert!(response.body().starts_with(b"\x89PNG"));
+        // Without the content in the address it is asked for again.
+        let bare = respond_to(&ws, "GET", &format!("/{id}"), None);
+        assert_eq!(bare.headers()[header::CACHE_CONTROL], "private, no-cache");
+        let keyed = respond_to(&ws, "GET", &format!("/{id}"), Some("v=2"));
+        assert!(
+            keyed.headers()[header::CACHE_CONTROL]
+                .to_str()
+                .unwrap()
+                .contains("immutable")
+        );
         let thumb = respond(&ws, "GET", &format!("/{id}/thumb"));
         assert_eq!(thumb.status(), StatusCode::OK);
         assert!(thumb.body().starts_with(b"\x89PNG"));
@@ -1609,7 +1745,12 @@ mod tests {
         let file = dir.path().join("notes.txt");
         std::fs::write(&file, "hello\n").unwrap();
         let task = owner(Some("GS-1".into()), None).unwrap();
-        let attached = attach_paths(&ws, &task, &[file.clone(), dir.path().join("missing.txt")]);
+        let attached = attach_paths(
+            &ws,
+            &task,
+            &[file.clone(), dir.path().join("missing.txt")],
+            false,
+        );
         assert_eq!(attached.files.len(), 1);
         assert_eq!(attached.failed.len(), 1);
         assert_eq!(attached.failed[0].name, "missing.txt");
@@ -1623,9 +1764,20 @@ mod tests {
             .unwrap()["page"]["id"]
             .clone();
         let page = owner(None, Some(page.as_str().unwrap().to_owned())).unwrap();
-        let attached = attach_paths(&ws, &page, &[file]);
+        let attached = attach_paths(&ws, &page, std::slice::from_ref(&file), false);
         assert_eq!(attached.files.len(), 1, "{:?}", attached.failed);
         assert!(attached.files[0]["file"]["page"].is_string());
+        // As a version, a file of the same name gets a new version, which
+        // opens and saves by its number.
+        std::fs::write(&file, "hello again\n").unwrap();
+        let again = attach_paths(&ws, &task, std::slice::from_ref(&file), true);
+        assert_eq!(again.files[0]["new_version"], true, "{:?}", again.failed);
+        let id = again.files[0]["file"]["id"].as_str().unwrap().to_owned();
+        let first = version_info(&ws, &id, Some(1)).unwrap();
+        let current = version_info(&ws, &id, None).unwrap();
+        assert_ne!(first.sha256, current.sha256);
+        assert_eq!(first.size, 6);
+        assert!(version_info(&ws, &id, Some(9)).is_err());
         assert!(owner(None, None).is_err());
         assert!(owner(Some("GS-1".into()), Some("x".into())).is_err());
         ws.close();
@@ -1752,8 +1904,14 @@ mod tests {
             );
         }
         // Every title, button and filter has its message.
+        let spec = Mode::Version.spec();
+        assert_eq!(
+            (spec.choose, spec.title, spec.zip_only),
+            (Choose::File, "chooser-version-title", false)
+        );
         for mode in [
             Mode::Open,
+            Mode::Version,
             Mode::Save(String::new()),
             Mode::Export {
                 name: String::new(),

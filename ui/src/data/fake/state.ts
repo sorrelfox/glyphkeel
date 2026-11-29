@@ -217,6 +217,26 @@ export interface FakeFile {
   height?: number;
   createdAt: string;
   deletedAt: string | null;
+  /** Every version, oldest first, once a second one is uploaded; the content above is the current one's. */
+  versions?: FakeFileVersion[];
+  /** The number of the current version (1 without `versions`). */
+  current?: number;
+}
+
+/** One version of an attached file. */
+export interface FakeFileVersion {
+  id: string;
+  number: number;
+  mime: string;
+  kind: FileKind;
+  size: number;
+  base64: string;
+  text?: string;
+  width?: number;
+  height?: number;
+  createdAt: string;
+  /** When it went to the trash, for the oldest beyond the workspace's limit. */
+  deletedAt: string | null;
 }
 
 /** One saved text of a task's description. */

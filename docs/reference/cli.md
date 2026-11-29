@@ -64,7 +64,11 @@ With `--json` a command prints exactly the operation's output, as described in [
 | `glyphkeel file cat <attachment>` | `file.read` | An attached file's content: text for text files, Base64 for images, otherwise only its details. |
 | `glyphkeel file cover <task>` | `file.cover` | Choose the PNG, JPEG, GIF or WebP image attached to a task that its board card shows as its cover, or choose none; boards show covers when their layout's covers setting is on. |
 | `glyphkeel file delete <attachment>` | `file.delete` | Move an attached file to the trash. |
+| `glyphkeel file delete-version <attachment> <version>` | `file.delete_version` | Delete one earlier version of an attached file for good, with its content when nothing else uses it. The current version can't be deleted. Can't be undone. |
+| `glyphkeel file restore-version <attachment> <version>` | `file.restore_version` | Make an earlier version of an attached file current again, as a new version: no version is lost. |
 | `glyphkeel file show <attachment>` | `file.get` | An attached file's name, type, size and owner. |
+| `glyphkeel file upload-version <attachment>` | `file.upload_version` | Upload a new version of an attached file, from a local file or Base64 data; the earlier versions are kept, the oldest beyond the workspace's file_versions_max go to the trash, and content the same as the current version changes nothing. |
+| `glyphkeel file versions <attachment>` | `file.versions` | An attached file's versions outside the trash, newest first: number, size, type, who uploaded each and when. |
 | `glyphkeel folder create` | `folder.create` | Make a folder to group top-level projects in the sidebar. |
 | `glyphkeel folder delete <folder>` | `folder.delete` | Delete a folder; its projects stay and go back to the top level. Revert brings it back. |
 | `glyphkeel folder edit <folder>` | `folder.update` | Rename a folder, change its colour or move it among the folders. |

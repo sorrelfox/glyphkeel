@@ -313,6 +313,12 @@ export type Attachment = {
   size: number;
   /** The task's key; empty for a file on a wiki page. */
   task: string;
+  /** The number of the current version; left out for the first. */
+  version?: number;
+  /** When the current version was uploaded (RFC 3339, UTC); left out for the first version, which is `created_at`. */
+  version_at?: string;
+  /** How many versions it has outside the trash; left out when it has one. */
+  versions?: number;
   /** An image's width in pixels. */
   width?: number;
 };
@@ -1313,6 +1319,8 @@ export type CardCover = {
   mime: string;
   /** Its file name, for the image's text. */
   name: string;
+  /** The number of its current version; left out for the first. */
+  version?: number;
   /** Its width in pixels, when known. */
   width?: number;
 };
@@ -2829,6 +2837,8 @@ export type FieldChange = {
 
 /** A file to attach: from a local path, or as Base64 data with a name. */
 export type FileAttachInput = {
+  /** When a file of the same name is attached to the same task, comment or page already, upload this as its new version instead of attaching a second file. Content the same as its current version changes nothing. */
+  as_version?: boolean;
   /** Your own ID for this request; repeating it within 24 hours returns the first answer instead of attaching the file again. */
   client_request_id?: string | null;
   /** The comment to attach it to: its ID. */
@@ -2855,13 +2865,17 @@ export type FileChange = {
   file: Attachment;
   /** The history group, for revert and Undo; left out when nothing changed. */
   group?: string;
+  /** Whether it was uploaded as a new version of a file attached already (`as_version`). */
+  new_version?: boolean;
+  /** Whether, as a new version, its content was the same as the current version's, so nothing changed. */
+  unchanged?: boolean;
 };
 
 /** An attached file's content. */
 export type FileContent = {
   /** The content as Base64, for an image (at most 5 MB). */
   data_base64?: string;
-  /** The file. */
+  /** The file, as the version read: its `version`, size, type and hash are that version's. */
   file: Attachment;
   /** Why no content is given, for other files and large images. */
   note?: string;
@@ -2869,6 +2883,8 @@ export type FileContent = {
   text?: string;
   /** Whether the text was cut at the limit. */
   truncated: boolean;
+  /** The file's versions outside the trash, newest first; left out when it has only one. */
+  versions?: FileVersion[];
 };
 
 /** A task's cover after a change. */
@@ -2909,10 +2925,88 @@ export type FileIndexStatus = {
 /** What a file holds, which decides how it is shown. */
 export type FileKind = "image" | "text" | "executable" | "other";
 
+/** Names an attached file, and one of its versions. */
+export type FileReadInput = {
+  /** The attachment's ID. */
+  attachment: string;
+  /** The number of the version to read; left out: the current one. */
+  version?: number | null;
+};
+
 /** Names one attached file. */
 export type FileRef = {
   /** The attachment's ID. */
   attachment: string;
+};
+
+/** A new version of an attached file: from a local path, or as Base64 data. */
+export type FileUploadVersionInput = {
+  /** The attachment's ID. */
+  attachment: string;
+  /** Your own ID for this request; repeating it within 24 hours returns the first answer instead of uploading again. */
+  client_request_id?: string | null;
+  /** The content as Base64, instead of `path`. */
+  data_base64?: string | null;
+  /** The path of a local file to read. For agents, a plain name is a file in the workspace's `exports` folder; other paths must be inside a folder agents may use. */
+  path?: string | null;
+};
+
+/** One version of an attached file. */
+export type FileVersion = {
+  /** Who uploaded it. */
+  added_by: Actor;
+  /** When it was uploaded (RFC 3339, UTC). */
+  created_at: string;
+  /** Whether it is the current version. */
+  current?: boolean;
+  /** An image's height in pixels. */
+  height?: number;
+  /** The version's ID; it names the version in the trash. */
+  id: string;
+  /** What it holds. */
+  kind: FileKind;
+  /** The media type, read from the content. */
+  mime: string;
+  /** Its number, from 1. */
+  number: number;
+  /** The content's SHA-256. */
+  sha256: string;
+  /** The size in bytes. */
+  size: number;
+  /** An image's width in pixels. */
+  width?: number;
+};
+
+/** What a change to a file's versions did, with the history group. */
+export type FileVersionChange = {
+  /** The file, as its current version now. */
+  file: Attachment;
+  /** The history group, for revert and Undo; left out when nothing changed. */
+  group?: string;
+  /** The oldest versions moved to the trash to keep at most `file_versions_max` of them. */
+  pruned?: FileVersion[];
+  /** Whether the content was the same as the current version's, so no version was made. */
+  unchanged?: boolean;
+  /** The version made, or the one deleted; left out when nothing changed. */
+  version?: FileVersion;
+};
+
+/** Names one version of an attached file. */
+export type FileVersionRef = {
+  /** The attachment's ID. */
+  attachment: string;
+  /** The version's number. */
+  version: number;
+};
+
+/** An attached file's versions. */
+export type FileVersions = {
+  /** The file, as its current version. */
+  file: Attachment;
+  /** The most versions the workspace keeps of a file. */
+  keep: number;
+  /** Its versions outside the trash, newest first. */
+  versions: FileVersion[];
 };
 
 /** One band of the cumulative flow. */
@@ -5078,7 +5172,7 @@ export type SearchResult = {
 export type SectionsAs = "statuses" | "labels";
 
 /** A setting that can be set back to its default. */
-export type SettingKey = "trash_days" | "reminder_time" | "hours_per_day" | "days_per_week" | "week_start" | "file_max_mb" | "timer_reminder_hours";
+export type SettingKey = "trash_days" | "reminder_time" | "hours_per_day" | "days_per_week" | "week_start" | "file_max_mb" | "file_versions_max" | "timer_reminder_hours";
 
 /** The workspace's settings, with defaults filled in. */
 export type Settings = {
@@ -5098,6 +5192,8 @@ export type Settings = {
   days_per_week: number;
   /** The largest file that can be attached, in megabytes. */
   file_max_mb: number;
+  /** The most versions kept of each attached file; older ones go to the trash. */
+  file_versions_max: number;
   /** Working hours in a day, for durations written in days (`2d`). */
   hours_per_day: number;
   /** When reminders for a due date fire, as `HH:MM`. */
@@ -5131,6 +5227,8 @@ export type SettingsPatch = {
   days_per_week?: number | null;
   /** The largest file that can be attached, in megabytes, 1 to 1024. */
   file_max_mb?: number | null;
+  /** The most versions kept of each attached file, 1 to 100; older ones go to the trash. Only the person changes it. */
+  file_versions_max?: number | null;
   /** Working hours in a day, 1 to 24. */
   hours_per_day?: number | null;
   /** Reminder time, `HH:MM` (24-hour). */
@@ -6847,16 +6945,18 @@ export type TrashEntry = {
   project?: string;
   /** When it will be purged (RFC 3339, UTC). */
   purge_at: string;
-  /** For a file: its size in bytes. */
+  /** For a file or a file's version: its size in bytes. */
   size?: number;
   /** For a comment, file or time entry: the task's key. */
   task?: string;
   /** Its title: a task's or page's title, a project's name, a file's name, the beginning of a comment, a time entry's note. */
   title: string;
+  /** For a file's version: its number; the title is the file's name. */
+  version?: number;
 };
 
 /** What kind of item an entry of the trash is. */
-export type TrashKind = "project" | "task" | "comment" | "file" | "time_entry" | "wiki_page";
+export type TrashKind = "project" | "task" | "comment" | "file" | "time_entry" | "wiki_page" | "file_version";
 
 /** Entries of the trash, newest deletion first. */
 export type TrashList = {
@@ -8411,11 +8511,15 @@ export interface OpMap {
   "task.backlinks": { input: TaskLinksInput; output: BacklinkList; safety: "read"; kind: "query" };
   "task.references": { input: TaskLinksInput; output: ReferenceList; safety: "read"; kind: "query" };
   "file.get": { input: FileRef; output: Attachment; safety: "read"; kind: "query" };
-  "file.read": { input: FileRef; output: FileContent; safety: "read"; kind: "query" };
+  "file.read": { input: FileReadInput; output: FileContent; safety: "read"; kind: "query" };
   "file.thumbnail": { input: FileRef; output: Thumbnail; safety: "read"; kind: "query" };
   "file.attach": { input: FileAttachInput; output: FileChange; safety: "write"; kind: "command" };
   "file.delete": { input: FileRef; output: FileChange; safety: "trash"; kind: "command" };
   "file.cover": { input: FileCoverInput; output: FileCoverChange; safety: "write"; kind: "command" };
+  "file.versions": { input: FileRef; output: FileVersions; safety: "read"; kind: "query" };
+  "file.upload_version": { input: FileUploadVersionInput; output: FileVersionChange; safety: "write"; kind: "command" };
+  "file.restore_version": { input: FileVersionRef; output: FileVersionChange; safety: "write"; kind: "command" };
+  "file.delete_version": { input: FileVersionRef; output: FileVersionChange; safety: "permanent"; kind: "command" };
   "file.index_status": { input: FileIndexInput; output: FileIndexStatus; safety: "read"; kind: "query" };
   "file.reindex": { input: FileIndexInput; output: FileIndexStatus; safety: "write"; kind: "command" };
   "agent.sessions": { input: AgentSessionsInput; output: AgentSessionList; safety: "read"; kind: "query" };
@@ -8648,6 +8752,10 @@ export const OP_SAFETY = {
   "file.attach": "write",
   "file.delete": "trash",
   "file.cover": "write",
+  "file.versions": "read",
+  "file.upload_version": "write",
+  "file.restore_version": "write",
+  "file.delete_version": "permanent",
   "file.index_status": "read",
   "file.reindex": "write",
   "agent.sessions": "read",
@@ -8864,6 +8972,14 @@ export function makeOps(call: Call) {
       delete: (input: OpMap["file.delete"]["input"]) => call("file.delete", input),
       /** Choose the PNG, JPEG, GIF or WebP image attached to a task that its board card shows as its cover, or choose none; boards show covers when their layout's covers setting is on. (write) */
       cover: (input: OpMap["file.cover"]["input"]) => call("file.cover", input),
+      /** An attached file's versions outside the trash, newest first: number, size, type, who uploaded each and when. (read) */
+      versions: (input: OpMap["file.versions"]["input"]) => call("file.versions", input),
+      /** Upload a new version of an attached file, from a local file or Base64 data; the earlier versions are kept, the oldest beyond the workspace's file_versions_max go to the trash, and content the same as the current version changes nothing. (write) */
+      uploadVersion: (input: OpMap["file.upload_version"]["input"]) => call("file.upload_version", input),
+      /** Make an earlier version of an attached file current again, as a new version: no version is lost. (write) */
+      restoreVersion: (input: OpMap["file.restore_version"]["input"]) => call("file.restore_version", input),
+      /** Delete one earlier version of an attached file for good, with its content when nothing else uses it. The current version can't be deleted. Can't be undone. (permanent) */
+      deleteVersion: (input: OpMap["file.delete_version"]["input"]) => call("file.delete_version", input),
       /** How far reading the text inside attached files for search has come: files in use, read, waiting, with text and skipped. (read) */
       indexStatus: (input: OpMap["file.index_status"]["input"] = {}) => call("file.index_status", input),
       /** Read the text inside every attached file again, in the background, keeping the text found so far until each file is read. (write) */
