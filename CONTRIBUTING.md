@@ -113,6 +113,20 @@ JSON files can't carry comments and are exempt.
   the app over Tauri's IPC only.
 - TypeScript runs in strict mode; `pnpm typecheck` and `pnpm lint` pass.
 
+### Text and translations
+
+Every word people read comes from the Fluent files in `ui/src/i18n/en/` and
+`crates/*/i18n/en/`. Add and change English messages freely: a translation
+(`ru/` beside each `en/`) that lacks one shows it in English, and
+`cargo xtask check-text` lists it as a warning. It fails on mistakes in a
+translation: IDs English doesn't have, other placeables, broken Fluent. A
+changed placeable in English therefore needs the translations' message
+changed too, and so does a removed one. Translators run
+`cargo xtask check-text --strict-translations`, which also fails on
+untranslated messages. [docs/translating.md](docs/translating.md) is the guide
+for translators: the rules for plurals and placeables, how the generated
+`ops.ftl` is translated, and the Russian glossary.
+
 ## Checks
 
 While working, run only the tests that your change can affect:

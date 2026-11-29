@@ -24,13 +24,24 @@ pub(crate) const CLI_FTL: &str = include_str!("../i18n/en/cli.ftl");
 /// operation catalog.
 pub(crate) const OPS_FTL: &str = include_str!("../i18n/en/ops.ftl");
 
-const CLI: Messages = Messages::new(CLI_FTL);
+/// The translations of `cli.ftl`, by language.
+pub(crate) const CLI_TRANSLATIONS: &[(&str, &str)] = &[("ru", include_str!("../i18n/ru/cli.ftl"))];
+
+/// The translations of `ops.ftl`, by language. They are kept by hand, by
+/// message ID: `cargo xtask check-text` lists the IDs a translation lacks
+/// when the catalog changes.
+pub(crate) const OPS_TRANSLATIONS: &[(&str, &str)] = &[("ru", include_str!("../i18n/ru/ops.ftl"))];
+
+const CLI: Messages = Messages::with_translations(CLI_FTL, CLI_TRANSLATIONS);
 
 /// The operations' help.
-pub(crate) const OPS: Messages = Messages::new(OPS_FTL);
+pub(crate) const OPS: Messages = Messages::with_translations(OPS_FTL, OPS_TRANSLATIONS);
 
 /// The query language's messages, which the engine's errors name too.
-const QUERY: Messages = Messages::new(gk_query::error::MESSAGES_FTL);
+const QUERY: Messages = Messages::with_translations(
+    gk_query::error::MESSAGES_FTL,
+    &[("ru", gk_query::error::MESSAGES_FTL_RU)],
+);
 
 /// The command line's option that chooses the language.
 pub(crate) const LANG_FLAG: &str = "lang";

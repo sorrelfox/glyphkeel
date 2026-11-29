@@ -120,3 +120,47 @@ fn messages_of_values_match_their_english_errors() {
     rule.count = Some(0);
     same_as_display(&rule.check().unwrap_err());
 }
+
+#[test]
+fn russian_plurals_follow_russian_rules() {
+    use gk_engine::MessageArg;
+    let shown = |count: &str| {
+        gk_engine::language::with_language("ru", || {
+            ENGINE_MESSAGES.format(
+                "trash-project-count",
+                &[
+                    ("count", MessageArg::Number(count.to_owned())),
+                    ("project", "TM".into()),
+                    ("expected", MessageArg::Number("3".to_owned())),
+                ],
+            )
+        })
+    };
+    let has = |count: &str, words: &str| {
+        let text = shown(count);
+        assert!(text.contains(words), "{count}: {text}");
+    };
+    has("0", "0 задач,");
+    has("1", "одна задача,");
+    has("2", "2 задачи,");
+    has("5", "5 задач,");
+    has("21", "21 задача,");
+    has("1234", "1\u{a0}234 задачи,");
+}
+
+#[test]
+fn every_russian_message_renders_for_every_plural_form() {
+    use gk_engine::MessageArg;
+    let russian = Messages::with_translations(MESSAGES_FTL, &[("ru", gk_engine::MESSAGES_FTL_RU)]);
+    // A message not translated yet shows in English; `cargo xtask
+    // check-text` lists those.
+    for id in ENGINE_MESSAGES.ids() {
+        for count in ["0", "1", "2", "5", "21", "1.5"] {
+            let text = gk_engine::language::with_language("ru", || {
+                russian.format(id, &[("count", MessageArg::Number(count.to_owned()))])
+            });
+            assert!(!text.trim().is_empty(), "{id}");
+            assert!(!text.contains(['{', '}']), "{id} ({count}): {text}");
+        }
+    }
+}

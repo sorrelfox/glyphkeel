@@ -12,7 +12,8 @@ use serde_json::{Map, Value};
 /// The English messages, in Fluent's syntax.
 pub(crate) const MCP_FTL: &str = include_str!("../i18n/en/mcp.ftl");
 
-const MCP: Messages = Messages::new(MCP_FTL);
+const MCP: Messages =
+    Messages::with_translations(MCP_FTL, &[("ru", include_str!("../i18n/ru/mcp.ftl"))]);
 
 /// Message `id` with its placeables filled in. Always in English: the MCP
 /// server's text is for agents and their logs, whatever language the

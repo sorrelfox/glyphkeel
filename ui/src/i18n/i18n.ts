@@ -37,6 +37,38 @@ import enSprints from "./en/sprints.ftl?raw";
 import enSwimlanes from "./en/swimlanes.ftl?raw";
 import enToday from "./en/today.ftl?raw";
 import enWiki from "./en/wiki.ftl?raw";
+import ruAgents from "./ru/agents.ftl?raw";
+import ruApp from "./ru/app.ftl?raw";
+import ruApprovals from "./ru/approvals.ftl?raw";
+import ruAutomation from "./ru/automation.ftl?raw";
+import ruCalendar from "./ru/calendar.ftl?raw";
+import ruCsv from "./ru/csv.ftl?raw";
+import ruDashboards from "./ru/dashboards.ftl?raw";
+import ruDev from "./ru/dev.ftl?raw";
+import ruDigest from "./ru/digest.ftl?raw";
+import ruEditor from "./ru/editor.ftl?raw";
+import ruFields from "./ru/fields.ftl?raw";
+import ruFolders from "./ru/folders.ftl?raw";
+import ruFirstRun from "./ru/first-run.ftl?raw";
+import ruGantt from "./ru/gantt.ftl?raw";
+import ruImporters from "./ru/importers.ftl?raw";
+import ruGit from "./ru/git.ftl?raw";
+import ruList from "./ru/list.ftl?raw";
+import ruMyWork from "./ru/mywork.ftl?raw";
+import ruPalette from "./ru/palette.ftl?raw";
+import ruPrefs from "./ru/prefs.ftl?raw";
+import ruReader from "./ru/reader.ftl?raw";
+import ruRepeat from "./ru/repeat.ftl?raw";
+import ruReports from "./ru/reports.ftl?raw";
+import ruRules from "./ru/rules.ftl?raw";
+import ruRoadmap from "./ru/roadmap.ftl?raw";
+import ruSafety from "./ru/safety.ftl?raw";
+import ruSearch from "./ru/search.ftl?raw";
+import ruSecurity from "./ru/security.ftl?raw";
+import ruSprints from "./ru/sprints.ftl?raw";
+import ruSwimlanes from "./ru/swimlanes.ftl?raw";
+import ruToday from "./ru/today.ftl?raw";
+import ruWiki from "./ru/wiki.ftl?raw";
 // The engine's messages about queries, kept with the query language in Rust.
 import enQuery from "../../../crates/gk-query/i18n/en/query.ftl?raw";
 // The engine's messages about search, Today, the wiki and dates.
@@ -44,10 +76,14 @@ import enEngine from "../../../crates/gk-engine/i18n/en/engine.ftl?raw";
 // The desktop app's own messages: its dialogs, notifications and the errors
 // of its own commands, which the page shows.
 import enDesktop from "../../../crates/gk-app/i18n/en/app.ftl?raw";
+import ruQuery from "../../../crates/gk-query/i18n/ru/query.ftl?raw";
+import ruEngine from "../../../crates/gk-engine/i18n/ru/engine.ftl?raw";
+import ruDesktop from "../../../crates/gk-app/i18n/ru/app.ftl?raw";
 
 /** The languages the app has text for, with their message files. */
 export const MESSAGES: Readonly<Record<string, readonly string[]>> = {
   en: [enAgents, enApp, enApprovals, enAutomation, enCalendar, enCsv, enDashboards, enDesktop, enDev, enDigest, enEditor, enEngine, enFields, enFolders, enFirstRun, enGantt, enGit, enImporters, enList, enMyWork, enPalette, enPrefs, enQuery, enReader, enRepeat, enReports, enRoadmap, enRules, enSafety, enSearch, enSecurity, enSprints, enSwimlanes, enToday, enWiki],
+  ru: [ruAgents, ruApp, ruApprovals, ruAutomation, ruCalendar, ruCsv, ruDashboards, ruDesktop, ruDev, ruDigest, ruEditor, ruEngine, ruFields, ruFolders, ruFirstRun, ruGantt, ruGit, ruImporters, ruList, ruMyWork, ruPalette, ruPrefs, ruQuery, ruReader, ruRepeat, ruReports, ruRoadmap, ruRules, ruSafety, ruSearch, ruSecurity, ruSprints, ruSwimlanes, ruToday, ruWiki],
 };
 
 /** The language the app falls back to. */

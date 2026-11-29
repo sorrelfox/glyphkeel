@@ -5,6 +5,8 @@ import { join } from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { words } from "../messages";
+
 const token = process.env.GK_BRIDGE_TOKEN ?? "";
 const PAGE = `/?bridge=${process.env.GK_BRIDGE_PORT ?? ""}&token=${token}`;
 /** Where screenshots of the new screens go, when asked for. */
@@ -211,6 +213,24 @@ test("Preferences: shortcuts can be searched, and the language applies at once",
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
   await shot(page, "pseudo-locale.png");
+});
+
+test("Preferences: Russian is listed by its own name and applies at once, to the engine's text too", async ({ page }) => {
+  const ru = words("ru-RU");
+  await page.goto(PAGE);
+  const dialog = await openPreferences(page, "Language");
+  await dialog.getByRole("button", { name: "Language of the interface" }).click();
+  await page.getByRole("option", { name: "Русский" }).click();
+  const russian = page.getByRole("dialog", { name: ru("preferences-title") });
+  await expect(russian.getByRole("tab", { name: ru("preferences-page-time") })).toBeVisible();
+  await expect(russian.getByRole("button", { name: ru("preferences-language") })).toBeVisible();
+  await russian.getByRole("button", { name: ru("shortcuts-close") }).click();
+  // The board of a project from the engine, in Russian.
+  await page.getByRole("row", { name: "Home chores" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home chores");
+  await expect(page.getByRole("navigation", { name: ru("sidebar-label") })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  await shot(page, "russian.png");
 });
 
 test("the project tree's menu exports a project and moves it to the trash", async ({ page }) => {
