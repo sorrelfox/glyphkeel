@@ -175,6 +175,20 @@ describe("boardView", () => {
     expect(boardView(kept, LAYOUT, NO_FILTERS, NOW, new Set()).lanes[2]?.older).toBe(7);
     expect(boardView(kept, LAYOUT, NO_FILTERS, NOW, new Set(["done"])).lanes[2]?.older).toBe(0);
   });
+  it("keeps a closed column to the most recently closed cards unless it shows its older ones", () => {
+    const closed = (key: string, day: number) => card(key, { closed_at: new Date(2026, 10, day).toISOString() });
+    const many = {
+      ...board,
+      columns: [column("done", [closed("TM-7", 18), closed("TM-8", 21), closed("TM-9", 19), closed("TM-10", 20)], { category: "done" }), column("doing", [card("TM-2")])],
+    };
+    // The two closed last, in the column's order; the others count as older.
+    const view = boardView(many, LAYOUT, NO_FILTERS, NOW, new Set(), 2);
+    expect(view.lanes[0]?.cards.map((c) => c.key)).toEqual(["TM-8", "TM-10"]);
+    expect(view.lanes[0]?.older).toBe(2);
+    expect(view.lanes[1]?.cards.map((c) => c.key)).toEqual(["TM-2"]);
+    expect(boardView(many, LAYOUT, NO_FILTERS, NOW, new Set(["done"]), 2).lanes[0]?.cards).toHaveLength(4);
+    expect(boardView(many, LAYOUT, NO_FILTERS, NOW, new Set(), 0).lanes[0]?.cards).toHaveLength(4);
+  });
   it("sorts a column by its own mode and counts what the filters let through", () => {
     const view = boardView(board, { ...LAYOUT, column_sort: { doing: "priority" } }, { ...NO_FILTERS, text: "TM-" }, NOW, new Set());
     expect(view.lanes[1]?.cards.map((c) => c.key)).toEqual(["TM-3", "TM-2"]);

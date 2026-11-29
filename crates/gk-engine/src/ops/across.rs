@@ -16,7 +16,7 @@
 //! card dropped into it goes; the projects' statuses come with the board,
 //! so a person can choose another when a project has several.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use gk_api::ops::board::{
     AcrossProject, AcrossStatus, BoardAcross, BoardAcrossInput, BoardGetAcross, CardStatus, Column,
@@ -217,11 +217,12 @@ fn across(q: &QueryCtx<'_>, input: BoardAcrossInput) -> Result<BoardAcross, Fail
         super::board::card_columns()
     ))?;
     let at = super::board::CARD_COLUMN_COUNT;
-    let mut parents: HashMap<String, String> = HashMap::new();
-    let mut keys: Vec<String> = Vec::new();
+    // The cards in query order, each with when it was closed; only the
+    // ones shown get their labels, progress and parent below.
+    let mut rows = Vec::with_capacity(ids.len());
     for id in ids {
-        let mut rows = stmt.query_map([b(id)], |r| {
-            let (card, _) = super::board::card_row(r, q.now)?;
+        let mut found = stmt.query_map([b(id)], |r| {
+            let (card, closed) = super::board::card_row(r, q.now)?;
             let status = CardStatus {
                 id: id_at(r, at)?.to_string(),
                 name: r.get(at + 1)?,
@@ -229,13 +230,30 @@ fn across(q: &QueryCtx<'_>, input: BoardAcrossInput) -> Result<BoardAcross, Fail
             };
             let category: Category =
                 parse_enum(&r.get::<_, String>(at + 3)?).unwrap_or(Category::Todo);
-            Ok((card, status, category))
+            Ok(((card, status, category), closed))
         })?;
-        let Some(row) = rows.next().transpose()? else {
+        if let Some(row) = found.next().transpose()? {
+            rows.push(row);
+        }
+    }
+    drop(stmt);
+    // The Done column shows at most the workspace's number of most
+    // recently closed cards; the rest join the older ones.
+    let mut done: Vec<(usize, Option<i64>)> = rows
+        .iter()
+        .enumerate()
+        .filter(|(_, ((_, _, category), _))| *category == Category::Done)
+        .map(|(i, (_, closed))| (i, *closed))
+        .collect();
+    let older = older
+        + super::board::cap_closed(&mut done, super::board::closed_cap(q.tx, input.show_older)?);
+    let kept: HashSet<usize> = done.into_iter().map(|(i, _)| i).collect();
+    let mut parents: HashMap<String, String> = HashMap::new();
+    let mut keys: Vec<String> = Vec::new();
+    for (i, ((mut card, status, category), _)) in rows.into_iter().enumerate() {
+        if category == Category::Done && !kept.contains(&i) {
             continue;
-        };
-        drop(rows);
-        let (mut card, status, category) = row;
+        }
         if lanes_by == LaneBy::Parent
             && let Some(parent) = &card.parent
         {
@@ -250,7 +268,6 @@ fn across(q: &QueryCtx<'_>, input: BoardAcrossInput) -> Result<BoardAcross, Fail
             column.cards.push(card);
         }
     }
-    drop(stmt);
     keys.sort();
 
     let projects = projects_of(q.tx, &keys)?;

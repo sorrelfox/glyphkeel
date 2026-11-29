@@ -42,6 +42,25 @@ Checklist, Subtasks, Start date, Estimate, Days in column, and custom fields),
 the card size (**Regular** or **Compact**) and **Hide closed cards after** a
 number of days. A column with hidden closed cards has **Show older**.
 
+### Recently closed cards
+
+A column of closed tasks, such as **Done**, shows the tasks closed in the last
+14 days, and of those at most the 50 closed most recently, whichever is fewer.
+A busy project closes hundreds of tasks in two weeks, and a column that long
+is slow to draw and hard to read. The cards keep the column's order; the rest
+are counted in **Show older (N)**, which brings every closed task of the
+column in until you open the board again.
+
+- **Hide closed cards after** in the board options sets the days, for you
+  alone and for this board. 0 drops the limit in days.
+- Preferences › Workspace › Boards › **Recently closed cards in a Done
+  column** sets the number, from 0 to 1,000, for every board and for **My
+  work**, for everyone using the workspace. 0 drops the limit in cards. On the
+  command line it is `glyphkeel settings set --done-cards-max 100`; agents
+  can change it with `update_settings` too.
+- A task you close now is the most recent, so it shows at once, and the
+  oldest one shown moves behind **Show older**.
+
 ## Card colours and covers
 
 **Card colour** in the board options gives each card a coloured edge:
@@ -122,8 +141,9 @@ opens it too (**My work**).
 
 - Its columns are the status categories, **To do**, **In progress** and
   **Done**, because projects name their statuses differently. **Done** shows
-  the tasks closed in the last two weeks; older ones are counted under the
-  column, and **Show older** brings them in.
+  the tasks closed in the last two weeks, at most the 50 closed most recently
+  across the projects (see [Recently closed cards](#recently-closed-cards));
+  the rest are counted, and **Show older** brings them in.
 - Each card shows its project's colour and its real status as a chip, such
   as **Review** in the **In progress** column.
 - The board is split into a lane for each project. **Swimlanes** in the

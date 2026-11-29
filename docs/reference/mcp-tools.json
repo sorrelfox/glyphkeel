@@ -800,6 +800,11 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "done_cards_max": {
+                "description": "The most recently closed cards a board's Done column shows, newest\nfirst; the others wait behind \"Show older\" with the cards closed\nbefore the column's day limit. 0: no limit.",
+                "minimum": 0,
+                "type": "integer"
+              },
               "file_max_mb": {
                 "description": "The largest file that can be attached, in megabytes.",
                 "minimum": 0,
@@ -906,7 +911,8 @@
               "agent_confirmations",
               "agent_limits",
               "agent_approvals",
-              "timer_reminder_hours"
+              "timer_reminder_hours",
+              "done_cards_max"
             ],
             "type": "object"
           },
@@ -68503,7 +68509,7 @@
         "board.get",
         "layout.get"
       ],
-      "description": "Returns a project's board as the person sees it: columns in their order with hidden ones flagged (and their cards left out), WIP limits and whether a column is over it, and compact cards. `include_subprojects: true` adds the sub-projects' tasks, matching columns by status name. Closed cards older than the layout's limit are counted, not listed, unless `show_older: true`. Cards carry their coloured `edge` (colour and the rule that gave it) and their `cover` image when the layout sets them. With swimlanes (the layout's, or `lanes`: parent, priority, label, sprint, type, project, or field with `lane_field`), `lanes` lists each lane with its `counts` per column ID and total, the lane without a value last, and each card names its `lane`. Example: get_board {\"project\": \"TM\", \"lanes\": \"priority\"}",
+      "description": "Returns a project's board as the person sees it: columns in their order with hidden ones flagged (and their cards left out), WIP limits and whether a column is over it, and compact cards. `include_subprojects: true` adds the sub-projects' tasks, matching columns by status name. Closed cards older than the layout's limit, and those beyond the workspace's `done_cards_max` most recently closed in a column, are counted in the column's `older`, not listed, unless `show_older: true`. Cards carry their coloured `edge` (colour and the rule that gave it) and their `cover` image when the layout sets them. With swimlanes (the layout's, or `lanes`: parent, priority, label, sprint, type, project, or field with `lane_field`), `lanes` lists each lane with its `counts` per column ID and total, the lane without a value last, and each card names its `lane`. Example: get_board {\"project\": \"TM\", \"lanes\": \"priority\"}",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Which board to read.",
@@ -68567,7 +68573,7 @@
           },
           "show_older": {
             "default": false,
-            "description": "Show every closed card, however old.",
+            "description": "Show every closed card, however old or many.",
             "type": "boolean"
           }
         },
@@ -69283,7 +69289,7 @@
                   "type": "string"
                 },
                 "older": {
-                  "description": "Closed cards hidden behind \"Show older\".",
+                  "description": "Closed cards hidden behind \"Show older\": closed before the day\nlimit, or beyond the workspace's `done_cards_max` most recently\nclosed.",
                   "minimum": 0,
                   "type": "integer"
                 },
@@ -69655,7 +69661,7 @@
                 "type": "array"
               },
               "hide_done_after_days": {
-                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0 shows every card.",
+                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0: no limit in days. A column also shows at most the\nworkspace's `done_cards_max` most recently closed cards.",
                 "minimum": 0,
                 "type": "integer"
               },
@@ -69793,7 +69799,7 @@
       "covers": [
         "board.get_across"
       ],
-      "description": "Returns the open work of every active project on one board (the person's \"My work\"), with a column for each status category: `todo`, `in_progress` and `done` (closed in the last two weeks; older ones are counted in the column's `older` unless `show_older: true`). Each card has its `project` and its real `status`; each column's `statuses` gives every project's first status of that category, and `projects` lists the projects' statuses, so a card can be moved with move_task to the right status of its own project. Narrow it with a `query` (as for search_tasks), a sidebar `folder`, or a saved `view` of kind `board_across` (list_views). Swimlanes by project by default (`lanes`: project, priority, label, sprint, type, parent or none). Archived projects are left out. Example: get_board_across {\"query\": \"priority>=high\"}",
+      "description": "Returns the open work of every active project on one board (the person's \"My work\"), with a column for each status category: `todo`, `in_progress` and `done` (closed in the last two weeks, at most the workspace's `done_cards_max` most recent; the others are counted in the column's `older` unless `show_older: true`). Each card has its `project` and its real `status`; each column's `statuses` gives every project's first status of that category, and `projects` lists the projects' statuses, so a card can be moved with move_task to the right status of its own project. Narrow it with a `query` (as for search_tasks), a sidebar `folder`, or a saved `view` of kind `board_across` (list_views). Swimlanes by project by default (`lanes`: project, priority, label, sprint, type, parent or none). Archived projects are left out. Example: get_board_across {\"query\": \"priority>=high\"}",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Which board across projects to read: the open work of every active\nproject (the caller's own project and those below it, for a caller\nlimited to one), with closed work of the last days.",
@@ -69853,7 +69859,7 @@
           },
           "show_older": {
             "default": false,
-            "description": "Show every closed card, however old.",
+            "description": "Show every closed card, however old or many.",
             "type": "boolean"
           },
           "view": {
@@ -70570,7 +70576,7 @@
                   "type": "string"
                 },
                 "older": {
-                  "description": "Closed cards hidden behind \"Show older\".",
+                  "description": "Closed cards hidden behind \"Show older\": closed before the day\nlimit, or beyond the workspace's `done_cards_max` most recently\nclosed.",
                   "minimum": 0,
                   "type": "integer"
                 },
@@ -70650,7 +70656,7 @@
             "type": "string"
           },
           "hide_done_after_days": {
-            "description": "Closed cards older than this many days are counted in `older`, not\nlisted, unless `show_older`.",
+            "description": "Closed cards older than this many days, and those beyond the\nworkspace's `done_cards_max` most recently closed, are counted in\n`older`, not listed, unless `show_older`.",
             "minimum": 0,
             "type": "integer"
           },
@@ -71199,7 +71205,7 @@
             "type": "array"
           },
           "hide_done_after_days": {
-            "description": "Hide cards closed more than this many days ago; 0 shows all.",
+            "description": "Hide cards closed more than this many days ago; 0: no limit in\ndays (the workspace's `done_cards_max` still applies).",
             "minimum": 0,
             "type": "integer"
           },
@@ -71501,7 +71507,7 @@
                 "type": "array"
               },
               "hide_done_after_days": {
-                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0 shows every card.",
+                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0: no limit in days. A column also shows at most the\nworkspace's `done_cards_max` most recently closed cards.",
                 "minimum": 0,
                 "type": "integer"
               },
@@ -98507,7 +98513,7 @@
       "covers": [
         "settings.update"
       ],
-      "description": "Changes workspace settings: `trash_days` (1 to 3650), `reminder_time` (HH:MM), `hours_per_day` (1 to 24), `days_per_week` (1 to 7), `week_start`, `file_max_mb` (1 to 1024), `timer_reminder_hours` (0 to 24). Fields left out keep their value. Only change settings the person asked you to. Settings about agents can't be changed here. Example: update_settings {\"hours_per_day\": 6}",
+      "description": "Changes workspace settings: `trash_days` (1 to 3650), `reminder_time` (HH:MM), `hours_per_day` (1 to 24), `days_per_week` (1 to 7), `week_start`, `file_max_mb` (1 to 1024), `timer_reminder_hours` (0 to 24), `done_cards_max` (0 to 1000, 0: no limit). Fields left out keep their value. Only change settings the person asked you to. Settings about agents can't be changed here. Example: update_settings {\"hours_per_day\": 6}",
       "inputSchema": {
         "additionalProperties": false,
         "description": "The settings to change; fields left out keep their value. Settings that\ncontrol agents are changed in the app only.",
@@ -98561,6 +98567,11 @@
                   "const": "timer_reminder_hours",
                   "description": "Hours before a running timer reminds (default 8).",
                   "type": "string"
+                },
+                {
+                  "const": "done_cards_max",
+                  "description": "The most recently closed cards a Done column shows (default 50).",
+                  "type": "string"
                 }
               ]
             },
@@ -98568,6 +98579,11 @@
           },
           "days_per_week": {
             "description": "Working days in a week, 1 to 7.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "done_cards_max": {
+            "description": "The most recently closed cards a board's Done column shows, 0 (no\nlimit) to 1000; the others wait behind \"Show older\".",
             "minimum": 0,
             "type": "integer"
           },
@@ -98934,6 +98950,11 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "done_cards_max": {
+                "description": "The most recently closed cards a board's Done column shows, newest\nfirst; the others wait behind \"Show older\" with the cards closed\nbefore the column's day limit. 0: no limit.",
+                "minimum": 0,
+                "type": "integer"
+              },
               "file_max_mb": {
                 "description": "The largest file that can be attached, in megabytes.",
                 "minimum": 0,
@@ -99040,7 +99061,8 @@
               "agent_confirmations",
               "agent_limits",
               "agent_approvals",
-              "timer_reminder_hours"
+              "timer_reminder_hours",
+              "done_cards_max"
             ],
             "type": "object"
           }

@@ -47,6 +47,24 @@ pub(crate) struct ProjectSpec {
     /// Days over which tasks are created.
     pub span_days: i64,
     pub rich: bool,
+    /// Closed tasks that were closed in the last [`RECENT_DAYS`] before the
+    /// set's day ([`as_of`]); every other task closed before then.
+    pub recent_closed: usize,
+}
+
+/// Days after the longest project span that the set is seen from: later
+/// than every moment in it except the export and the claims' ends.
+pub(crate) const AS_OF_AFTER_SPAN_DAYS: i64 = 70;
+
+/// What "recently closed" means for [`ProjectSpec::recent_closed`]: a
+/// board's Done column shows two weeks by default.
+pub(crate) const RECENT_DAYS: i64 = 14;
+
+/// The moment a set of `specs` starting at `anchor` is seen from: the day
+/// after its last change, at the anchor's time of day.
+pub(crate) fn as_of(anchor: i64, specs: &[ProjectSpec]) -> i64 {
+    let span = specs.iter().map(|s| s.span_days).max().unwrap_or(0);
+    anchor + (span + AS_OF_AFTER_SPAN_DAYS) * DAY_MS
 }
 
 const SESSION_NAMES: &[&str] = &[
@@ -78,6 +96,10 @@ struct Pending {
 #[derive(Debug)]
 pub(crate) struct Builder {
     pub seed: u64,
+    /// The set's first moment.
+    pub anchor: i64,
+    /// The moment the set is seen from; see [`as_of`].
+    pub as_of: i64,
     pub archive: Archive,
     pub counts: Counts,
     pub sessions: Vec<AgentSession>,
@@ -89,8 +111,12 @@ pub(crate) struct Builder {
 
 impl Builder {
     pub(crate) fn new(seed: u64) -> Self {
+        Self::starting(seed, clock::anchor_ms())
+    }
+
+    /// A builder whose set starts at `anchor` instead of the fixed instant.
+    pub(crate) fn starting(seed: u64, anchor: i64) -> Self {
         let mut id_rng = Rng::new(seed, 1);
-        let anchor = clock::anchor_ms();
         let sessions = SESSION_NAMES
             .iter()
             .enumerate()
@@ -114,6 +140,8 @@ impl Builder {
             .collect();
         Self {
             seed,
+            anchor,
+            as_of: anchor,
             archive: Archive::default(),
             counts: Counts::default(),
             sessions,
@@ -253,7 +281,7 @@ impl Builder {
             let path = format!("projects/{}/activity.jsonl", self.project_keys[i]);
             self.put_jsonl(path, rows)?;
         }
-        let exported_at = exported_at();
+        let exported_at = self.exported_at();
         for s in &mut self.sessions {
             s.ended_at = Some(s.last_seen_at + HOUR_MS);
             s.reads = s.writes * 3;
@@ -262,7 +290,7 @@ impl Builder {
         let sessions = std::mem::take(&mut self.sessions);
         self.put_jsonl("agent_sessions.jsonl".into(), &sessions)?;
 
-        let workspace_id = clock::uuid_v7(clock::anchor_ms(), &mut Rng::new(self.seed, 2));
+        let workspace_id = clock::uuid_v7(self.anchor, &mut Rng::new(self.seed, 2));
         let projects = self
             .projects
             .iter()
@@ -304,6 +332,13 @@ impl Builder {
 /// than every moment inside it.
 pub(crate) fn exported_at() -> i64 {
     clock::anchor_ms() + 600 * DAY_MS
+}
+
+impl Builder {
+    /// [`exported_at`] for this builder's start.
+    pub(crate) fn exported_at(&self) -> i64 {
+        self.anchor + 600 * DAY_MS
+    }
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
@@ -363,7 +398,7 @@ pub(crate) fn build_project(
     parent_id: Option<&str>,
 ) -> anyhow::Result<String> {
     let mut rng = Rng::new(b.seed, 100 + index_in_set as u64);
-    let anchor = clock::anchor_ms();
+    let anchor = b.anchor;
     let created = anchor + index_in_set as i64 * HOUR_MS;
     let project_id = b.id(created);
     let p = b.add_project_key(&project_id, spec.key, spec.name);
@@ -482,6 +517,23 @@ pub(crate) fn build_project(
         }
         None => (0..spec.tasks).map(|_| rng.chance(550)).collect(),
     };
+    // The tasks closed in the last days before the set's day: evenly
+    // among the closed tasks of the span's last fifth, the newest work,
+    // closed one after another over those days. No draw from `rng`, so
+    // everything else stays as it was.
+    let recent_at: Vec<Option<i64>> = {
+        let mut at = vec![None; spec.tasks];
+        let newest: Vec<usize> = (spec.tasks - spec.tasks / 5..spec.tasks)
+            .filter(|&i| !open_set[i])
+            .collect();
+        let n = spec.recent_closed.min(newest.len());
+        let window = RECENT_DAYS * DAY_MS;
+        for j in 0..n {
+            let slot = window * (2 * j as i64 + 1) / (2 * n as i64);
+            at[newest[j * newest.len() / n]] = Some(b.as_of - window + slot);
+        }
+        at
+    };
     rng.shuffle(&mut order);
     let mut dated = vec![false; spec.tasks];
     for &i in order.iter().take(spec.dated) {
@@ -539,7 +591,8 @@ pub(crate) fn build_project(
         };
         let moved = status_index != initial;
         let status_entered_at = if moved {
-            created_at + rng.range(HOUR_MS, 20 * DAY_MS)
+            let at = created_at + rng.range(HOUR_MS, 20 * DAY_MS);
+            recent_at[i].filter(|_| !open).unwrap_or(at)
         } else {
             created_at
         };
@@ -871,7 +924,7 @@ pub(crate) fn build_project(
             tasks[i].task.claim = Some(Claim {
                 session_id: b.sessions[s].id.clone(),
                 name: actor.name.clone(),
-                until: exported_at() + 30 * MINUTE_MS,
+                until: b.exported_at() + 30 * MINUTE_MS,
             });
             tasks[i].task.version += 1;
             let id = tasks[i].task.id.clone();
@@ -1326,6 +1379,7 @@ pub(crate) fn small() -> Vec<ProjectSpec> {
         labels: 6,
         span_days: 120,
         rich: true,
+        recent_closed: 0,
     };
     vec![
         ProjectSpec {
@@ -1410,6 +1464,8 @@ pub(crate) fn small() -> Vec<ProjectSpec> {
 
 /// Data set L: one project with 20,000 tasks (1,000 open), 50,000 comments,
 /// 2,000 files, 500 tasks with dates, 300 dependencies and 300 wiki pages.
+/// 60 tasks were closed in the two weeks before the set's day, about four
+/// a day, more than a Done column shows at first; the rest long before.
 pub(crate) fn large() -> Vec<ProjectSpec> {
     vec![ProjectSpec {
         key: "BULK",
@@ -1434,11 +1490,18 @@ pub(crate) fn large() -> Vec<ProjectSpec> {
         labels: 10,
         span_days: 400,
         rich: false,
+        recent_closed: 60,
     }]
 }
 
-pub(crate) fn build(set: &str, seed: u64, specs: &[ProjectSpec]) -> anyhow::Result<Archive> {
-    let mut b = Builder::new(seed);
+pub(crate) fn build(
+    set: &str,
+    seed: u64,
+    specs: &[ProjectSpec],
+    anchor: i64,
+) -> anyhow::Result<Archive> {
+    let mut b = Builder::starting(seed, anchor);
+    b.as_of = as_of(anchor, specs);
     let mut ids: Vec<String> = Vec::new();
     for (i, spec) in specs.iter().enumerate() {
         let parent = spec.parent.map(|pi| ids[pi].clone());

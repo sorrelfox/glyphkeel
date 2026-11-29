@@ -744,6 +744,22 @@ function WorkspacePage() {
         </Group>
       )}
       {settings.data && (
+        <Group title={t("preferences-boards")}>
+          <Row label={t("preferences-done-cards")} about={t("preferences-done-cards-about")}>
+            <NumberSetting
+              label={t("preferences-done-cards")}
+              value={settings.data.done_cards_max}
+              min={0}
+              max={1000}
+              unit={t("preferences-unit-cards", { count: settings.data.done_cards_max })}
+              onSave={(done_cards_max) => {
+                change({ done_cards_max });
+              }}
+            />
+          </Row>
+        </Group>
+      )}
+      {settings.data && (
         <Group title={t("preferences-files")}>
           <Row label={t("preferences-file-versions")} about={t("preferences-file-versions-about")}>
             <NumberSetting

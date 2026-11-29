@@ -395,13 +395,17 @@ fn write_data_set(root: &Path, set: &str) -> Result<bool> {
     if out.exists() {
         fs::remove_dir_all(&out).with_context(|| format!("cannot remove {}", out.display()))?;
     }
-    status(
-        Command::new(crate::cargo())
-            .args(["run", "--locked", "--quiet", "--package", "gk-seed", "--"])
-            .args(["--set", set, "--seed", "1", "--out"])
-            .arg(&out)
-            .current_dir(root),
-    )
+    let mut cmd = Command::new(crate::cargo());
+    cmd.args(["run", "--locked", "--quiet", "--package", "gk-seed", "--"])
+        .args(["--set", set, "--seed", "1", "--out"])
+        .arg(&out)
+        .current_dir(root);
+    // The performance set is seen from the day it runs, so its Done column
+    // holds what a real project closed in the last two weeks.
+    if set == "L" {
+        cmd.args(["--today", "today"]);
+    }
+    status(&mut cmd)
 }
 
 /// The default pseudo-locale.

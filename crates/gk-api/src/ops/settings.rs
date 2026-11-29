@@ -51,6 +51,10 @@ pub struct Settings {
     /// Hours a timer runs before it reminds that it is still running; 0
     /// never.
     pub timer_reminder_hours: u32,
+    /// The most recently closed cards a board's Done column shows, newest
+    /// first; the others wait behind "Show older" with the cards closed
+    /// before the column's day limit. 0: no limit.
+    pub done_cards_max: u32,
     /// The folder that holds this workspace's backups, as an absolute path;
     /// left out: the default folder. Only the person sets it, in the app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -78,6 +82,7 @@ impl Default for Settings {
             agent_limits: AgentLimits::DEFAULT,
             agent_approvals: AgentApprovals::DEFAULT,
             timer_reminder_hours: 8,
+            done_cards_max: 50,
             backup_folder: None,
             backup_schedule: None,
         }
@@ -136,6 +141,10 @@ pub struct SettingsPatch {
     /// (never) to 24.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timer_reminder_hours: Option<u32>,
+    /// The most recently closed cards a board's Done column shows, 0 (no
+    /// limit) to 1000; the others wait behind "Show older".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub done_cards_max: Option<u32>,
     /// Settings to set back to their default.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub clear: Vec<SettingKey>,
@@ -164,6 +173,8 @@ pub enum SettingKey {
     FileVersionsMax,
     /// Hours before a running timer reminds (default 8).
     TimerReminderHours,
+    /// The most recently closed cards a Done column shows (default 50).
+    DoneCardsMax,
 }
 
 impl SettingKey {
@@ -180,6 +191,7 @@ impl SettingKey {
             Self::FileMaxMb => "file_max_mb",
             Self::FileVersionsMax => "file_versions_max",
             Self::TimerReminderHours => "timer_reminder_hours",
+            Self::DoneCardsMax => "done_cards_max",
         }
     }
 }
@@ -224,7 +236,7 @@ pub(crate) const SETTINGS_GET: OpDescriptor = OpDescriptor::of::<SettingsGet>(Me
 });
 
 pub(crate) const SETTINGS_UPDATE: OpDescriptor = OpDescriptor::of::<SettingsUpdate>(Meta {
-    summary: "Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder.",
+    summary: "Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder, the recently closed cards a Done column shows.",
     kind: OpKind::Command,
     safety: Safety::Write,
     exposure: Exposure::Data,

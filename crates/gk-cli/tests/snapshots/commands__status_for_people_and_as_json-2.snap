@@ -41,6 +41,7 @@ expression: "ws.ok(&[\"workspace\", \"--json\"])"
     },
     "agent_max_profile": "standard",
     "days_per_week": 5,
+    "done_cards_max": 50,
     "file_max_mb": 100,
     "file_versions_max": 10,
     "hours_per_day": 8,

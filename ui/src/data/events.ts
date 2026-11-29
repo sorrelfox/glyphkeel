@@ -23,7 +23,8 @@ export const ENTITY_QUERIES: Readonly<Record<string, readonly OpId[]>> = {
   // Durations are told in the workspace's units, and the timer reminds after its hours.
   // The trash counts its days left by the `trash_days` setting, and dates in words count weeks from `week_start`.
   // The working days of the week count in the Gantt chart and its calendar.
-  settings: ["settings.get", "workspace.get", "date.parse", "timer.get", "time.report", "trash.list", "workdays.get", "schedule.get", "task.search", ...FLOW, ...PLAN],
+  // A Done column shows the `done_cards_max` most recently closed cards.
+  settings: ["settings.get", "workspace.get", "date.parse", "timer.get", "time.report", "trash.list", "workdays.get", "schedule.get", "task.search", "board.get", "board.get_across", ...FLOW, ...PLAN],
   // Open-task counts show in the project tree. Rendered texts link task keys
   // only while the task exists, and descriptions keep their revisions.
   // A task's reminder is one of its fields; the time report shows titles.

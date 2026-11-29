@@ -18,6 +18,7 @@ export function settings(overrides: Partial<Settings> = {}): Settings {
     hours_per_day: 8,
     reminder_time: "09:00",
     timer_reminder_hours: 8,
+    done_cards_max: 50,
     trash_days: 30,
     week_start: "monday",
     ...overrides,

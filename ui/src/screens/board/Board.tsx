@@ -23,6 +23,7 @@ import { keysOf, type Action } from "../../actions/actions";
 import { ActionsProvider } from "../../actions/ActionsProvider";
 import { motionReduced } from "../../appearance/appearance";
 import { isMenuKey, useContextMenu, type MenuEntry } from "../../components/ContextMenu";
+import { useOp } from "../../data/hooks";
 import { useTrashTasks } from "../../data/safety";
 import { useToasts } from "../../components/Toasts";
 import { classes } from "../../classes";
@@ -121,7 +122,8 @@ function LoadedBoard({ project, layout, board, openTask, now, showOlder, onShowO
   const today = useToday(now);
   const readOnly = project.state === "archived";
 
-  const view: BoardView = boardView(board, layout, filters, now(), showOlder);
+  const settings = useOp("settings.get", {});
+  const view: BoardView = boardView(board, layout, filters, now(), showOlder, settings.data?.done_cards_max ?? 0);
   const cards = cardsOf(board);
   const columnOf = columnsOf(board);
   const columnName = new Map(board.columns.map((column) => [column.id, column.name]));

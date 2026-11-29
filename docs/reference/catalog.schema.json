@@ -611,6 +611,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "done_cards_max": {
+                "description": "The most recently closed cards a board's Done column shows, newest\nfirst; the others wait behind \"Show older\" with the cards closed\nbefore the column's day limit. 0: no limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "file_max_mb": {
                 "description": "The largest file that can be attached, in megabytes.",
                 "format": "uint32",
@@ -669,7 +675,8 @@
               "agent_confirmations",
               "agent_limits",
               "agent_approvals",
-              "timer_reminder_hours"
+              "timer_reminder_hours",
+              "done_cards_max"
             ],
             "type": "object"
           },
@@ -1303,6 +1310,12 @@
             "minimum": 0,
             "type": "integer"
           },
+          "done_cards_max": {
+            "description": "The most recently closed cards a board's Done column shows, newest\nfirst; the others wait behind \"Show older\" with the cards closed\nbefore the column's day limit. 0: no limit.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
           "file_max_mb": {
             "description": "The largest file that can be attached, in megabytes.",
             "format": "uint32",
@@ -1361,7 +1374,8 @@
           "agent_confirmations",
           "agent_limits",
           "agent_approvals",
-          "timer_reminder_hours"
+          "timer_reminder_hours",
+          "done_cards_max"
         ],
         "title": "Settings",
         "type": "object"
@@ -1422,6 +1436,11 @@
               {
                 "const": "timer_reminder_hours",
                 "description": "Hours before a running timer reminds (default 8).",
+                "type": "string"
+              },
+              {
+                "const": "done_cards_max",
+                "description": "The most recently closed cards a Done column shows (default 50).",
                 "type": "string"
               }
             ]
@@ -1500,6 +1519,15 @@
           },
           "days_per_week": {
             "description": "Working days in a week, 1 to 7.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "done_cards_max": {
+            "description": "The most recently closed cards a board's Done column shows, 0 (no\nlimit) to 1000; the others wait behind \"Show older\".",
             "format": "uint32",
             "minimum": 0,
             "type": [
@@ -1847,6 +1875,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "done_cards_max": {
+                "description": "The most recently closed cards a board's Done column shows, newest\nfirst; the others wait behind \"Show older\" with the cards closed\nbefore the column's day limit. 0: no limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "file_max_mb": {
                 "description": "The largest file that can be attached, in megabytes.",
                 "format": "uint32",
@@ -1905,7 +1939,8 @@
               "agent_confirmations",
               "agent_limits",
               "agent_approvals",
-              "timer_reminder_hours"
+              "timer_reminder_hours",
+              "done_cards_max"
             ],
             "type": "object"
           },
@@ -1999,7 +2034,7 @@
       },
       "output_name": "SettingsChange",
       "safety": "write",
-      "summary": "Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder."
+      "summary": "Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder, the recently closed cards a Done column shows."
     },
     {
       "cli": "search <text>",
@@ -69907,7 +69942,7 @@
           },
           "show_older": {
             "default": false,
-            "description": "Show every closed card, however old.",
+            "description": "Show every closed card, however old or many.",
             "type": "boolean"
           }
         },
@@ -69973,7 +70008,7 @@
                 "type": "array"
               },
               "hide_done_after_days": {
-                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0 shows every card.",
+                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0: no limit in days. A column also shows at most the\nworkspace's `done_cards_max` most recently closed cards.",
                 "format": "uint32",
                 "minimum": 0,
                 "type": "integer"
@@ -70443,7 +70478,7 @@
                 "type": "string"
               },
               "older": {
-                "description": "Closed cards hidden behind \"Show older\".",
+                "description": "Closed cards hidden behind \"Show older\": closed before the day\nlimit, or beyond the workspace's `done_cards_max` most recently\nclosed.",
                 "format": "uint64",
                 "minimum": 0,
                 "type": "integer"
@@ -70998,7 +71033,7 @@
           },
           "show_older": {
             "default": false,
-            "description": "Show every closed card, however old.",
+            "description": "Show every closed card, however old or many.",
             "type": "boolean"
           },
           "view": {
@@ -71477,7 +71512,7 @@
                 "type": "string"
               },
               "older": {
-                "description": "Closed cards hidden behind \"Show older\".",
+                "description": "Closed cards hidden behind \"Show older\": closed before the day\nlimit, or beyond the workspace's `done_cards_max` most recently\nclosed.",
                 "format": "uint64",
                 "minimum": 0,
                 "type": "integer"
@@ -71892,7 +71927,7 @@
             "type": "string"
           },
           "hide_done_after_days": {
-            "description": "Closed cards older than this many days are counted in `older`, not\nlisted, unless `show_older`.",
+            "description": "Closed cards older than this many days, and those beyond the\nworkspace's `done_cards_max` most recently closed, are counted in\n`older`, not listed, unless `show_older`.",
             "format": "uint32",
             "minimum": 0,
             "type": "integer"
@@ -72014,7 +72049,7 @@
                 "type": "array"
               },
               "hide_done_after_days": {
-                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0 shows every card.",
+                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0: no limit in days. A column also shows at most the\nworkspace's `done_cards_max` most recently closed cards.",
                 "format": "uint32",
                 "minimum": 0,
                 "type": "integer"
@@ -72562,7 +72597,7 @@
             "type": "array"
           },
           "hide_done_after_days": {
-            "description": "Hide cards closed more than this many days ago; 0 shows all.",
+            "description": "Hide cards closed more than this many days ago; 0: no limit in\ndays (the workspace's `done_cards_max` still applies).",
             "format": "uint32",
             "minimum": 0,
             "type": [
@@ -72695,7 +72730,7 @@
                 "type": "array"
               },
               "hide_done_after_days": {
-                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0 shows every card.",
+                "description": "Cards closed more than this many days ago are hidden behind \"Show\nolder\"; 0: no limit in days. A column also shows at most the\nworkspace's `done_cards_max` most recently closed cards.",
                 "format": "uint32",
                 "minimum": 0,
                 "type": "integer"
@@ -97337,6 +97372,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "done_cards_max": {
+                "description": "The most recently closed cards a board's Done column shows, newest\nfirst; the others wait behind \"Show older\" with the cards closed\nbefore the column's day limit. 0: no limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "file_max_mb": {
                 "description": "The largest file that can be attached, in megabytes.",
                 "format": "uint32",
@@ -97395,7 +97436,8 @@
               "agent_confirmations",
               "agent_limits",
               "agent_approvals",
-              "timer_reminder_hours"
+              "timer_reminder_hours",
+              "done_cards_max"
             ],
             "type": "object"
           },
@@ -97885,6 +97927,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "done_cards_max": {
+                "description": "The most recently closed cards a board's Done column shows, newest\nfirst; the others wait behind \"Show older\" with the cards closed\nbefore the column's day limit. 0: no limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "file_max_mb": {
                 "description": "The largest file that can be attached, in megabytes.",
                 "format": "uint32",
@@ -97943,7 +97991,8 @@
               "agent_confirmations",
               "agent_limits",
               "agent_approvals",
-              "timer_reminder_hours"
+              "timer_reminder_hours",
+              "done_cards_max"
             ],
             "type": "object"
           },
@@ -107485,6 +107534,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "done_cards_max": {
+                "description": "The most recently closed cards a board's Done column shows, newest\nfirst; the others wait behind \"Show older\" with the cards closed\nbefore the column's day limit. 0: no limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "file_max_mb": {
                 "description": "The largest file that can be attached, in megabytes.",
                 "format": "uint32",
@@ -107543,7 +107598,8 @@
               "agent_confirmations",
               "agent_limits",
               "agent_approvals",
-              "timer_reminder_hours"
+              "timer_reminder_hours",
+              "done_cards_max"
             ],
             "type": "object"
           },
@@ -108031,6 +108087,12 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "done_cards_max": {
+                "description": "The most recently closed cards a board's Done column shows, newest\nfirst; the others wait behind \"Show older\" with the cards closed\nbefore the column's day limit. 0: no limit.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
               "file_max_mb": {
                 "description": "The largest file that can be attached, in megabytes.",
                 "format": "uint32",
@@ -108089,7 +108151,8 @@
               "agent_confirmations",
               "agent_limits",
               "agent_approvals",
-              "timer_reminder_hours"
+              "timer_reminder_hours",
+              "done_cards_max"
             ],
             "type": "object"
           },

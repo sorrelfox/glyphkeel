@@ -264,7 +264,7 @@ Input: `SettingsGetInput`. Output: `Settings`. Schemas: [catalog.schema.json](ca
 
 ## `settings.update`
 
-Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder.
+Change workspace settings that are not about agents: trash retention, reminder time, working hours and days, the working days of the week, first day of the week, the timer reminder, the recently closed cards a Done column shows.
 
 Input: `SettingsPatch`. Output: `SettingsChange`. Schemas: [catalog.schema.json](catalog.schema.json).
 

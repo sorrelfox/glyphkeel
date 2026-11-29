@@ -630,6 +630,13 @@ def drive(link):
         if "error" in out:
             raise RuntimeError(out["error"])
         results["board_scroll"] = frame_stats(out["stamps"])
+        # The longest column can be the first one: back to the top of every
+        # column, so the drag starts from a card in view.
+        driver.script(
+            "document.querySelectorAll('section[data-lane], section[data-lane] *')"
+            ".forEach((el) => { el.scrollTop = 0; });"
+        )
+        time.sleep(1)
 
         # Board: drag the first card of the first column onto the second column.
         lanes = driver.script("return document.querySelectorAll('section[data-lane]').length")

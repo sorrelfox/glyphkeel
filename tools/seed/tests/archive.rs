@@ -669,3 +669,82 @@ fn hostile_set_is_valid_and_documented() {
         assert!(names.contains(name), "{name} missing");
     }
 }
+
+/// Every moment in the set's records, but the claims' ends (which lie
+/// after the export by design).
+fn latest_moment(archive: &Archive) -> i64 {
+    fn walk(v: &serde_json::Value, key: &str, max: &mut i64) {
+        match v {
+            serde_json::Value::Object(map) => {
+                for (k, v) in map {
+                    walk(v, k, max);
+                }
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|v| walk(v, key, max)),
+            serde_json::Value::Number(n) if key.ends_with("_at") => {
+                *max = (*max).max(n.as_i64().unwrap_or(0));
+            }
+            _ => {}
+        }
+    }
+    let mut max = 0;
+    for (path, bytes) in &archive.files {
+        if path.ends_with(".jsonl") {
+            for line in std::str::from_utf8(bytes).unwrap().lines() {
+                let v: serde_json::Value = serde_json::from_str(line).unwrap();
+                walk(&v, "", &mut max);
+            }
+        }
+    }
+    max
+}
+
+const DAY: i64 = 86_400_000;
+
+#[test]
+fn large_set_closes_a_realistic_number_of_tasks_in_its_last_two_weeks() {
+    let archive = generate(DataSet::Large, 1).unwrap();
+    let as_of = gk_seed::as_of_day(DataSet::Large).unwrap() * DAY;
+    let latest = latest_moment(&archive);
+    assert!(latest < as_of + DAY, "a change after the set's day");
+    let tasks: Vec<Task> = lines(&archive, "projects/BULK/tasks.jsonl");
+    let closed: Vec<i64> = tasks.iter().filter_map(|t| t.closed_at).collect();
+    assert_eq!(closed.len(), 19_000);
+    // As seen from the set's day: 60 closed in the two weeks before, none later.
+    let recent = |from: i64| closed.iter().filter(|&&at| at >= from).count();
+    let seen_from = latest_moment(&archive).max(as_of);
+    assert_eq!(recent(seen_from - 14 * DAY), 60);
+    assert!(closed.iter().all(|&at| at <= seen_from));
+    // Spread over the two weeks: some in each of them.
+    assert!(recent(seen_from - 7 * DAY) >= 25 && recent(seen_from - 7 * DAY) <= 35);
+}
+
+#[test]
+fn a_set_seen_from_another_day_moves_every_moment_and_stays_the_same_otherwise() {
+    // 2026-11-29.
+    let today = gk_seed::clock::days_from_civil(2026, 11, 29);
+    let a = gk_seed::generate_as_of(DataSet::Large, 1, Some(today)).unwrap();
+    let b = gk_seed::generate_as_of(DataSet::Large, 1, Some(today)).unwrap();
+    assert_eq!(a.files[MANIFEST], b.files[MANIFEST], "deterministic");
+    let fixed = generate(DataSet::Large, 1).unwrap();
+    assert_eq!(a.files.len(), fixed.files.len());
+    let midnight = today * DAY;
+    let latest = latest_moment(&a);
+    assert!(latest < midnight, "the set ends before its day begins");
+    assert!(latest > midnight - DAY, "and on the day before");
+    // The same shift for every task: the same numbers and gaps.
+    let moved: Vec<Task> = lines(&a, "projects/BULK/tasks.jsonl");
+    let base: Vec<Task> = lines(&fixed, "projects/BULK/tasks.jsonl");
+    let shift = moved[0].created_at - base[0].created_at;
+    for (m, f) in moved.iter().zip(&base) {
+        assert_eq!((m.number, m.title.as_str()), (f.number, f.title.as_str()));
+        assert_eq!(m.closed_at, f.closed_at.map(|at| at + shift));
+    }
+    let recent = moved
+        .iter()
+        .filter_map(|t| t.closed_at)
+        .filter(|&at| at >= midnight - 14 * DAY)
+        .count();
+    assert_eq!(recent, 60);
+    assert!(gk_seed::generate_as_of(DataSet::Hostile, 1, Some(today)).is_err());
+}
